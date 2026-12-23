@@ -102,11 +102,12 @@ def main():
         "ranked_roles.py",
         "event_memory.py",
         "alias_challenge.py",
+        "paired_aliases.py",
         "eval_roles.py",
     ]
     results = {}
     if args.set == "replication":
-        paths.extend(["paired_aliases.py", "alias_replication.py"])
+        paths.append("alias_replication.py")
         tape, cases = replication(tok)
         results["replication"] = compare(tape, cases, tok, encoder, ranker, both=True)
     elif args.set == "challenge":

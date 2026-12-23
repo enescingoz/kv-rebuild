@@ -1,9 +1,12 @@
 """Check source spans and independence without running any retrieval system."""
 
+import json
 import os
 import re
 import unittest
 from collections import Counter
+from dataclasses import asdict
+from hashlib import sha256
 from itertools import chain
 from unittest.mock import patch
 
@@ -16,7 +19,7 @@ from check_seek import SEED
 from cone import PAGE
 from evidence_cases import _ALIASES, _SUBJECTS
 from native import DEFAULT_MODEL
-from paired_aliases import entries_for, paired_fixture
+from paired_aliases import entries_for
 from semantic import comments
 from test_evidence_cases import Bytes
 
@@ -24,14 +27,18 @@ from test_evidence_cases import Bytes
 class ReplicationTests(unittest.TestCase):
     def test_prior_format_identical(self):
         tok = Bytes()
-        with (
-            patch("paired_aliases.source", return_value=[bytes(PAGE)]),
-            patch("alias_challenge.source", return_value=[bytes(PAGE)]),
-        ):
-            rebuilt = paired_fixture(
-                tok, PAGE, pairs=alias_challenge._PAIRS, seed=SEED + 708
-            )
-            self.assertEqual(rebuilt, alias_challenge.make_aliases(tok, PAGE))
+        # Recorded using the original single-set generator before consolidation.
+        with patch("paired_aliases.source", return_value=[bytes(PAGE)]):
+            tape, cases = alias_challenge.make_aliases(tok, PAGE)
+        encoded = json.dumps([asdict(c) for c in cases], sort_keys=True).encode()
+        self.assertEqual(
+            sha256(tape.read(0, tape.size).tobytes()).hexdigest(),
+            "2159bdb7d59409a78f629b6b11b9b264a73cbe4d0e86a29f38c2473572822ba0",
+        )
+        self.assertEqual(
+            sha256(encoded).hexdigest(),
+            "43806d8727e17ae5108a80b944b5a5ef1d6ebad2218443af3aadf6f1068533de",
+        )
 
     def test_contrasts_are_distinct_from_all_prior_splits(self):
         earlier = set(SUBJECTS) | set(DISTRACTORS)

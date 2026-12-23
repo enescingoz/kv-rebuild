@@ -65,7 +65,7 @@ class BlindChallenge(unittest.TestCase):
 
     def test_labels_and_reproducibility(self):
         tok = Bytes()
-        with patch("alias_challenge.source", return_value=[bytes(2 * PAGE)]):
+        with patch("paired_aliases.source", return_value=[bytes(2 * PAGE)]):
             small, cases = make_aliases(tok, PAGE)
             self.assertEqual((small, cases), make_aliases(tok, PAGE))
             _, large = make_aliases(tok, 2 * PAGE)

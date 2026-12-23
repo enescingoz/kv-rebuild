@@ -1,4 +1,4 @@
-"""Parameterized copy of the frozen alias challenge layout for new trials."""
+"""Shared layout for the two independent sets of paired topics."""
 
 import random
 import re

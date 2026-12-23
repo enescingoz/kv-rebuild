@@ -10,18 +10,28 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 
 [Run the demo](docs/method.md#reproduce) · [Reconstruction code](experiments/cone.py) · [4M benchmark](experiments/check_seek.py) · [Raw results](runs/continuous.json) · [Cite](CITATION.cff)
 
-## On dev · Can we skip the full 4M-token prefill?
+## On dev · Two separate experiments
 
-**Yes for a known position in this local model.** A new process opened the 2.93 MB archive, loaded Qwen and predicted at the end in **4.95 s**. Preparing the archive took another **8.66 s**.
+**A · Can we find the right facts?** Search the lossless archive, then read the original passages. The reader never receives the expected answer or its location.
 
-| New experiment | Result |
+| Task | Result |
 |---|---|
-| [Predict from six rebuilt positions](docs/direct_seek.md) | 192/192 greedy tokens matched. All 29,171,712 BF16 logits matched local references. |
-| [Read fresh job IDs](docs/indexed_lookup.md) | 1,024/1,024 answer fields correct. Median **397 ms** with Qwen loaded. |
-| [Answer questions across ordinary comments](docs/history.md) | **35/48** with focused evidence, **16/48** with vector search alone. Median **211 ms** with models loaded. |
+| [Exact IDs](docs/indexed_lookup.md) | **1,024/1,024** answer fields correct. Median 397 ms. |
+| [Changed facts](docs/event_memory.md) | **32/32** timeline and **32/32** two-hop questions correct with evidence on both 4M archives. |
+| [Descriptions sharing no words with the evidence](docs/role_search.md) | **61/64** on a fresh set with two-way ranking, **56/64** one-way. Median 535 ms for two-way. |
+| [LongMemEval-S retrieval](docs/conversation_search.md) | All required sessions in the top five for **432/470** questions within their histories and **266/470** in mixed 4M archives. |
 
-- The direct-access test uses uninterrupted references through 8K and longer local replays at 1M, 2M and 4M. It never reconstructs dense attention.
-- The question tests reread retrieved text. The comment experiment uses a separate 4-bit instruction model and 17.03 MB total for the archive and index. Both use synthetic facts embedded in Python.
+The first three use synthetic facts in Python. The event reader uses explicit rules for jobs, dates and teams. The public benchmark measures retrieval alone. These tests use separate search indexes and do not require KV reconstruction.
+
+**B · Can we predict at a known offset?** A fresh process opened the 2.93 MB archive, loaded Qwen and predicted at the end in **4.95 s**. Preparing the archive took **8.66 s**. The model skipped the full 4M-token prefill.
+
+| Task | Result |
+|---|---|
+| [Predict from six rebuilt positions](docs/direct_seek.md) | 192/192 greedy tokens and 29,171,712/29,171,712 BF16 logits matched local references. |
+| [Rebuild six nearby blocks](docs/seek_many.md) | **2,624** replayed input positions versus **11,520** independently. Dispersed targets cost the same. |
+| [Rebuild one block layer by layer](docs/wavefront.md) | 12/12 sampled blocks matched ordinary reconstruction bit for bit. |
+
+The first prediction test uses uninterrupted references through 8K and longer local replays at 1M, 2M and 4M. These comparisons use local attention throughout.
 
 ## What survives KV cache eviction?
 

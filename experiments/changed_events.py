@@ -59,7 +59,40 @@ SUBJECTS = {
     "waterproofing": "preventing leaks when it rains",
 }
 
-DISTRACTORS = ["honey sales", "street sweeping", "meal vouchers", "property valuation", "station signage", "screen repairs", "instrument rentals", "bicycle repairs", "dictionary sales", "pet food", "art auctions", "medical supplies", "lamp repairs", "emergency irrigation", "ship repairs", "fare discounts", "water supply", "school lunches", "apartment sales", "museum security", "electric vehicles", "fruit exports", "dental insurance", "bus routes", "phone coverage", "earthquake insurance", "kitchen utensils", "endangered languages", "package returns", "fishing licenses", "handwriting lessons", "roof construction"]
+DISTRACTORS = [
+    "honey sales",
+    "street sweeping",
+    "meal vouchers",
+    "property valuation",
+    "station signage",
+    "screen repairs",
+    "instrument rentals",
+    "bicycle repairs",
+    "dictionary sales",
+    "pet food",
+    "art auctions",
+    "medical supplies",
+    "lamp repairs",
+    "emergency irrigation",
+    "ship repairs",
+    "fare discounts",
+    "water supply",
+    "school lunches",
+    "apartment sales",
+    "museum security",
+    "electric vehicles",
+    "fruit exports",
+    "dental insurance",
+    "bus routes",
+    "phone coverage",
+    "earthquake insurance",
+    "kitchen utensils",
+    "endangered languages",
+    "package returns",
+    "fishing licenses",
+    "handwriting lessons",
+    "roof construction",
+]
 
 
 def journal(changed):
