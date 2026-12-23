@@ -175,7 +175,7 @@ def carry(state):
     return out
 
 
-def _frontier(model, past, sinks, ids, depth):
+def _frontier(model, past, sinks, ids, depth, *, async_submit=False):
     """Grow the exact layer frontier by one. Never approximate missing context."""
     x = model.embed_tokens(mx.array(ids, dtype=mx.int32)[None])
     pairs = []
@@ -206,12 +206,19 @@ def _frontier(model, past, sinks, ids, depth):
         )
         x = x + attn.o_proj(att.transpose(0, 2, 1, 3).reshape(1, STEP, -1))
         x = x + layer.mlp(layer.post_attention_layernorm(x))
-    mx.eval(pairs)
+    if async_submit:
+        mx.async_eval(pairs)
+    else:
+        mx.eval(pairs)
     return tuple(pairs)
 
 
-def seek(model, tape, block):
-    """Return (final hidden states, full pre-eviction KV) for a zero-based block."""
+def seek(model, tape, block, *, async_submit=False):
+    """Return (final hidden states, full pre-eviction KV) for a zero-based block.
+
+    async_submit queues intermediate layers without waiting on each predecessor.
+    The return value is always fully evaluated, including the final KV.
+    """
     if block < 0 or (block + 1) * STEP > tape.size:
         raise IndexError("Seek requires a complete block")
     if block <= LAYERS:
@@ -232,7 +239,7 @@ def seek(model, tape, block):
     ids = tape.read((block - LAYERS) * STEP, (block + 1) * STEP).reshape(-1, STEP)
     past = ()
     for depth, row in enumerate(ids[:-1], 1):
-        past = _frontier(model, past, sinks, row, depth)
+        past = _frontier(model, past, sinks, row, depth, async_submit=async_submit)
     hidden, full = forward(model, State(past, SINK + TAIL), ids[-1])
     mx.eval(hidden, full.kv)
     return hidden, full

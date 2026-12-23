@@ -25,7 +25,7 @@ The last-block control also produced all 32 of the same IDs at the 4M endpoint, 
 
 ## Check against a continuous run from token zero
 
-A [fresh reference run](../runs/dev/continuous-full.json) fed all 65,536 blocks to Qwen in order. At each checkpoint the [verifier](../experiments/verify_continuations.py) independently rebuilt the last block from token IDs. Both states then generated 32 greedy predictions. A digest check verified that neither continuation changed the reference stream's retained KV.
+A [fresh reference run](../runs/dev/continuous-full.json) using the synchronous implementation at commit `902be69` fed all 65,536 blocks to Qwen in order. At each checkpoint the [verifier](../experiments/verify_continuations.py) independently rebuilt the last block from token IDs. Both states then generated 32 greedy predictions. A digest check verified that neither continuation changed the reference stream's retained KV.
 
 | Tokens processed | Rebuilt predictions matched | Last 64 tokens alone matched |
 |---:|---:|---:|

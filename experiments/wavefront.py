@@ -3,6 +3,7 @@
 import argparse
 import json
 import random
+from functools import partial
 from numbers import Integral
 from pathlib import Path
 from statistics import median
@@ -87,7 +88,11 @@ def benchmark(args):
         *rng.sample(range(LAYERS + 2, total - 1), args.sample - 2),
         total - 1,
     ]
-    methods = {"reference": seek, "wavefront": wavefront}
+    alternative = "async_submit" if args.async_only else "wavefront"
+    methods = {
+        "reference": seek,
+        alternative: partial(seek, async_submit=True) if args.async_only else wavefront,
+    }
     for method in methods.values():
         method(model, tape, 173)
     rows = []
@@ -107,7 +112,7 @@ def benchmark(args):
                 "peak_mlx_bytes": mx.get_peak_memory(),
                 "extra_mlx_bytes": mx.get_peak_memory() - baseline,
             }
-        errors = different(results["wavefront"], results["reference"])
+        errors = different(results[alternative], results["reference"])
         hidden, full = results["reference"]
         row.update(
             kv_unequal=sum(errors[:-1]),
@@ -120,7 +125,7 @@ def benchmark(args):
         print(
             b,
             row["reference"]["seconds"],
-            row["wavefront"]["seconds"],
+            row[alternative]["seconds"],
             sum(errors),
             flush=True,
         )
@@ -129,10 +134,11 @@ def benchmark(args):
         "model": args.model.name,
         "mlx": mx.__version__,
         "contended": args.contended,
+        "alternative": alternative,
         "seed": SEED,
         "median_s": {k: median(row[k]["seconds"] for row in rows) for k in methods},
         "median_paired_ratio": median(
-            row["reference"]["seconds"] / row["wavefront"]["seconds"] for row in rows
+            row["reference"]["seconds"] / row[alternative]["seconds"] for row in rows
         ),
         "passed": all(r["kv_unequal"] == r["hidden_unequal"] == 0 for r in rows),
         "rows": rows,
@@ -145,6 +151,11 @@ if __name__ == "__main__":
     p.add_argument("--tokens", type=int, default=N)
     p.add_argument("--source", choices=("noise", "python"), default="python")
     p.add_argument("--sample", type=int, default=12)
+    p.add_argument(
+        "--async-only",
+        action="store_true",
+        help="Test asynchronous submission alone, keeping the block order",
+    )
     p.add_argument(
         "--contended",
         action="store_true",

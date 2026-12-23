@@ -38,7 +38,7 @@ python experiments/eval_roles.py --dense "$models/dense" --reranker "$models/rer
   --out results/alias-challenge.json
 ```
 
-For the earlier four archives, add `--set development` and choose a different output path.
+The original solver and fixture hashes are preserved in commit `024360a` for the first challenge and `4d13539` for the replication. The generators subsequently moved to a shared implementation. For the earlier four archives, add `--set development` and choose a different output path.
 
 ## A second blind test
 

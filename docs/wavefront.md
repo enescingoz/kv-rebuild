@@ -56,3 +56,11 @@ The [recorded run](../runs/dev/wavefront-contended.json) used Qwen2.5-1.5B BF16 
 | Faster at | 2/12 | 10/12 |
 
 Median paired speedup was **1.43×**. The speedup uses ratios from matched addresses. The hardware was busy, so timings are preliminary and should be compared within this run. The implementation changes both attention batching and MLX submission timing. This test cannot separate their individual effects.
+
+## Does asynchronous submission alone help?
+
+The [24-position control](../runs/dev/async-submit.json) keeps the ordinary block and layer order. Only the wait between predecessor blocks changes. The final result is fully materialized before the timer stops.
+
+- Median seek time was **896 ms** with the ordinary implementation and **893 ms** with asynchronous submission. The latter won 13/24 trials. This is too small and inconsistent a difference to recommend changing the default.
+- All 34,013,184 BF16 values matched. Peak MLX allocation was 3.14 GB for both methods.
+- Reproduce with `python experiments/wavefront.py --async-only --sample 24 --out results/async-submit.json`. In code, pass `async_submit=True` to `cone.seek`.

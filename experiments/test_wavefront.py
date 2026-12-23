@@ -58,4 +58,7 @@ class Wavefront(unittest.TestCase):
         for b in (LAYERS + 1, PAGE // STEP):
             with self.subTest(block=b):
                 actual = wf.wavefront(model, tape, b)
-                self.assertFalse(any(different(actual, seek(model, tape, b))))
+                expected = seek(model, tape, b)
+                self.assertFalse(any(different(actual, expected)))
+                queued = seek(model, tape, b, async_submit=True)
+                self.assertFalse(any(different(queued, expected)))
