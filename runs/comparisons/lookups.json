@@ -1,0 +1,849 @@
+{
+  "checksum": "9a3d0b4e200c6501e6a942b14ad17aacc053ab4248080ea8ddea58bd7ac49acb",
+  "samples": [
+    {
+      "rebuild": {
+        "key": "job ZX414340",
+        "kind": "color",
+        "offset": 22310,
+        "decoded": " blue.Human: The",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.2977,
+        "seek_seconds": 1.0684,
+        "total_seconds": 1.7397,
+        "expected": "blue",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX414340",
+        "kind": "color",
+        "offset": 22310,
+        "decoded": " blue.Human: The",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3444,
+        "seek_seconds": 0.0371,
+        "total_seconds": 0.5683,
+        "expected": "blue",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX890075",
+        "kind": "color",
+        "offset": 349900,
+        "decoded": " magenta.**",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3732,
+        "seek_seconds": 0.0486,
+        "total_seconds": 0.585,
+        "expected": "magenta",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX890075",
+        "kind": "color",
+        "offset": 349900,
+        "decoded": " magenta.**",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3459,
+        "seek_seconds": 1.1418,
+        "total_seconds": 1.8582,
+        "expected": "magenta",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX415340",
+        "kind": "color",
+        "offset": 360009,
+        "decoded": " red.Human: Question",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3407,
+        "seek_seconds": 1.1442,
+        "total_seconds": 1.8503,
+        "expected": "red",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX415340",
+        "kind": "color",
+        "offset": 360009,
+        "decoded": " red.\nQuestion: What is",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3351,
+        "seek_seconds": 0.0381,
+        "total_seconds": 0.543,
+        "expected": "red",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX666280",
+        "kind": "color",
+        "offset": 655219,
+        "decoded": " blue.\nUser will you give",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3399,
+        "seek_seconds": 0.0369,
+        "total_seconds": 0.538,
+        "expected": "blue",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX666280",
+        "kind": "color",
+        "offset": 655219,
+        "decoded": " blue.\n\nQuestion: What is",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3601,
+        "seek_seconds": 1.0721,
+        "total_seconds": 1.8073,
+        "expected": "blue",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX737445",
+        "kind": "access code",
+        "offset": 934185,
+        "decoded": "543698",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.5248,
+        "seek_seconds": 1.0746,
+        "total_seconds": 1.9821,
+        "expected": "543698",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX737445",
+        "kind": "access code",
+        "offset": 934185,
+        "decoded": "543698",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3283,
+        "seek_seconds": 0.0387,
+        "total_seconds": 0.5328,
+        "expected": "543698",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX792226",
+        "kind": "access code",
+        "offset": 1167648,
+        "decoded": "946232",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3548,
+        "seek_seconds": 0.0403,
+        "total_seconds": 0.5761,
+        "expected": "946232",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX792226",
+        "kind": "access code",
+        "offset": 1167648,
+        "decoded": "946232",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3741,
+        "seek_seconds": 1.0948,
+        "total_seconds": 1.8639,
+        "expected": "946232",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX488188",
+        "kind": "color",
+        "offset": 1181267,
+        "decoded": " silver.\nQuestion: What is",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3674,
+        "seek_seconds": 1.0855,
+        "total_seconds": 1.8336,
+        "expected": "silver",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX488188",
+        "kind": "color",
+        "offset": 1181267,
+        "decoded": " silver.\n\"]\n__ = [\"",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3705,
+        "seek_seconds": 0.0359,
+        "total_seconds": 0.5755,
+        "expected": "silver",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX201407",
+        "kind": "access code",
+        "offset": 1188617,
+        "decoded": "778871",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3433,
+        "seek_seconds": 0.0358,
+        "total_seconds": 0.5423,
+        "expected": "778871",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX201407",
+        "kind": "access code",
+        "offset": 1188617,
+        "decoded": "778871",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3425,
+        "seek_seconds": 1.0456,
+        "total_seconds": 1.7207,
+        "expected": "778871",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX950604",
+        "kind": "access code",
+        "offset": 1510277,
+        "decoded": "736621",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3284,
+        "seek_seconds": 1.0188,
+        "total_seconds": 1.6991,
+        "expected": "736621",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX950604",
+        "kind": "access code",
+        "offset": 1510277,
+        "decoded": "736621",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3374,
+        "seek_seconds": 0.0367,
+        "total_seconds": 0.5403,
+        "expected": "736621",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX754188",
+        "kind": "access code",
+        "offset": 1532508,
+        "decoded": "574942",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3535,
+        "seek_seconds": 0.037,
+        "total_seconds": 0.561,
+        "expected": "574942",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX754188",
+        "kind": "access code",
+        "offset": 1532508,
+        "decoded": "574942",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3424,
+        "seek_seconds": 1.0988,
+        "total_seconds": 1.8375,
+        "expected": "574942",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX419014",
+        "kind": "color",
+        "offset": 2024585,
+        "decoded": " magenta.Human:",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.373,
+        "seek_seconds": 1.1871,
+        "total_seconds": 1.9205,
+        "expected": "magenta",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX419014",
+        "kind": "color",
+        "offset": 2024585,
+        "decoded": " magenta.Human:",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.2992,
+        "seek_seconds": 0.0388,
+        "total_seconds": 0.5095,
+        "expected": "magenta",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX999830",
+        "kind": "access code",
+        "offset": 2025537,
+        "decoded": "864826",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3566,
+        "seek_seconds": 0.0365,
+        "total_seconds": 0.5595,
+        "expected": "864826",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX999830",
+        "kind": "access code",
+        "offset": 2025537,
+        "decoded": "864826",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.362,
+        "seek_seconds": 1.1238,
+        "total_seconds": 1.8426,
+        "expected": "864826",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX965716",
+        "kind": "color",
+        "offset": 2600759,
+        "decoded": " gold.\nUser: What is",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3386,
+        "seek_seconds": 1.0861,
+        "total_seconds": 1.7613,
+        "expected": "gold",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX965716",
+        "kind": "color",
+        "offset": 2600759,
+        "decoded": " gold.\nUser: What is",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3371,
+        "seek_seconds": 0.0437,
+        "total_seconds": 0.5431,
+        "expected": "gold",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX308209",
+        "kind": "access code",
+        "offset": 2831245,
+        "decoded": "858722",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3246,
+        "seek_seconds": 0.0362,
+        "total_seconds": 0.54,
+        "expected": "858722",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX308209",
+        "kind": "access code",
+        "offset": 2831245,
+        "decoded": "858722",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.36,
+        "seek_seconds": 1.1242,
+        "total_seconds": 1.8405,
+        "expected": "858722",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX988976",
+        "kind": "access code",
+        "offset": 2847346,
+        "decoded": "199433",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3427,
+        "seek_seconds": 1.13,
+        "total_seconds": 1.8288,
+        "expected": "199433",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX988976",
+        "kind": "access code",
+        "offset": 2847346,
+        "decoded": "199433",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3376,
+        "seek_seconds": 0.0361,
+        "total_seconds": 0.5398,
+        "expected": "199433",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX989797",
+        "kind": "access code",
+        "offset": 2972286,
+        "decoded": "366049",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3591,
+        "seek_seconds": 0.0384,
+        "total_seconds": 0.5914,
+        "expected": "366049",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX989797",
+        "kind": "access code",
+        "offset": 2972286,
+        "decoded": "366049",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.2957,
+        "seek_seconds": 1.1174,
+        "total_seconds": 1.8351,
+        "expected": "366049",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX525939",
+        "kind": "color",
+        "offset": 3024042,
+        "decoded": " pink.Human: Question",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.301,
+        "seek_seconds": 1.1373,
+        "total_seconds": 1.8037,
+        "expected": "pink",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX525939",
+        "kind": "color",
+        "offset": 3024042,
+        "decoded": " pink.Human: Given",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3845,
+        "seek_seconds": 0.0363,
+        "total_seconds": 0.5936,
+        "expected": "pink",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX525186",
+        "kind": "color",
+        "offset": 3038705,
+        "decoded": " silver.Human: Question",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.2963,
+        "seek_seconds": 0.036,
+        "total_seconds": 0.4991,
+        "expected": "silver",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX525186",
+        "kind": "color",
+        "offset": 3038705,
+        "decoded": " silver.Human: Question",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3534,
+        "seek_seconds": 1.0397,
+        "total_seconds": 1.7647,
+        "expected": "silver",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX449481",
+        "kind": "access code",
+        "offset": 3079102,
+        "decoded": "377625",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3379,
+        "seek_seconds": 1.1104,
+        "total_seconds": 1.8473,
+        "expected": "377625",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX449481",
+        "kind": "access code",
+        "offset": 3079102,
+        "decoded": "377625",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3752,
+        "seek_seconds": 0.0369,
+        "total_seconds": 0.5824,
+        "expected": "377625",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX622217",
+        "kind": "color",
+        "offset": 3262112,
+        "decoded": " blue.Human: Given",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3422,
+        "seek_seconds": 0.0393,
+        "total_seconds": 0.5504,
+        "expected": "blue",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX622217",
+        "kind": "color",
+        "offset": 3262112,
+        "decoded": " blue.\nYou are an AI",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3582,
+        "seek_seconds": 1.1274,
+        "total_seconds": 1.8278,
+        "expected": "blue",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX542045",
+        "kind": "color",
+        "offset": 3267917,
+        "decoded": " blue.\nYou are an AI",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3283,
+        "seek_seconds": 1.0691,
+        "total_seconds": 1.7428,
+        "expected": "blue",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX542045",
+        "kind": "color",
+        "offset": 3267917,
+        "decoded": " blue.\nExplanation: The color",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3355,
+        "seek_seconds": 0.0361,
+        "total_seconds": 0.538,
+        "expected": "blue",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX880066",
+        "kind": "color",
+        "offset": 3300559,
+        "decoded": " orange.\nUser will you give",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.343,
+        "seek_seconds": 0.0363,
+        "total_seconds": 0.5472,
+        "expected": "orange",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX880066",
+        "kind": "color",
+        "offset": 3300559,
+        "decoded": " orange.\n# The color for",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.355,
+        "seek_seconds": 1.052,
+        "total_seconds": 1.7688,
+        "expected": "orange",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX911331",
+        "kind": "access code",
+        "offset": 3316607,
+        "decoded": "504557",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.331,
+        "seek_seconds": 1.0695,
+        "total_seconds": 1.7786,
+        "expected": "504557",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX911331",
+        "kind": "access code",
+        "offset": 3316607,
+        "decoded": "504557",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3549,
+        "seek_seconds": 0.0367,
+        "total_seconds": 0.5605,
+        "expected": "504557",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX445380",
+        "kind": "color",
+        "offset": 3425569,
+        "decoded": " pink.Human: Given",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3592,
+        "seek_seconds": 0.0417,
+        "total_seconds": 0.5706,
+        "expected": "pink",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX445380",
+        "kind": "color",
+        "offset": 3425569,
+        "decoded": " pink.\nExplanation: The color",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3449,
+        "seek_seconds": 1.155,
+        "total_seconds": 1.8669,
+        "expected": "pink",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX617646",
+        "kind": "color",
+        "offset": 3493287,
+        "decoded": " amber.\nExplanation: The given",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.347,
+        "seek_seconds": 1.0615,
+        "total_seconds": 1.766,
+        "expected": "amber",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX617646",
+        "kind": "color",
+        "offset": 3493287,
+        "decoded": " amber.\nQuestion: What is",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3709,
+        "seek_seconds": 0.0354,
+        "total_seconds": 0.5702,
+        "expected": "amber",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX167101",
+        "kind": "access code",
+        "offset": 3604973,
+        "decoded": "780235",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3498,
+        "seek_seconds": 0.0376,
+        "total_seconds": 0.5531,
+        "expected": "780235",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX167101",
+        "kind": "access code",
+        "offset": 3604973,
+        "decoded": "780235",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3528,
+        "seek_seconds": 1.0152,
+        "total_seconds": 1.7478,
+        "expected": "780235",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX542345",
+        "kind": "color",
+        "offset": 3653358,
+        "decoded": " orange.Human: The",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3334,
+        "seek_seconds": 1.1857,
+        "total_seconds": 1.8517,
+        "expected": "orange",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX542345",
+        "kind": "color",
+        "offset": 3653358,
+        "decoded": " orange.Human: Given",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3441,
+        "seek_seconds": 0.0358,
+        "total_seconds": 0.5473,
+        "expected": "orange",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX834869",
+        "kind": "access code",
+        "offset": 3730334,
+        "decoded": "702001",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3648,
+        "seek_seconds": 0.0371,
+        "total_seconds": 0.57,
+        "expected": "702001",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX834869",
+        "kind": "access code",
+        "offset": 3730334,
+        "decoded": "702001",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3527,
+        "seek_seconds": 1.1852,
+        "total_seconds": 1.931,
+        "expected": "702001",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX662292",
+        "kind": "color",
+        "offset": 3780353,
+        "decoded": " silver.Human: Question",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3261,
+        "seek_seconds": 1.0801,
+        "total_seconds": 1.7339,
+        "expected": "silver",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX662292",
+        "kind": "color",
+        "offset": 3780353,
+        "decoded": " silver.**Human",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.354,
+        "seek_seconds": 0.036,
+        "total_seconds": 0.5528,
+        "expected": "silver",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX434378",
+        "kind": "color",
+        "offset": 3843893,
+        "decoded": " gold.Human: The",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3361,
+        "seek_seconds": 0.04,
+        "total_seconds": 0.5489,
+        "expected": "gold",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX434378",
+        "kind": "color",
+        "offset": 3843893,
+        "decoded": " gold.\nUser will you give",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.363,
+        "seek_seconds": 1.1827,
+        "total_seconds": 1.8688,
+        "expected": "gold",
+        "correct": true
+      }
+    },
+    {
+      "rebuild": {
+        "key": "job ZX733048",
+        "kind": "access code",
+        "offset": 4004769,
+        "decoded": "640645",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.3249,
+        "seek_seconds": 1.0389,
+        "total_seconds": 1.7276,
+        "expected": "640645",
+        "correct": true
+      },
+      "fresh": {
+        "key": "job ZX733048",
+        "kind": "access code",
+        "offset": 4004769,
+        "decoded": "640645",
+        "query_kv_bytes": 1949696,
+        "search_seconds": 0.334,
+        "seek_seconds": 0.036,
+        "total_seconds": 0.536,
+        "expected": "640645",
+        "correct": true
+      }
+    },
+    {
+      "fresh": {
+        "key": "job ZX714673",
+        "kind": "color",
+        "offset": 4163306,
+        "decoded": " indigo.Human:",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3498,
+        "seek_seconds": 0.0405,
+        "total_seconds": 0.577,
+        "expected": "indigo",
+        "correct": true
+      },
+      "rebuild": {
+        "key": "job ZX714673",
+        "kind": "color",
+        "offset": 4163306,
+        "decoded": " indigo.\nQuestion: What",
+        "query_kv_bytes": 1863680,
+        "search_seconds": 0.3528,
+        "seek_seconds": 1.1099,
+        "total_seconds": 1.8468,
+        "expected": "indigo",
+        "correct": true
+      }
+    }
+  ],
+  "rebuild": {
+    "total_seconds": 1.8312,
+    "search_seconds": 0.3454,
+    "seek_seconds": 1.0968,
+    "correct": 32
+  },
+  "fresh": {
+    "total_seconds": 0.5516,
+    "search_seconds": 0.34425,
+    "seek_seconds": 0.0369,
+    "correct": 32
+  }
+}

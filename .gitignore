@@ -1,0 +1,36 @@
+# Python and local tools
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+.DS_Store
+.env
+.env.*
+
+# Local datasets, checkpoints, and generated outputs
+books/
+data/
+corpus/
+models/
+results/
+scratch/
+*.txt
+!requirements.txt
+*.safetensors
+*.gguf
+*.npy
+*.npz
+*.log
+*.jsonl
+*.html
+*.zip
+*.progress.json
+*.progress.json.tmp
+
+# Local demo builds and legacy ad hoc benchmark outputs
+/.local-artifacts/
+/my-*.json

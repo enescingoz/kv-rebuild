@@ -1,0 +1,85 @@
+{'source': 'template', 'input_sha256': 'b6efb8420360f23ca157f708d4f17b55e0f1138778fc4a4fc7b1e59bd123a997', 'ids_checked': 4194304, 'tape_bytes': 1020488, 'tape_plus_logical_kv_bytes': 3658312}
+{'source': 'noise', 'input_sha256': '120a72481e2c96c2153574ee7eef436b41e1e62a39b9bf2774a523c238b0d4d8', 'ids_checked': 4194304, 'tape_bytes': 9028428, 'tape_plus_logical_kv_bytes': 11666252}
+{'source': 'python', 'input_sha256': 'f12bb1b3cb35239be3407f9a113f82eb3fa065c0786b3f0bdfdf13aa999ab3d4', 'ids_checked': 4194304, 'tape_bytes': 2930444, 'tape_plus_logical_kv_bytes': 5568268}
+65,536 sequential tokens, 3 seeks matched in 114.20 s (574 tok/s)
+131,072 sequential tokens, 5 seeks matched in 199.93 s (656 tok/s)
+196,608 sequential tokens, 6 seeks matched in 288.19 s (682 tok/s)
+262,144 sequential tokens, 7 seeks matched in 375.78 s (698 tok/s)
+327,680 sequential tokens, 8 seeks matched in 468.74 s (699 tok/s)
+393,216 sequential tokens, 9 seeks matched in 558.63 s (704 tok/s)
+458,752 sequential tokens, 10 seeks matched in 649.72 s (706 tok/s)
+524,288 sequential tokens, 11 seeks matched in 740.69 s (708 tok/s)
+589,824 sequential tokens, 12 seeks matched in 775.24 s (761 tok/s)
+655,360 sequential tokens, 13 seeks matched in 805.08 s (814 tok/s)
+720,896 sequential tokens, 14 seeks matched in 834.99 s (863 tok/s)
+786,432 sequential tokens, 15 seeks matched in 865.46 s (909 tok/s)
+851,968 sequential tokens, 16 seeks matched in 902.02 s (945 tok/s)
+917,504 sequential tokens, 17 seeks matched in 942.47 s (974 tok/s)
+983,040 sequential tokens, 18 seeks matched in 985.29 s (998 tok/s)
+1,048,576 sequential tokens, 19 seeks matched in 1030.98 s (1017 tok/s)
+1,114,112 sequential tokens, 21 seeks matched in 1077.71 s (1034 tok/s)
+1,179,648 sequential tokens, 22 seeks matched in 1126.04 s (1048 tok/s)
+1,245,184 sequential tokens, 23 seeks matched in 1175.39 s (1059 tok/s)
+1,310,720 sequential tokens, 24 seeks matched in 1224.97 s (1070 tok/s)
+1,376,256 sequential tokens, 25 seeks matched in 1275.69 s (1079 tok/s)
+1,441,792 sequential tokens, 26 seeks matched in 1382.76 s (1043 tok/s)
+1,507,328 sequential tokens, 27 seeks matched in 1471.48 s (1024 tok/s)
+1,572,864 sequential tokens, 28 seeks matched in 1554.82 s (1012 tok/s)
+1,638,400 sequential tokens, 29 seeks matched in 1638.21 s (1000 tok/s)
+1,703,936 sequential tokens, 30 seeks matched in 1721.63 s (990 tok/s)
+1,769,472 sequential tokens, 31 seeks matched in 1804.84 s (980 tok/s)
+1,835,008 sequential tokens, 32 seeks matched in 1887.99 s (972 tok/s)
+1,900,544 sequential tokens, 33 seeks matched in 1971.19 s (964 tok/s)
+1,966,080 sequential tokens, 34 seeks matched in 2055.43 s (957 tok/s)
+2,031,616 sequential tokens, 35 seeks matched in 2139.12 s (950 tok/s)
+2,097,152 sequential tokens, 36 seeks matched in 2222.95 s (943 tok/s)
+2,162,688 sequential tokens, 38 seeks matched in 2308.14 s (937 tok/s)
+2,228,224 sequential tokens, 39 seeks matched in 2391.77 s (932 tok/s)
+2,293,760 sequential tokens, 40 seeks matched in 2475.37 s (927 tok/s)
+2,359,296 sequential tokens, 41 seeks matched in 2559.26 s (922 tok/s)
+2,424,832 sequential tokens, 42 seeks matched in 2642.93 s (917 tok/s)
+2,490,368 sequential tokens, 43 seeks matched in 2726.60 s (913 tok/s)
+2,555,904 sequential tokens, 44 seeks matched in 2810.13 s (910 tok/s)
+2,621,440 sequential tokens, 45 seeks matched in 2894.50 s (906 tok/s)
+2,686,976 sequential tokens, 46 seeks matched in 2977.66 s (902 tok/s)
+2,752,512 sequential tokens, 47 seeks matched in 3060.50 s (899 tok/s)
+2,818,048 sequential tokens, 48 seeks matched in 3143.72 s (896 tok/s)
+2,883,584 sequential tokens, 49 seeks matched in 3226.77 s (894 tok/s)
+2,949,120 sequential tokens, 50 seeks matched in 3310.00 s (891 tok/s)
+3,014,656 sequential tokens, 51 seeks matched in 3392.93 s (889 tok/s)
+3,080,192 sequential tokens, 52 seeks matched in 3476.20 s (886 tok/s)
+3,145,728 sequential tokens, 53 seeks matched in 3560.82 s (883 tok/s)
+3,211,264 sequential tokens, 55 seeks matched in 3646.10 s (881 tok/s)
+3,276,800 sequential tokens, 56 seeks matched in 3728.80 s (879 tok/s)
+3,342,336 sequential tokens, 57 seeks matched in 3815.81 s (876 tok/s)
+3,407,872 sequential tokens, 58 seeks matched in 3903.17 s (873 tok/s)
+3,473,408 sequential tokens, 59 seeks matched in 3988.11 s (871 tok/s)
+3,538,944 sequential tokens, 60 seeks matched in 4071.78 s (869 tok/s)
+3,604,480 sequential tokens, 61 seeks matched in 4154.32 s (868 tok/s)
+3,670,016 sequential tokens, 62 seeks matched in 4238.35 s (866 tok/s)
+3,735,552 sequential tokens, 63 seeks matched in 4322.15 s (864 tok/s)
+3,801,088 sequential tokens, 64 seeks matched in 4405.70 s (863 tok/s)
+3,866,624 sequential tokens, 65 seeks matched in 4488.62 s (861 tok/s)
+3,932,160 sequential tokens, 66 seeks matched in 4572.94 s (860 tok/s)
+3,997,696 sequential tokens, 67 seeks matched in 4661.71 s (858 tok/s)
+4,063,232 sequential tokens, 68 seeks matched in 4747.81 s (856 tok/s)
+4,128,768 sequential tokens, 69 seeks matched in 4832.53 s (854 tok/s)
+4,194,304 sequential tokens, 71 seeks matched in 4917.57 s (853 tok/s)
+     4945.20 real       972.66 user       276.63 sys
+          3483828224  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              225665  page reclaims
+                 473  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                3578  voluntary context switches
+            10268827  involuntary context switches
+       3257853786861  instructions retired
+       1865656953664  cycles elapsed
+          3439594592  peak memory footprint

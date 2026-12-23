@@ -1,0 +1,1428 @@
+{
+  "compare": [
+    {
+      "background": "code_blocks",
+      "input_sha256": "59c9559e44f345feb079304f582d8fa804fcd0ba7a1cd72baac744ae28156d30",
+      "policy": "full",
+      "seed": 10719,
+      "tokens": 8192,
+      "probes": 16,
+      "prefill_kv_bytes": 234881024,
+      "ingest_seconds": 7.416,
+      "asked": 16,
+      "correct": 15,
+      "completion_correct": 16,
+      "answers": [
+        {
+          "label": "Raven",
+          "offset": 259,
+          "expected": "887816",
+          "actual": "887816",
+          "completion": "887816",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Delta",
+          "offset": 778,
+          "expected": "377809",
+          "actual": "377809",
+          "completion": "377809",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Spring",
+          "offset": 1267,
+          "expected": "727162",
+          "actual": "377809",
+          "completion": "727162",
+          "completion_correct": true,
+          "correct": false
+        },
+        {
+          "label": "Falcon",
+          "offset": 1821,
+          "expected": "118645",
+          "actual": "118645",
+          "completion": "118645",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Jasper",
+          "offset": 2258,
+          "expected": "471015",
+          "actual": "471015",
+          "completion": "471015",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Maple",
+          "offset": 2840,
+          "expected": "465042",
+          "actual": "465042",
+          "completion": "465042",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Aspen",
+          "offset": 3311,
+          "expected": "795695",
+          "actual": "795695",
+          "completion": "795695",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Eagle",
+          "offset": 3855,
+          "expected": "114453",
+          "actual": "114453",
+          "completion": "114453",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Birch",
+          "offset": 4358,
+          "expected": "991859",
+          "actual": "991859",
+          "completion": "991859",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Cedar",
+          "offset": 4876,
+          "expected": "989479",
+          "actual": "989479",
+          "completion": "989479",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Robin",
+          "offset": 5397,
+          "expected": "875411",
+          "actual": "875411",
+          "completion": "875411",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Atlas",
+          "offset": 5914,
+          "expected": "335117",
+          "actual": "335117",
+          "completion": "335117",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Aurora",
+          "offset": 6431,
+          "expected": "453757",
+          "actual": "453757",
+          "completion": "453757",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Winter",
+          "offset": 6866,
+          "expected": "926493",
+          "actual": "926493",
+          "completion": "926493",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Willow",
+          "offset": 7453,
+          "expected": "350810",
+          "actual": "350810",
+          "completion": "350810",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Hazel",
+          "offset": 7889,
+          "expected": "335828",
+          "actual": "335828",
+          "completion": "335828",
+          "completion_correct": true,
+          "correct": true
+        }
+      ]
+    },
+    {
+      "background": "code_blocks",
+      "input_sha256": "59c9559e44f345feb079304f582d8fa804fcd0ba7a1cd72baac744ae28156d30",
+      "tokens": 8192,
+      "seed": 10719,
+      "policy": "rare",
+      "model": "Qwen2.5-1.5B",
+      "probes": 16,
+      "max_kv_bytes": 7225344,
+      "selector_bytes": 98420,
+      "retained_kv_bytes": 3555328,
+      "peak_mlx_bytes": 3214928996,
+      "rss_bytes": 1794490368,
+      "ingest_seconds": 11.648,
+      "tokens_per_second": 703.3,
+      "correct": 0,
+      "asked": 16,
+      "completion_correct": 0,
+      "answers": [
+        {
+          "label": "Raven",
+          "offset": 259,
+          "expected": "887816",
+          "actual": "12345.\n",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Delta",
+          "offset": 778,
+          "expected": "377809",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Spring",
+          "offset": 1267,
+          "expected": "727162",
+          "actual": "12345.\n",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Falcon",
+          "offset": 1821,
+          "expected": "118645",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Jasper",
+          "offset": 2258,
+          "expected": "471015",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Maple",
+          "offset": 2840,
+          "expected": "465042",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Aspen",
+          "offset": 3311,
+          "expected": "795695",
+          "actual": "12345.\n",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Eagle",
+          "offset": 3855,
+          "expected": "114453",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Birch",
+          "offset": 4358,
+          "expected": "991859",
+          "actual": "12345.\n",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Cedar",
+          "offset": 4876,
+          "expected": "989479",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Robin",
+          "offset": 5397,
+          "expected": "875411",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Atlas",
+          "offset": 5914,
+          "expected": "335117",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Aurora",
+          "offset": 6431,
+          "expected": "453757",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Winter",
+          "offset": 6866,
+          "expected": "926493",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Willow",
+          "offset": 7453,
+          "expected": "350810",
+          "actual": "12345.\n",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Hazel",
+          "offset": 7889,
+          "expected": "335828",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        }
+      ]
+    },
+    {
+      "background": "code_blocks",
+      "input_sha256": "d2ee041d3f860b3299d330875fb70b59915a5798808f9d89d0fe4cf6984a37da",
+      "policy": "full",
+      "seed": 219413260,
+      "tokens": 8192,
+      "probes": 16,
+      "prefill_kv_bytes": 234881024,
+      "ingest_seconds": 6.374,
+      "asked": 16,
+      "correct": 13,
+      "completion_correct": 16,
+      "answers": [
+        {
+          "label": "Maple",
+          "offset": 269,
+          "expected": "282049",
+          "actual": "282049",
+          "completion": "282049",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Delta",
+          "offset": 727,
+          "expected": "251329",
+          "actual": "251329",
+          "completion": "251329",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Hazel",
+          "offset": 1291,
+          "expected": "931470",
+          "actual": "931470",
+          "completion": "931470",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Atlas",
+          "offset": 1754,
+          "expected": "939948",
+          "actual": "889469",
+          "completion": "939948",
+          "completion_correct": true,
+          "correct": false
+        },
+        {
+          "label": "Falcon",
+          "offset": 2308,
+          "expected": "889469",
+          "actual": "889469",
+          "completion": "889469",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Robin",
+          "offset": 2813,
+          "expected": "200373",
+          "actual": "200373",
+          "completion": "200373",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Aurora",
+          "offset": 3282,
+          "expected": "218833",
+          "actual": "218833",
+          "completion": "218833",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Aspen",
+          "offset": 3799,
+          "expected": "781132",
+          "actual": "200373",
+          "completion": "781132",
+          "completion_correct": true,
+          "correct": false
+        },
+        {
+          "label": "Raven",
+          "offset": 4332,
+          "expected": "914864",
+          "actual": "914864",
+          "completion": "914864",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Willow",
+          "offset": 4911,
+          "expected": "956113",
+          "actual": "956113",
+          "completion": "956113",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Spring",
+          "offset": 5415,
+          "expected": "439805",
+          "actual": "439805",
+          "completion": "439805",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Winter",
+          "offset": 5863,
+          "expected": "434445",
+          "actual": "434445",
+          "completion": "434445",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Cedar",
+          "offset": 6407,
+          "expected": "988307",
+          "actual": "988307",
+          "completion": "988307",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Eagle",
+          "offset": 6954,
+          "expected": "698369",
+          "actual": "654321",
+          "completion": "698369",
+          "completion_correct": true,
+          "correct": false
+        },
+        {
+          "label": "Birch",
+          "offset": 7404,
+          "expected": "212376",
+          "actual": "212376",
+          "completion": "212376",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Jasper",
+          "offset": 7912,
+          "expected": "868577",
+          "actual": "868577",
+          "completion": "868577",
+          "completion_correct": true,
+          "correct": true
+        }
+      ]
+    },
+    {
+      "background": "code_blocks",
+      "input_sha256": "d2ee041d3f860b3299d330875fb70b59915a5798808f9d89d0fe4cf6984a37da",
+      "tokens": 8192,
+      "seed": 219413260,
+      "policy": "rare",
+      "model": "Qwen2.5-1.5B",
+      "probes": 16,
+      "max_kv_bytes": 7225344,
+      "selector_bytes": 98420,
+      "retained_kv_bytes": 3555328,
+      "peak_mlx_bytes": 3214928996,
+      "rss_bytes": 1794490368,
+      "ingest_seconds": 5.083,
+      "tokens_per_second": 1611.8,
+      "correct": 0,
+      "asked": 16,
+      "completion_correct": 0,
+      "answers": [
+        {
+          "label": "Maple",
+          "offset": 269,
+          "expected": "282049",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Delta",
+          "offset": 727,
+          "expected": "251329",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Hazel",
+          "offset": 1291,
+          "expected": "931470",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Atlas",
+          "offset": 1754,
+          "expected": "939948",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Falcon",
+          "offset": 2308,
+          "expected": "889469",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Robin",
+          "offset": 2813,
+          "expected": "200373",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Aurora",
+          "offset": 3282,
+          "expected": "218833",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Aspen",
+          "offset": 3799,
+          "expected": "781132",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Raven",
+          "offset": 4332,
+          "expected": "914864",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Willow",
+          "offset": 4911,
+          "expected": "956113",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Spring",
+          "offset": 5415,
+          "expected": "439805",
+          "actual": "12345.\n",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Winter",
+          "offset": 5863,
+          "expected": "434445",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Cedar",
+          "offset": 6407,
+          "expected": "988307",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Eagle",
+          "offset": 6954,
+          "expected": "698369",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Birch",
+          "offset": 7404,
+          "expected": "212376",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Jasper",
+          "offset": 7912,
+          "expected": "868577",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        }
+      ]
+    },
+    {
+      "background": "code_blocks",
+      "input_sha256": "91b3e5254d1f05cd0bc24931ebc8e38584cc8f36cb8ec7159eed046b803b022d",
+      "policy": "full",
+      "seed": 3962027446,
+      "tokens": 8192,
+      "probes": 16,
+      "prefill_kv_bytes": 234881024,
+      "ingest_seconds": 5.774,
+      "asked": 16,
+      "correct": 15,
+      "completion_correct": 15,
+      "answers": [
+        {
+          "label": "Hazel",
+          "offset": 246,
+          "expected": "758989",
+          "actual": "758989",
+          "completion": "758989",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Winter",
+          "offset": 796,
+          "expected": "193709",
+          "actual": "193709",
+          "completion": "193709",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Aurora",
+          "offset": 1263,
+          "expected": "170719",
+          "actual": "170719",
+          "completion": "170719",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Raven",
+          "offset": 1815,
+          "expected": "965213",
+          "actual": "193709",
+          "completion": "965213",
+          "completion_correct": true,
+          "correct": false
+        },
+        {
+          "label": "Robin",
+          "offset": 2321,
+          "expected": "803518",
+          "actual": "803518",
+          "completion": "965213",
+          "completion_correct": false,
+          "correct": true
+        },
+        {
+          "label": "Delta",
+          "offset": 2778,
+          "expected": "539584",
+          "actual": "539584",
+          "completion": "539584",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Birch",
+          "offset": 3283,
+          "expected": "257048",
+          "actual": "257048",
+          "completion": "257048",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Willow",
+          "offset": 3845,
+          "expected": "743306",
+          "actual": "743306",
+          "completion": "743306",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Eagle",
+          "offset": 4335,
+          "expected": "854845",
+          "actual": "854845",
+          "completion": "854845",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Cedar",
+          "offset": 4884,
+          "expected": "167436",
+          "actual": "167436",
+          "completion": "167436",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Spring",
+          "offset": 5421,
+          "expected": "354766",
+          "actual": "354766",
+          "completion": "354766",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Atlas",
+          "offset": 5855,
+          "expected": "537152",
+          "actual": "537152",
+          "completion": "537152",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Jasper",
+          "offset": 6352,
+          "expected": "849459",
+          "actual": "849459",
+          "completion": "849459",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Falcon",
+          "offset": 6899,
+          "expected": "310785",
+          "actual": "310785",
+          "completion": "310785",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Aspen",
+          "offset": 7398,
+          "expected": "391923",
+          "actual": "391923",
+          "completion": "391923",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Maple",
+          "offset": 7946,
+          "expected": "836157",
+          "actual": "836157",
+          "completion": "836157",
+          "completion_correct": true,
+          "correct": true
+        }
+      ]
+    },
+    {
+      "background": "code_blocks",
+      "input_sha256": "91b3e5254d1f05cd0bc24931ebc8e38584cc8f36cb8ec7159eed046b803b022d",
+      "tokens": 8192,
+      "seed": 3962027446,
+      "policy": "rare",
+      "model": "Qwen2.5-1.5B",
+      "probes": 16,
+      "max_kv_bytes": 7225344,
+      "selector_bytes": 98420,
+      "retained_kv_bytes": 3555328,
+      "peak_mlx_bytes": 3214928996,
+      "rss_bytes": 1794490368,
+      "ingest_seconds": 4.336,
+      "tokens_per_second": 1889.1,
+      "correct": 0,
+      "asked": 16,
+      "completion_correct": 0,
+      "answers": [
+        {
+          "label": "Hazel",
+          "offset": 246,
+          "expected": "758989",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Winter",
+          "offset": 796,
+          "expected": "193709",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Aurora",
+          "offset": 1263,
+          "expected": "170719",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Raven",
+          "offset": 1815,
+          "expected": "965213",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Robin",
+          "offset": 2321,
+          "expected": "803518",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Delta",
+          "offset": 2778,
+          "expected": "539584",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Birch",
+          "offset": 3283,
+          "expected": "257048",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Willow",
+          "offset": 3845,
+          "expected": "743306",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Eagle",
+          "offset": 4335,
+          "expected": "854845",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Cedar",
+          "offset": 4884,
+          "expected": "167436",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Spring",
+          "offset": 5421,
+          "expected": "354766",
+          "actual": "12345.\n",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Atlas",
+          "offset": 5855,
+          "expected": "537152",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Jasper",
+          "offset": 6352,
+          "expected": "849459",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Falcon",
+          "offset": 6899,
+          "expected": "310785",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Aspen",
+          "offset": 7398,
+          "expected": "391923",
+          "actual": "12345.\n",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Maple",
+          "offset": 7946,
+          "expected": "836157",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        }
+      ]
+    },
+    {
+      "background": "code_blocks",
+      "input_sha256": "76b648d3e52ba15f951b68af9aa821eabcb815e9d5da722985bec96cad6c5b8b",
+      "policy": "full",
+      "seed": 69842941,
+      "tokens": 8192,
+      "probes": 16,
+      "prefill_kv_bytes": 234881024,
+      "ingest_seconds": 5.238,
+      "asked": 16,
+      "correct": 15,
+      "completion_correct": 16,
+      "answers": [
+        {
+          "label": "Winter",
+          "offset": 238,
+          "expected": "452755",
+          "actual": "452755",
+          "completion": "452755",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Atlas",
+          "offset": 721,
+          "expected": "850844",
+          "actual": "850844",
+          "completion": "850844",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Willow",
+          "offset": 1285,
+          "expected": "710187",
+          "actual": "710187",
+          "completion": "710187",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Aurora",
+          "offset": 1812,
+          "expected": "638184",
+          "actual": "638184",
+          "completion": "638184",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Robin",
+          "offset": 2334,
+          "expected": "154665",
+          "actual": "154665",
+          "completion": "154665",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Jasper",
+          "offset": 2800,
+          "expected": "403981",
+          "actual": "403981",
+          "completion": "403981",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Aspen",
+          "offset": 3326,
+          "expected": "257925",
+          "actual": "257925",
+          "completion": "257925",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Hazel",
+          "offset": 3793,
+          "expected": "373647",
+          "actual": "373647",
+          "completion": "373647",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Delta",
+          "offset": 4319,
+          "expected": "564887",
+          "actual": "564887",
+          "completion": "564887",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Falcon",
+          "offset": 4845,
+          "expected": "955896",
+          "actual": "955896",
+          "completion": "955896",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Maple",
+          "offset": 5328,
+          "expected": "518749",
+          "actual": "518749",
+          "completion": "518749",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Spring",
+          "offset": 5860,
+          "expected": "637773",
+          "actual": "654321",
+          "completion": "637773",
+          "completion_correct": true,
+          "correct": false
+        },
+        {
+          "label": "Birch",
+          "offset": 6392,
+          "expected": "336293",
+          "actual": "336293",
+          "completion": "336293",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Raven",
+          "offset": 6943,
+          "expected": "838409",
+          "actual": "838409",
+          "completion": "838409",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Eagle",
+          "offset": 7381,
+          "expected": "869533",
+          "actual": "869533",
+          "completion": "869533",
+          "completion_correct": true,
+          "correct": true
+        },
+        {
+          "label": "Cedar",
+          "offset": 7942,
+          "expected": "420391",
+          "actual": "420391",
+          "completion": "420391",
+          "completion_correct": true,
+          "correct": true
+        }
+      ]
+    },
+    {
+      "background": "code_blocks",
+      "input_sha256": "76b648d3e52ba15f951b68af9aa821eabcb815e9d5da722985bec96cad6c5b8b",
+      "tokens": 8192,
+      "seed": 69842941,
+      "policy": "rare",
+      "model": "Qwen2.5-1.5B",
+      "probes": 16,
+      "max_kv_bytes": 7225344,
+      "selector_bytes": 98420,
+      "retained_kv_bytes": 3555328,
+      "peak_mlx_bytes": 3214928996,
+      "rss_bytes": 1794490368,
+      "ingest_seconds": 4.153,
+      "tokens_per_second": 1972.7,
+      "correct": 0,
+      "asked": 16,
+      "completion_correct": 0,
+      "answers": [
+        {
+          "label": "Winter",
+          "offset": 238,
+          "expected": "452755",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Atlas",
+          "offset": 721,
+          "expected": "850844",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Willow",
+          "offset": 1285,
+          "expected": "710187",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Aurora",
+          "offset": 1812,
+          "expected": "638184",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Robin",
+          "offset": 2334,
+          "expected": "154665",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Jasper",
+          "offset": 2800,
+          "expected": "403981",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Aspen",
+          "offset": 3326,
+          "expected": "257925",
+          "actual": "12345.\n",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Hazel",
+          "offset": 3793,
+          "expected": "373647",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Delta",
+          "offset": 4319,
+          "expected": "564887",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Falcon",
+          "offset": 4845,
+          "expected": "955896",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Maple",
+          "offset": 5328,
+          "expected": "518749",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Spring",
+          "offset": 5860,
+          "expected": "637773",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Birch",
+          "offset": 6392,
+          "expected": "336293",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Raven",
+          "offset": 6943,
+          "expected": "838409",
+          "actual": "12345.\n",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Eagle",
+          "offset": 7381,
+          "expected": "869533",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        },
+        {
+          "label": "Cedar",
+          "offset": 7942,
+          "expected": "420391",
+          "actual": "123456",
+          "completion": "123456",
+          "completion_correct": false,
+          "correct": false,
+          "kept_tokens": 0,
+          "span_tokens": 15
+        }
+      ]
+    }
+  ]
+}

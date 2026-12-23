@@ -1,0 +1,287 @@
+{
+  "model_revision": "8faed761d45a263340a0528343f099c05c9a4323",
+  "hardware": "Apple M5, 32 GB",
+  "macOS": "27.0.1",
+  "python": "3.12.15",
+  "model": "Qwen/Qwen2.5-1.5B",
+  "model_sha256": "a961db72e75d52b18e6b0c9d379e51a26973b233385e0e127fdda7d648aec796",
+  "snapshot_bytes": 3559723,
+  "wall_seconds": 3120.77,
+  "peak_process_footprint_bytes": 3700985072,
+  "milestones": [
+    {
+      "tokens": 65536,
+      "seed": 20261223,
+      "policy": "rare",
+      "model": "Qwen2.5-1.5B",
+      "probes": 5,
+      "max_kv_bytes": 7225344,
+      "selector_bytes": 98420,
+      "retained_kv_bytes": 3555328,
+      "peak_mlx_bytes": 3214568548,
+      "rss_bytes": 1450180608,
+      "ingest_seconds": 75.004,
+      "tokens_per_second": 873.8,
+      "correct": 1,
+      "asked": 1,
+      "completion_correct": 1,
+      "answers": [
+        {
+          "label": "Falcon",
+          "offset": 29347,
+          "expected": "206366",
+          "actual": "206366",
+          "completion": "206366",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        }
+      ],
+      "input_sha256": "d437562d109b29ea5b5f986af08e8be4a424bd06b840d13f2154f76aeec690da"
+    },
+    {
+      "tokens": 262144,
+      "seed": 20261223,
+      "policy": "rare",
+      "model": "Qwen2.5-1.5B",
+      "probes": 5,
+      "max_kv_bytes": 7225344,
+      "selector_bytes": 98420,
+      "retained_kv_bytes": 3555328,
+      "peak_mlx_bytes": 3215289492,
+      "rss_bytes": 1450180608,
+      "ingest_seconds": 210.269,
+      "tokens_per_second": 1246.7,
+      "correct": 1,
+      "asked": 1,
+      "completion_correct": 1,
+      "answers": [
+        {
+          "label": "Falcon",
+          "offset": 29347,
+          "expected": "206366",
+          "actual": "206366",
+          "completion": "206366",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        }
+      ],
+      "input_sha256": "81188da4e790953b3e501cdd279ac3f6dfcb330b9776260a207a2e7727a787d4"
+    },
+    {
+      "tokens": 524288,
+      "seed": 20261223,
+      "policy": "rare",
+      "model": "Qwen2.5-1.5B",
+      "probes": 5,
+      "max_kv_bytes": 7225344,
+      "selector_bytes": 98420,
+      "retained_kv_bytes": 3555328,
+      "peak_mlx_bytes": 3215289492,
+      "rss_bytes": 1450180608,
+      "ingest_seconds": 401.349,
+      "tokens_per_second": 1306.3,
+      "correct": 2,
+      "asked": 2,
+      "completion_correct": 2,
+      "answers": [
+        {
+          "label": "Falcon",
+          "offset": 29347,
+          "expected": "206366",
+          "actual": "206366",
+          "completion": "206366",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        },
+        {
+          "label": "Atlas",
+          "offset": 348144,
+          "expected": "223337",
+          "actual": "223337",
+          "completion": "223337",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        }
+      ],
+      "input_sha256": "b7b24f8a1d8d6aa6dcd4ef96bf5206813170adf894f1fad042fab9ee00a8bd3d"
+    },
+    {
+      "tokens": 1048576,
+      "seed": 20261223,
+      "policy": "rare",
+      "model": "Qwen2.5-1.5B",
+      "probes": 5,
+      "max_kv_bytes": 7225344,
+      "selector_bytes": 98420,
+      "retained_kv_bytes": 3555328,
+      "peak_mlx_bytes": 3215567972,
+      "rss_bytes": 1450180608,
+      "ingest_seconds": 772.312,
+      "tokens_per_second": 1357.7,
+      "correct": 2,
+      "asked": 2,
+      "completion_correct": 2,
+      "answers": [
+        {
+          "label": "Falcon",
+          "offset": 29347,
+          "expected": "206366",
+          "actual": "206366",
+          "completion": "206366",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        },
+        {
+          "label": "Atlas",
+          "offset": 348144,
+          "expected": "223337",
+          "actual": "223337",
+          "completion": "223337",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        }
+      ],
+      "input_sha256": "2e33405405ec2018fa71622eb410675753f3733819a8ff5395ebdec92f12fb73"
+    },
+    {
+      "tokens": 2097152,
+      "seed": 20261223,
+      "policy": "rare",
+      "model": "Qwen2.5-1.5B",
+      "probes": 5,
+      "max_kv_bytes": 7225344,
+      "selector_bytes": 98420,
+      "retained_kv_bytes": 3555328,
+      "peak_mlx_bytes": 3215567972,
+      "rss_bytes": 1450180608,
+      "ingest_seconds": 1572.494,
+      "tokens_per_second": 1333.6,
+      "correct": 3,
+      "asked": 3,
+      "completion_correct": 3,
+      "answers": [
+        {
+          "label": "Falcon",
+          "offset": 29347,
+          "expected": "206366",
+          "actual": "206366",
+          "completion": "206366",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        },
+        {
+          "label": "Atlas",
+          "offset": 348144,
+          "expected": "223337",
+          "actual": "223337",
+          "completion": "223337",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        },
+        {
+          "label": "Eagle",
+          "offset": 1593790,
+          "expected": "275371",
+          "actual": "275371",
+          "completion": "275371",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        }
+      ],
+      "input_sha256": "71b05cf5133bc495bcde06ec6a2dfe315c464a144809ce4b63e8f46adfa15f42"
+    },
+    {
+      "tokens": 4194304,
+      "seed": 20261223,
+      "policy": "rare",
+      "model": "Qwen2.5-1.5B",
+      "probes": 5,
+      "max_kv_bytes": 7225344,
+      "selector_bytes": 98420,
+      "retained_kv_bytes": 3555328,
+      "peak_mlx_bytes": 3215567972,
+      "rss_bytes": 1450180608,
+      "ingest_seconds": 3102.241,
+      "tokens_per_second": 1352.0,
+      "correct": 5,
+      "asked": 5,
+      "completion_correct": 5,
+      "answers": [
+        {
+          "label": "Falcon",
+          "offset": 29347,
+          "expected": "206366",
+          "actual": "206366",
+          "completion": "206366",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        },
+        {
+          "label": "Atlas",
+          "offset": 348144,
+          "expected": "223337",
+          "actual": "223337",
+          "completion": "223337",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        },
+        {
+          "label": "Eagle",
+          "offset": 1593790,
+          "expected": "275371",
+          "actual": "275371",
+          "completion": "275371",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        },
+        {
+          "label": "Spring",
+          "offset": 2432738,
+          "expected": "679875",
+          "actual": "679875",
+          "completion": "679875",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        },
+        {
+          "label": "Cedar",
+          "offset": 3816811,
+          "expected": "782339",
+          "actual": "782339",
+          "completion": "782339",
+          "completion_correct": true,
+          "correct": true,
+          "kept_tokens": 15,
+          "span_tokens": 15
+        }
+      ],
+      "input_sha256": "b6efb8420360f23ca157f708d4f17b55e0f1138778fc4a4fc7b1e59bd123a997"
+    }
+  ]
+}

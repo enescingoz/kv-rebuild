@@ -1,0 +1,99 @@
+{
+  "storage": {
+    "source": "python",
+    "input_sha256": "f12bb1b3cb35239be3407f9a113f82eb3fa065c0786b3f0bdfdf13aa999ab3d4",
+    "ids_checked": 4194304,
+    "tape_bytes": 2930444,
+    "tape_plus_logical_kv_bytes": 5568268
+  },
+  "medians": {
+    "partial_layers": 1.2513473960002557,
+    "all_layers": 2.4376244579998456
+  },
+  "samples": [
+    {
+      "block": 29,
+      "partial_layers": 1.332912750000105,
+      "all_layers": 2.468984291999732,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    },
+    {
+      "block": 3279,
+      "all_layers": 2.3860096250000424,
+      "partial_layers": 1.2438201659997503,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    },
+    {
+      "block": 9309,
+      "partial_layers": 1.1991782909999529,
+      "all_layers": 2.4794612499999857,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    },
+    {
+      "block": 16384,
+      "all_layers": 2.415904832999331,
+      "partial_layers": 1.2202093340001738,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    },
+    {
+      "block": 22134,
+      "partial_layers": 1.182044125000175,
+      "all_layers": 2.301816625000356,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    },
+    {
+      "block": 27653,
+      "all_layers": 2.45934408300036,
+      "partial_layers": 1.2474572920000355,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    },
+    {
+      "block": 34396,
+      "partial_layers": 1.3228771670001152,
+      "all_layers": 2.407817082999827,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    },
+    {
+      "block": 40114,
+      "all_layers": 2.337169250000443,
+      "partial_layers": 1.2591292920005799,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    },
+    {
+      "block": 46562,
+      "partial_layers": 1.2862628749999203,
+      "all_layers": 3.1578119590003553,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    },
+    {
+      "block": 52739,
+      "all_layers": 2.9267692080002234,
+      "partial_layers": 1.2773660419998123,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    },
+    {
+      "block": 58885,
+      "partial_layers": 1.2552375000004758,
+      "all_layers": 2.5617714999998498,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    },
+    {
+      "block": 65535,
+      "all_layers": 2.367540999999619,
+      "partial_layers": 1.218557041999702,
+      "kv_elements_unequal": 0,
+      "hidden_elements_unequal": 0
+    }
+  ]
+}

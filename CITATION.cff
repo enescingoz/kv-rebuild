@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use KV Rebuild or its benchmark results in your research, please cite this software."
+type: software
+title: KV Rebuild
+authors:
+  - family-names: Cingöz
+    given-names: Enes
+repository-code: "https://github.com/enescingoz/kv-rebuild"
+license: BSD-3-Clause-Attribution
+abstract: >-
+  KV Rebuild tests on-demand KV cache reconstruction for long-context
+  inference with Qwen2.5-1.5B and MLX on Apple Silicon. It stores token
+  IDs losslessly and replays bounded spans to reconstruct earlier states
+  under local attention. The benchmarks compare reconstruction with an
+  uninterrupted 4,194,304-token run and measure exact-ID lookup latency.
+keywords:
+  - KV cache reconstruction
+  - long-context inference
+  - lossless token storage
+  - local attention
+  - Apple Silicon
+  - MLX
+  - Qwen2.5

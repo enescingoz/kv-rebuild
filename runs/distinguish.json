@@ -1,0 +1,32 @@
+{
+  "tokens": 8192,
+  "differing_positions": [
+    280,
+    281,
+    282,
+    283,
+    284,
+    285
+  ],
+  "edited_block": 4,
+  "last_different_carry_block_observed": 30,
+  "originally_retained": [
+    true,
+    true
+  ],
+  "identical_sealed_tensors": true,
+  "sealed_arrays_compared": 122,
+  "sealed_bytes": 4451328,
+  "results": [
+    {
+      "expected": "162534",
+      "sealed_reply": "490918",
+      "reconstructed_reply": "162534"
+    },
+    {
+      "expected": "973821",
+      "sealed_reply": "490918",
+      "reconstructed_reply": "973821"
+    }
+  ]
+}

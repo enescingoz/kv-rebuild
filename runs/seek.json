@@ -1,0 +1,141 @@
+{
+  "seed": 20261223,
+  "sequential_tokens": 16384,
+  "storage": [
+    {
+      "source": "template",
+      "input_sha256": "b6efb8420360f23ca157f708d4f17b55e0f1138778fc4a4fc7b1e59bd123a997",
+      "ids_checked": 4194304,
+      "tape_bytes": 1020488,
+      "tape_plus_logical_kv_bytes": 3658312
+    },
+    {
+      "source": "noise",
+      "input_sha256": "120a72481e2c96c2153574ee7eef436b41e1e62a39b9bf2774a523c238b0d4d8",
+      "ids_checked": 4194304,
+      "tape_bytes": 9028428,
+      "tape_plus_logical_kv_bytes": 11666252
+    },
+    {
+      "source": "python",
+      "input_sha256": "f12bb1b3cb35239be3407f9a113f82eb3fa065c0786b3f0bdfdf13aa999ab3d4",
+      "ids_checked": 4194304,
+      "tape_bytes": 2930444,
+      "tape_plus_logical_kv_bytes": 5568268
+    }
+  ],
+  "seek_input": "python",
+  "checks": [
+    {
+      "block": 29,
+      "reference": "sequential",
+      "seconds": 0.6734,
+      "kv_bit_mismatches": 0,
+      "hidden_bit_mismatches": 0,
+      "short_kv_elements_different": 1106418,
+      "short_hidden_elements_different": 94502,
+      "kv_elements": 1318912,
+      "hidden_elements": 98304
+    },
+    {
+      "block": 128,
+      "reference": "sequential",
+      "seconds": 0.6156,
+      "kv_bit_mismatches": 0,
+      "hidden_bit_mismatches": 0,
+      "short_kv_elements_different": 1126606,
+      "short_hidden_elements_different": 96492,
+      "kv_elements": 1318912,
+      "hidden_elements": 98304
+    },
+    {
+      "block": 255,
+      "reference": "sequential",
+      "seconds": 0.62,
+      "kv_bit_mismatches": 0,
+      "hidden_bit_mismatches": 0,
+      "short_kv_elements_different": 1091645,
+      "short_hidden_elements_different": 94103,
+      "kv_elements": 1318912,
+      "hidden_elements": 98304
+    },
+    {
+      "block": 1023,
+      "reference": "double_warmup",
+      "seconds": 0.6826,
+      "kv_bit_mismatches": 0,
+      "hidden_bit_mismatches": 0,
+      "short_kv_elements_different": 1113511,
+      "short_hidden_elements_different": 95897,
+      "kv_elements": 1318912,
+      "hidden_elements": 98304
+    },
+    {
+      "block": 1024,
+      "reference": "double_warmup",
+      "seconds": 0.7654,
+      "kv_bit_mismatches": 0,
+      "hidden_bit_mismatches": 0,
+      "short_kv_elements_different": 1084305,
+      "short_hidden_elements_different": 94187,
+      "kv_elements": 1318912,
+      "hidden_elements": 98304
+    },
+    {
+      "block": 1025,
+      "reference": "double_warmup",
+      "seconds": 0.675,
+      "kv_bit_mismatches": 0,
+      "hidden_bit_mismatches": 0,
+      "short_kv_elements_different": 1089640,
+      "short_hidden_elements_different": 93621,
+      "kv_elements": 1318912,
+      "hidden_elements": 98304
+    },
+    {
+      "block": 16384,
+      "reference": "double_warmup",
+      "seconds": 0.6709,
+      "kv_bit_mismatches": 0,
+      "hidden_bit_mismatches": 0,
+      "short_kv_elements_different": 1109258,
+      "short_hidden_elements_different": 94842,
+      "kv_elements": 1318912,
+      "hidden_elements": 98304
+    },
+    {
+      "block": 32768,
+      "reference": "double_warmup",
+      "seconds": 0.6607,
+      "kv_bit_mismatches": 0,
+      "hidden_bit_mismatches": 0,
+      "short_kv_elements_different": 1126716,
+      "short_hidden_elements_different": 95445,
+      "kv_elements": 1318912,
+      "hidden_elements": 98304
+    },
+    {
+      "block": 49152,
+      "reference": "double_warmup",
+      "seconds": 1.6859,
+      "kv_bit_mismatches": 0,
+      "hidden_bit_mismatches": 0,
+      "short_kv_elements_different": 1152656,
+      "short_hidden_elements_different": 97192,
+      "kv_elements": 1318912,
+      "hidden_elements": 98304
+    },
+    {
+      "block": 65535,
+      "reference": "double_warmup",
+      "seconds": 1.6281,
+      "kv_bit_mismatches": 0,
+      "hidden_bit_mismatches": 0,
+      "short_kv_elements_different": 1062186,
+      "short_hidden_elements_different": 91872,
+      "kv_elements": 1318912,
+      "hidden_elements": 98304
+    }
+  ],
+  "peak_mlx_bytes": 3139710048
+}
