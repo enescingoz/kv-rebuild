@@ -1,0 +1,1649 @@
+{
+  "split": "dev",
+  "candidate_source": "comments",
+  "tokens": 4194304,
+  "candidates": 28304,
+  "subjects_and_entities": 295,
+  "events": 755,
+  "tape_sha256": "e2cc0304e41281c6a97412ebb829ae9848be141913149cf157000c27fe048b1e",
+  "tape_bytes": 2939572,
+  "index_sha256": "33a897f831a4390dac5845253c6b5d1ccb45c55a4137441739dbeb502f351cc3",
+  "index_bytes": 143274,
+  "tape_plus_index_bytes": 3082846,
+  "fixture_seconds": 41.217787459001556,
+  "encoder_load_s": 0.1786669159992016,
+  "index_s": 6.235117750002246,
+  "peak_mlx_bytes": 200178944,
+  "mlx": "0.32.5",
+  "code_sha256": {
+    "event_memory.py": "97cfe820b0d590a622a2e75473f346e7dda0e58105df258bc81d43bd9d270275",
+    "eval_events.py": "b040795de948f1e3a0152f94d80b9fe8c4e9b0dd04bd8bf1c3ed235cf4d9c02c",
+    "evidence_cases.py": "a656ca0ce718338b3f7c381eb8d4fcf73069d35ed3bc67b809cedaa0aa63936b",
+    "semantic.py": "eefd354eca03e3c6f2b7dc5b67f13fdf0ae9546a9d90778c304554b472f68c31",
+    "ask_history.py": "df9564e0080a49547719e2082a987f1aa8910152fa5355b38427c7b6dc75e619"
+  },
+  "weights_and_tokenizer_sha256": {
+    "tokenizer": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "dense": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+    "dense_tokenizer": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+  },
+  "summary": {
+    "all": {
+      "questions": 48,
+      "all_evidence": 46,
+      "correct": 46,
+      "correct_with_evidence": 46,
+      "abstentions": 1,
+      "median_s": 0.04734014550194843,
+      "p95_s": 0.1577505669016318
+    },
+    "multihop": {
+      "questions": 16,
+      "all_evidence": 16,
+      "correct": 16,
+      "correct_with_evidence": 16,
+      "abstentions": 0,
+      "median_s": 0.0358798540000862,
+      "p95_s": 0.1499115005017302
+    },
+    "paraphrase": {
+      "questions": 16,
+      "all_evidence": 14,
+      "correct": 14,
+      "correct_with_evidence": 14,
+      "abstentions": 1,
+      "median_s": 0.037910041501163505,
+      "p95_s": 0.10792638499970053
+    },
+    "temporal": {
+      "questions": 16,
+      "all_evidence": 16,
+      "correct": 16,
+      "correct_with_evidence": 16,
+      "abstentions": 0,
+      "median_s": 0.05627189599908888,
+      "p95_s": 0.1867079685016506
+    }
+  },
+  "questions": [
+    {
+      "kind": "temporal",
+      "question": "Who is the current on-call contact for document scanning?",
+      "answer": "Ken",
+      "evidence": [
+        [
+          1231951,
+          1231964
+        ],
+        [
+          2298936,
+          2298949
+        ],
+        [
+          3340988,
+          3341001
+        ]
+      ],
+      "reply": {
+        "answer": "Ken",
+        "evidence": [
+          [
+            1231951,
+            1231964
+          ],
+          [
+            2298936,
+            2298949
+          ],
+          [
+            3340988,
+            3341001
+          ]
+        ],
+        "rule": "contact/latest",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.038062624997110106
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city is the team auditing catering based?",
+      "answer": "Seoul",
+      "evidence": [
+        [
+          3237178,
+          3237183
+        ],
+        [
+          2067995,
+          2068002
+        ]
+      ],
+      "reply": {
+        "answer": "Seoul",
+        "evidence": [
+          [
+            3237178,
+            3237183
+          ],
+          [
+            2067995,
+            2068002
+          ]
+        ],
+        "rule": "audit+base",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.028013666000333615
+    },
+    {
+      "kind": "temporal",
+      "question": "Who was the on-call contact for night shifts just before the latest change?",
+      "answer": "Gina",
+      "evidence": [
+        [
+          76109,
+          76122
+        ],
+        [
+          1441270,
+          1441283
+        ],
+        [
+          2857020,
+          2857033
+        ]
+      ],
+      "reply": {
+        "answer": "Gina",
+        "evidence": [
+          [
+            76109,
+            76122
+          ],
+          [
+            1441270,
+            1441283
+          ],
+          [
+            2857020,
+            2857033
+          ]
+        ],
+        "rule": "contact/previous",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.046023541002796264
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who oversees employee salaries?",
+      "answer": "Rachel",
+      "evidence": [
+        [
+          3578880,
+          3578887
+        ]
+      ],
+      "reply": {
+        "answer": "Rachel",
+        "evidence": [
+          [
+            3578880,
+            3578887
+          ]
+        ],
+        "rule": "lead/latest",
+        "score": 0.7668325304985046
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.0356313330012199
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city is the team auditing campus tours based?",
+      "answer": "Chicago",
+      "evidence": [
+        [
+          3973863,
+          3973870
+        ],
+        [
+          1846157,
+          1846165
+        ]
+      ],
+      "reply": {
+        "answer": "Chicago",
+        "evidence": [
+          [
+            3973863,
+            3973870
+          ],
+          [
+            1846157,
+            1846165
+          ]
+        ],
+        "rule": "audit+base",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.02944654100065236
+    },
+    {
+      "kind": "temporal",
+      "question": "Who is the current on-call contact for dispatch scheduling?",
+      "answer": "David",
+      "evidence": [
+        [
+          923506,
+          923519
+        ],
+        [
+          1784833,
+          1784846
+        ],
+        [
+          3792429,
+          3792442
+        ]
+      ],
+      "reply": {
+        "answer": "David",
+        "evidence": [
+          [
+            923506,
+            923519
+          ],
+          [
+            1784833,
+            1784846
+          ],
+          [
+            3792429,
+            3792442
+          ]
+        ],
+        "rule": "contact/latest",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.056624791999638546
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city is the team auditing warehouse shelving based?",
+      "answer": "Rome",
+      "evidence": [
+        [
+          4080722,
+          4080729
+        ],
+        [
+          488915,
+          488922
+        ]
+      ],
+      "reply": {
+        "answer": "Rome",
+        "evidence": [
+          [
+            4080722,
+            4080729
+          ],
+          [
+            488915,
+            488922
+          ]
+        ],
+        "rule": "audit+base",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.03877920800005086
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city is the team auditing luggage handling based?",
+      "answer": "Toronto",
+      "evidence": [
+        [
+          1130361,
+          1130367
+        ],
+        [
+          2690465,
+          2690472
+        ]
+      ],
+      "reply": {
+        "answer": "Toronto",
+        "evidence": [
+          [
+            1130361,
+            1130367
+          ],
+          [
+            2690465,
+            2690472
+          ]
+        ],
+        "rule": "audit+base",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.03084662500259583
+    },
+    {
+      "kind": "temporal",
+      "question": "Who is the current on-call contact for fuel cards?",
+      "answer": "Carla",
+      "evidence": [
+        [
+          29387,
+          29400
+        ],
+        [
+          1452995,
+          1453008
+        ],
+        [
+          4162603,
+          4162616
+        ]
+      ],
+      "reply": {
+        "answer": "Carla",
+        "evidence": [
+          [
+            29387,
+            29400
+          ],
+          [
+            1452995,
+            1453008
+          ],
+          [
+            4162603,
+            4162616
+          ]
+        ],
+        "rule": "contact/latest",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.04246812499695807
+    },
+    {
+      "kind": "temporal",
+      "question": "Who is the current on-call contact for swimming lessons?",
+      "answer": "Rachel",
+      "evidence": [
+        [
+          530004,
+          530017
+        ],
+        [
+          1736953,
+          1736966
+        ],
+        [
+          3757875,
+          3757888
+        ]
+      ],
+      "reply": {
+        "answer": "Rachel",
+        "evidence": [
+          [
+            530004,
+            530017
+          ],
+          [
+            1736953,
+            1736966
+          ],
+          [
+            3757875,
+            3757888
+          ]
+        ],
+        "rule": "contact/latest",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.05433637500027544
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who oversees application usage rights?",
+      "answer": "Chloe",
+      "evidence": [
+        [
+          2870920,
+          2870928
+        ]
+      ],
+      "reply": {
+        "answer": "Chloe",
+        "evidence": [
+          [
+            2870920,
+            2870928
+          ]
+        ],
+        "rule": "lead/latest",
+        "score": 0.7206053733825684
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.034807375002856134
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who acts as second in command on vehicle space authorizations?",
+      "answer": "Julia",
+      "evidence": [
+        [
+          515142,
+          515150
+        ]
+      ],
+      "reply": {
+        "answer": "Unknown",
+        "evidence": [],
+        "rule": "uncertain subject",
+        "score": 0.6964890956878662
+      },
+      "correct": false,
+      "retrieved": false,
+      "seconds": 0.017011082996759797
+    },
+    {
+      "kind": "temporal",
+      "question": "Who was the on-call contact for digital publishing just before the latest change?",
+      "answer": "Zoe",
+      "evidence": [
+        [
+          1548600,
+          1548613
+        ],
+        [
+          2562690,
+          2562703
+        ],
+        [
+          3697597,
+          3697610
+        ]
+      ],
+      "reply": {
+        "answer": "Zoe",
+        "evidence": [
+          [
+            1548600,
+            1548613
+          ],
+          [
+            2562690,
+            2562703
+          ],
+          [
+            3697597,
+            3697610
+          ]
+        ],
+        "rule": "contact/previous",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.05591899999853922
+    },
+    {
+      "kind": "temporal",
+      "question": "Who is the current on-call contact for social events?",
+      "answer": "Hugo",
+      "evidence": [
+        [
+          719977,
+          719990
+        ],
+        [
+          2026046,
+          2026059
+        ],
+        [
+          2975190,
+          2975203
+        ]
+      ],
+      "reply": {
+        "answer": "Hugo",
+        "evidence": [
+          [
+            719977,
+            719990
+          ],
+          [
+            2026046,
+            2026059
+          ],
+          [
+            2975190,
+            2975203
+          ]
+        ],
+        "rule": "contact/latest",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.05918529200062039
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city did the team auditing travel budgets hold a workshop?",
+      "answer": "Sydney",
+      "evidence": [
+        [
+          3343875,
+          3343881
+        ],
+        [
+          1703957,
+          1703965
+        ]
+      ],
+      "reply": {
+        "answer": "Sydney",
+        "evidence": [
+          [
+            3343875,
+            3343881
+          ],
+          [
+            1703957,
+            1703965
+          ]
+        ],
+        "rule": "audit+meeting",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.02673204200254986
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city did the team auditing crop irrigation hold a workshop?",
+      "answer": "Athens",
+      "evidence": [
+        [
+          440199,
+          440205
+        ],
+        [
+          3014844,
+          3014852
+        ]
+      ],
+      "reply": {
+        "answer": "Athens",
+        "evidence": [
+          [
+            440199,
+            440205
+          ],
+          [
+            3014844,
+            3014852
+          ]
+        ],
+        "rule": "audit+meeting",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.03298050000012154
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city did the team auditing device recycling hold a workshop?",
+      "answer": "Lima",
+      "evidence": [
+        [
+          1481553,
+          1481559
+        ],
+        [
+          3537104,
+          3537112
+        ]
+      ],
+      "reply": {
+        "answer": "Lima",
+        "evidence": [
+          [
+            1481553,
+            1481559
+          ],
+          [
+            3537104,
+            3537112
+          ]
+        ],
+        "rule": "audit+meeting",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.029344667000259506
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city did the team auditing visitor parking hold a workshop?",
+      "answer": "Sydney",
+      "evidence": [
+        [
+          3205990,
+          3205996
+        ],
+        [
+          1979831,
+          1979839
+        ]
+      ],
+      "reply": {
+        "answer": "Sydney",
+        "evidence": [
+          [
+            3205990,
+            3205996
+          ],
+          [
+            1979831,
+            1979839
+          ]
+        ],
+        "rule": "audit+meeting",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.04301783299888484
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who acts as second in command on refrigerated warehousing?",
+      "answer": "Nora",
+      "evidence": [
+        [
+          3508667,
+          3508675
+        ]
+      ],
+      "reply": {
+        "answer": "Hugo",
+        "evidence": [
+          [
+            3514982,
+            3514991
+          ]
+        ],
+        "rule": "deputy/latest",
+        "score": 0.7958794832229614
+      },
+      "correct": false,
+      "retrieved": false,
+      "seconds": 0.06172145799791906
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city is the team auditing rental contracts based?",
+      "answer": "Oslo",
+      "evidence": [
+        [
+          3869465,
+          3869471
+        ],
+        [
+          723412,
+          723419
+        ]
+      ],
+      "reply": {
+        "answer": "Oslo",
+        "evidence": [
+          [
+            3869465,
+            3869471
+          ],
+          [
+            723412,
+            723419
+          ]
+        ],
+        "rule": "audit+base",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.054830584002047544
+    },
+    {
+      "kind": "temporal",
+      "question": "Who was the on-call contact for telephone repairs just before the latest change?",
+      "answer": "Tom",
+      "evidence": [
+        [
+          200809,
+          200822
+        ],
+        [
+          1143674,
+          1143687
+        ],
+        [
+          2191505,
+          2191518
+        ]
+      ],
+      "reply": {
+        "answer": "Tom",
+        "evidence": [
+          [
+            200809,
+            200822
+          ],
+          [
+            1143674,
+            1143687
+          ],
+          [
+            2191505,
+            2191518
+          ]
+        ],
+        "rule": "contact/previous",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.055863707999378676
+    },
+    {
+      "kind": "temporal",
+      "question": "Who was the on-call contact for cafeteria menus just before the latest change?",
+      "answer": "Carla",
+      "evidence": [
+        [
+          241353,
+          241366
+        ],
+        [
+          2363710,
+          2363723
+        ],
+        [
+          3390585,
+          3390598
+        ]
+      ],
+      "reply": {
+        "answer": "Carla",
+        "evidence": [
+          [
+            241353,
+            241366
+          ],
+          [
+            2363710,
+            2363723
+          ],
+          [
+            3390585,
+            3390598
+          ]
+        ],
+        "rule": "contact/previous",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.09608624999964377
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city did the team auditing road safety hold a workshop?",
+      "answer": "Toronto",
+      "evidence": [
+        [
+          1296995,
+          1297001
+        ],
+        [
+          3590238,
+          3590246
+        ]
+      ],
+      "reply": {
+        "answer": "Toronto",
+        "evidence": [
+          [
+            1296995,
+            1297001
+          ],
+          [
+            3590238,
+            3590246
+          ]
+        ],
+        "rule": "audit+meeting",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.08161195800130372
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who acts as second in command on merchandise sent back by buyers?",
+      "answer": "Jack",
+      "evidence": [
+        [
+          1858108,
+          1858116
+        ]
+      ],
+      "reply": {
+        "answer": "Jack",
+        "evidence": [
+          [
+            1858108,
+            1858116
+          ]
+        ],
+        "rule": "deputy/latest",
+        "score": 0.7867299318313599
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.05653075000009267
+    },
+    {
+      "kind": "temporal",
+      "question": "Who was the on-call contact for online advertising just before the latest change?",
+      "answer": "Grace",
+      "evidence": [
+        [
+          1422415,
+          1422428
+        ],
+        [
+          2428028,
+          2428041
+        ],
+        [
+          3543196,
+          3543209
+        ]
+      ],
+      "reply": {
+        "answer": "Grace",
+        "evidence": [
+          [
+            1422415,
+            1422428
+          ],
+          [
+            2428028,
+            2428041
+          ],
+          [
+            3543196,
+            3543209
+          ]
+        ],
+        "rule": "contact/previous",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.06745145799868624
+    },
+    {
+      "kind": "temporal",
+      "question": "Who was the on-call contact for courier routes just before the latest change?",
+      "answer": "Nora",
+      "evidence": [
+        [
+          86990,
+          87003
+        ],
+        [
+          1650049,
+          1650062
+        ],
+        [
+          3498187,
+          3498200
+        ]
+      ],
+      "reply": {
+        "answer": "Nora",
+        "evidence": [
+          [
+            86990,
+            87003
+          ],
+          [
+            1650049,
+            1650062
+          ],
+          [
+            3498187,
+            3498200
+          ]
+        ],
+        "rule": "contact/previous",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.2010521250012971
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city is the team auditing server cooling based?",
+      "answer": "Toronto",
+      "evidence": [
+        [
+          2119988,
+          2119994
+        ],
+        [
+          3740992,
+          3740999
+        ]
+      ],
+      "reply": {
+        "answer": "Toronto",
+        "evidence": [
+          [
+            2119988,
+            2119994
+          ],
+          [
+            3740992,
+            3740999
+          ]
+        ],
+        "rule": "audit+base",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.030118999999103835
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who oversees emergency medical assistance?",
+      "answer": "Henry",
+      "evidence": [
+        [
+          1746331,
+          1746339
+        ]
+      ],
+      "reply": {
+        "answer": "Henry",
+        "evidence": [
+          [
+            1746331,
+            1746339
+          ]
+        ],
+        "rule": "lead/latest",
+        "score": 0.7911101579666138
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.09191983400160098
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who acts as second in command on building damage coverage?",
+      "answer": "Julia",
+      "evidence": [
+        [
+          2248398,
+          2248406
+        ]
+      ],
+      "reply": {
+        "answer": "Julia",
+        "evidence": [
+          [
+            2248398,
+            2248406
+          ]
+        ],
+        "rule": "deputy/latest",
+        "score": 0.7311980724334717
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.05948562499906984
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who oversees confidential paper destruction?",
+      "answer": "Iris",
+      "evidence": [
+        [
+          1106288,
+          1106297
+        ]
+      ],
+      "reply": {
+        "answer": "Iris",
+        "evidence": [
+          [
+            1106288,
+            1106297
+          ]
+        ],
+        "rule": "lead/latest",
+        "score": 0.828416109085083
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.028884332998131867
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who oversees sound reduction?",
+      "answer": "Peter",
+      "evidence": [
+        [
+          574875,
+          574883
+        ]
+      ],
+      "reply": {
+        "answer": "Peter",
+        "evidence": [
+          [
+            574875,
+            574883
+          ]
+        ],
+        "rule": "lead/latest",
+        "score": 0.7960180044174194
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.037871917000302346
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who acts as second in command on garbage removal?",
+      "answer": "Rosa",
+      "evidence": [
+        [
+          2483735,
+          2483743
+        ]
+      ],
+      "reply": {
+        "answer": "Rosa",
+        "evidence": [
+          [
+            2483735,
+            2483743
+          ]
+        ],
+        "rule": "deputy/latest",
+        "score": 0.8217631578445435
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.035820749999402324
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who oversees education fee subsidies?",
+      "answer": "Dean",
+      "evidence": [
+        [
+          2909898,
+          2909906
+        ]
+      ],
+      "reply": {
+        "answer": "Dean",
+        "evidence": [
+          [
+            2909898,
+            2909906
+          ]
+        ],
+        "rule": "lead/latest",
+        "score": 0.7274903059005737
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.037948166002024664
+    },
+    {
+      "kind": "temporal",
+      "question": "Who is the current on-call contact for property inspections?",
+      "answer": "Tom",
+      "evidence": [
+        [
+          297544,
+          297557
+        ],
+        [
+          1691304,
+          1691317
+        ],
+        [
+          3147687,
+          3147700
+        ]
+      ],
+      "reply": {
+        "answer": "Tom",
+        "evidence": [
+          [
+            297544,
+            297557
+          ],
+          [
+            1691304,
+            1691317
+          ],
+          [
+            3147687,
+            3147700
+          ]
+        ],
+        "rule": "contact/latest",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.03744066599756479
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who acts as second in command on passenger flights?",
+      "answer": "Maya",
+      "evidence": [
+        [
+          222368,
+          222376
+        ]
+      ],
+      "reply": {
+        "answer": "Maya",
+        "evidence": [
+          [
+            222368,
+            222376
+          ]
+        ],
+        "rule": "deputy/latest",
+        "score": 0.8512300252914429
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.10222366599919042
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who acts as second in command on dining table bookings?",
+      "answer": "David",
+      "evidence": [
+        [
+          2546653,
+          2546661
+        ]
+      ],
+      "reply": {
+        "answer": "David",
+        "evidence": [
+          [
+            2546653,
+            2546661
+          ]
+        ],
+        "rule": "deputy/latest",
+        "score": 0.8278944492340088
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.12503454200123088
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city did the team auditing conference rooms hold a workshop?",
+      "answer": "Seattle",
+      "evidence": [
+        [
+          1755291,
+          1755297
+        ],
+        [
+          3479704,
+          3479712
+        ]
+      ],
+      "reply": {
+        "answer": "Seattle",
+        "evidence": [
+          [
+            1755291,
+            1755297
+          ],
+          [
+            3479704,
+            3479712
+          ]
+        ],
+        "rule": "audit+meeting",
+        "score": 0.838159441947937
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.14501208400179166
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city is the team auditing uniform cleaning based?",
+      "answer": "Helsinki",
+      "evidence": [
+        [
+          3718925,
+          3718931
+        ],
+        [
+          1394514,
+          1394521
+        ]
+      ],
+      "reply": {
+        "answer": "Helsinki",
+        "evidence": [
+          [
+            3718925,
+            3718931
+          ],
+          [
+            1394514,
+            1394521
+          ]
+        ],
+        "rule": "audit+base",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.014001916999404784
+    },
+    {
+      "kind": "temporal",
+      "question": "Who is the current on-call contact for local mail?",
+      "answer": "Kate",
+      "evidence": [
+        [
+          248339,
+          248352
+        ],
+        [
+          1059876,
+          1059889
+        ],
+        [
+          3847019,
+          3847032
+        ]
+      ],
+      "reply": {
+        "answer": "Kate",
+        "evidence": [
+          [
+            248339,
+            248352
+          ],
+          [
+            1059876,
+            1059889
+          ],
+          [
+            3847019,
+            3847032
+          ]
+        ],
+        "rule": "contact/latest",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.18192658300176845
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city did the team auditing airport shuttles hold a workshop?",
+      "answer": "Vienna",
+      "evidence": [
+        [
+          926649,
+          926657
+        ],
+        [
+          2282177,
+          2282185
+        ]
+      ],
+      "reply": {
+        "answer": "Vienna",
+        "evidence": [
+          [
+            926649,
+            926657
+          ],
+          [
+            2282177,
+            2282185
+          ]
+        ],
+        "rule": "audit+meeting",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.10012062500027241
+    },
+    {
+      "kind": "temporal",
+      "question": "Who was the on-call contact for acoustic testing just before the latest change?",
+      "answer": "Adam",
+      "evidence": [
+        [
+          172418,
+          172431
+        ],
+        [
+          1350790,
+          1350803
+        ],
+        [
+          3703230,
+          3703243
+        ]
+      ],
+      "reply": {
+        "answer": "Adam",
+        "evidence": [
+          [
+            172418,
+            172431
+          ],
+          [
+            1350790,
+            1350803
+          ],
+          [
+            3703230,
+            3703243
+          ]
+        ],
+        "rule": "contact/previous",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.06180279099862673
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who acts as second in command on package distribution?",
+      "answer": "Kate",
+      "evidence": [
+        [
+          1191596,
+          1191604
+        ]
+      ],
+      "reply": {
+        "answer": "Kate",
+        "evidence": [
+          [
+            1191596,
+            1191604
+          ]
+        ],
+        "rule": "deputy/latest",
+        "score": 0.7423776388168335
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.041329874999064486
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who oversees company vehicle repairs?",
+      "answer": "Nina",
+      "evidence": [
+        [
+          4113487,
+          4113495
+        ]
+      ],
+      "reply": {
+        "answer": "Nina",
+        "evidence": [
+          [
+            4113487,
+            4113495
+          ]
+        ],
+        "rule": "lead/latest",
+        "score": 0.7676964998245239
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.031646750001527835
+    },
+    {
+      "kind": "temporal",
+      "question": "Who is the current on-call contact for emergency supplies?",
+      "answer": "Paul",
+      "evidence": [
+        [
+          735654,
+          735667
+        ],
+        [
+          1722651,
+          1722664
+        ],
+        [
+          3925280,
+          3925293
+        ]
+      ],
+      "reply": {
+        "answer": "Paul",
+        "evidence": [
+          [
+            735654,
+            735667
+          ],
+          [
+            1722651,
+            1722664
+          ],
+          [
+            3925280,
+            3925293
+          ]
+        ],
+        "rule": "contact/latest",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.06598641600066912
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city did the team auditing kitchen hygiene hold a workshop?",
+      "answer": "Beijing",
+      "evidence": [
+        [
+          592057,
+          592063
+        ],
+        [
+          2628857,
+          2628865
+        ]
+      ],
+      "reply": {
+        "answer": "Beijing",
+        "evidence": [
+          [
+            592057,
+            592063
+          ],
+          [
+            2628857,
+            2628865
+          ]
+        ],
+        "rule": "audit+meeting",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.16460975000154576
+    },
+    {
+      "kind": "multihop",
+      "question": "In what city is the team auditing supply orders based?",
+      "answer": "Prague",
+      "evidence": [
+        [
+          3558356,
+          3558362
+        ],
+        [
+          1408400,
+          1408407
+        ]
+      ],
+      "reply": {
+        "answer": "Prague",
+        "evidence": [
+          [
+            3558356,
+            3558362
+          ],
+          [
+            1408400,
+            1408407
+          ]
+        ],
+        "rule": "audit+base",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.05548629199984134
+    },
+    {
+      "kind": "temporal",
+      "question": "Who was the on-call contact for bonus payments just before the latest change?",
+      "answer": "Iris",
+      "evidence": [
+        [
+          147796,
+          147809
+        ],
+        [
+          2401827,
+          2401840
+        ],
+        [
+          3438579,
+          3438592
+        ]
+      ],
+      "reply": {
+        "answer": "Iris",
+        "evidence": [
+          [
+            147796,
+            147809
+          ],
+          [
+            2401827,
+            2401840
+          ],
+          [
+            3438579,
+            3438592
+          ]
+        ],
+        "rule": "contact/previous",
+        "score": 1.0
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.04865675000110059
+    },
+    {
+      "kind": "paraphrase",
+      "question": "Who oversees vacation planning?",
+      "answer": "Henry",
+      "evidence": [
+        [
+          2658284,
+          2658292
+        ]
+      ],
+      "reply": {
+        "answer": "Henry",
+        "evidence": [
+          [
+            2658284,
+            2658292
+          ]
+        ],
+        "rule": "lead/latest",
+        "score": 0.7580887079238892
+      },
+      "correct": true,
+      "retrieved": true,
+      "seconds": 0.03361420899818768
+    }
+  ]
+}
