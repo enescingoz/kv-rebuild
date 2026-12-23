@@ -10,6 +10,19 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 
 [Run the demo](docs/method.md#reproduce) · [Reconstruction code](experiments/cone.py) · [4M benchmark](experiments/check_seek.py) · [Raw results](runs/continuous.json) · [Cite](CITATION.cff)
 
+## On dev · Can we skip the full 4M-token prefill?
+
+**Yes for a known position in this local model.** A new process opened the 2.93 MB archive, loaded Qwen and predicted at the end in **4.95 s**. Preparing the archive took another **8.66 s**.
+
+| New experiment | Result |
+|---|---|
+| [Predict from six rebuilt positions](docs/direct_seek.md) | 192/192 greedy tokens matched. All 29,171,712 BF16 logits matched local references. |
+| [Read fresh job IDs](docs/indexed_lookup.md) | 1,024/1,024 answer fields correct. Median **397 ms** with Qwen loaded. |
+| [Answer questions across ordinary comments](docs/history.md) | **35/48** with focused evidence, **16/48** with vector search alone. Median **211 ms** with models loaded. |
+
+- The direct-access test uses uninterrupted references through 8K and longer local replays at 1M, 2M and 4M. It never reconstructs dense attention.
+- The question tests reread retrieved text. The comment experiment uses a separate 4-bit instruction model and 17.03 MB total for the archive and index. Both use synthetic facts embedded in Python.
+
 ## What survives KV cache eviction?
 
 | Status | Test | Result |
@@ -17,7 +30,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 | 🟢 Storage | [Decode every token](runs/continuous.json) | **4,194,304 / 4,194,304** IDs matched in order |
 | 🟢 Replay | [Rebuild local states](docs/method.md#full-run-on-python-source) | **71/71** sampled blocks matched the local run bit for bit |
 | 🟢 Lookup | [Find an exact job ID](runs/comparisons/lookups.json) | **32/32** correct · 14 access codes and 18 colors |
-| 🟡 Open | Ask without an ID | Paraphrase retrieval and reasoning across 4M remain unproven |
+| 🟡 Open | Ask without an ID | [Early results on synthetic records](docs/history.md). General recall remains unproven. |
 
 **Is this lossless KV cache compression?** No. The archive preserves every token ID. Qwen rebuilds local states and never attends to all 4M tokens at once. On [one 8K Python sample](docs/dense.md), next-token accuracy fell from 87.44% to 78.10%.
 

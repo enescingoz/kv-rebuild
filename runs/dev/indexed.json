@@ -1,0 +1,40 @@
+{
+  "tokens": 4194304,
+  "sample": {
+    "fields": {
+      "access code": 487,
+      "color": 537
+    },
+    "published_keys": 32,
+    "published_overlap": []
+  },
+  "seed": 92493308,
+  "records": 4096,
+  "token_sha256": "86f9986d541e2f14064818d86b0ae85e5299f6fe123fa3ddfa3eef18fb0960f7",
+  "tape_sha256": "8760df52d3b598460f5677051b92ab4ad47c1d8008ef1eb5f41b5a95a5a92bbc",
+  "index_sha256": "5cee87c8a8a69d9d471e350688a2b5b7971c6d3d4ac30193ad7fab5221d59d87",
+  "tape_bytes": 2953368,
+  "index_bytes": 32852,
+  "tape_plus_index_bytes": 2986220,
+  "fixture_seconds": 22.70857570899898,
+  "index_seconds": 2.626159875002486,
+  "reopen_seconds": 0.007180707998486469,
+  "retrieval": {
+    "asked": 1024,
+    "correct": 1024,
+    "failures": [],
+    "p50_ms": 4.6723,
+    "p95_ms": 9.5024,
+    "paired": {
+      "queries": 16,
+      "indexed": {
+        "p50_ms": 5.5897,
+        "p95_ms": 15.4788
+      },
+      "scan": {
+        "p50_ms": 317.5999,
+        "p95_ms": 1240.9913
+      }
+    }
+  }
+}
