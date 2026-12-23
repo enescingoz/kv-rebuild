@@ -50,6 +50,17 @@ The test packs and verifies all 4,194,304 Python token IDs. After warming the mo
 
 Clustered addresses span 12 blocks across the midpoint page boundary at offsets 0, 1, 2, 4, 7 and 11 from block 32,767. Dispersed targets end at roughly each sixth of the archive. One target belongs to both groups. A full block layer includes attention and the MLP for 64 positions. A KV-only layer stops after key and value projection. These are structural work counts, independent of runtime and page decoding.
 
+## Standalone timings
+
+The [standalone comparison](../runs/dev/seek-many.json) repeated each workload three times on the same machine after the other benchmark jobs finished. Reproduce with `--repeats 3`. Each time covers all six requests with the model and archive already open.
+
+| Median batch time | Independent | Planned | Speed ratio |
+|---|---:|---:|---:|
+| Clustered | 5.739 s | **1.592 s** | **3.61×** |
+| Dispersed | 5.506 s | 5.513 s | 1.00× |
+
+All **51,019,776 BF16 values** matched across the 36 comparisons. The same 11 distinct addresses were used throughout. This speedup depends on how close the requested blocks are. It does not apply to one isolated lookup or every group of six.
+
 ## Shared-GPU pilot
 
 The [recorded pilot](../runs/dev/seek-many-contended.json) used Qwen2.5-1.5B BF16 on MLX while another long inference job shared the GPU. Times below are medians of two trials per group. Treat them as preliminary.

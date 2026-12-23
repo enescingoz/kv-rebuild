@@ -32,6 +32,18 @@ python experiments/wavefront.py --out results/wavefront.json
 - `median_paired_ratio` is the median of the reference time divided by wavefront time at each address. `peak_mlx_bytes` includes the loaded model and any reference retained for the comparison. `extra_mlx_bytes` subtracts active allocations already present before the call. Neither measures the whole process footprint.
 - Use `--source noise` for random IDs, `--tokens 65536` for a smaller archive or `--contended` to flag a shared GPU. A BF16 discrepancy writes a failed report and exits nonzero.
 
+## Standalone results
+
+**Use ordinary reconstruction by default for one address.** On the [standalone run](../runs/dev/wavefront.json) with other benchmark jobs stopped, wavefront was faster at only 4 of 12 positions. It matched all 17,006,592 BF16 values and used more temporary memory.
+
+| Same 12 addresses | Ordinary | Wavefront |
+|---|---:|---:|
+| Median time per seek | **904 ms** | 919 ms |
+| Peak MLX allocation | **3.14 GB** | 3.26 GB |
+| Largest increase above pre-call allocation | **45.9 MB** | 174.8 MB |
+
+The median paired speed ratio was 0.97×. This small test found no standalone advantage from changing the order of computation. The shared-GPU result below did not carry over to this setting.
+
 ## Shared-GPU pilot
 
 The [recorded run](../runs/dev/wavefront-contended.json) used Qwen2.5-1.5B BF16 and MLX 0.32.5 on an M5 while another inference job shared the GPU. All **17,006,592 BF16 values** across 12 target blocks matched ordinary reconstruction. This checks against the existing seek implementation, with no new continuous 4M reference in this test.

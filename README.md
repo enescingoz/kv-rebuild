@@ -27,11 +27,11 @@ The first three use synthetic facts in Python. The event reader uses explicit ru
 
 | Task | Result |
 |---|---|
-| [Predict from six rebuilt positions](docs/direct_seek.md) | 192/192 greedy tokens and 29,171,712/29,171,712 BF16 logits matched local references. |
-| [Rebuild six nearby blocks](docs/seek_many.md) | **2,624** replayed input positions versus **11,520** independently. Dispersed targets cost the same. |
-| [Rebuild one block layer by layer](docs/wavefront.md) | 12/12 sampled blocks matched ordinary reconstruction bit for bit. |
+| [Predict at six checkpoints through 4M](docs/direct_seek.md#check-against-a-continuous-run-from-token-zero) | **192/192** generated tokens and **29,171,712/29,171,712** BF16 logits matched the uninterrupted run. |
+| [Rebuild six nearby blocks](docs/seek_many.md) | **1.59 s vs 5.74 s** independently (3.61×). No gain for dispersed blocks. |
+| [Rebuild one block layer by layer](docs/wavefront.md) | 12/12 blocks matched. No standalone speedup (919 vs 904 ms). |
 
-The first prediction test uses uninterrupted references through 8K and longer local replays at 1M, 2M and 4M. These comparisons use local attention throughout.
+The [uninterrupted run](runs/dev/continuous-full.json) peaked at **3.48 GB**. It verified the predictions independently from token zero. Both paths use local attention.
 
 ## What survives KV cache eviction?
 

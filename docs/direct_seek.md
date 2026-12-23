@@ -23,6 +23,25 @@ The worker peaked at 3.43 GB including verification. These are timings from one 
 
 The last-block control also produced all 32 of the same IDs at the 4M endpoint, yet 4,799,100 of its 4,861,952 score values differed. Testing just the selected tokens can hide large differences in the internal computation.
 
+## Check against a continuous run from token zero
+
+A [fresh reference run](../runs/dev/continuous-full.json) fed all 65,536 blocks to Qwen in order. At each checkpoint the [verifier](../experiments/verify_continuations.py) independently rebuilt the last block from token IDs. Both states then generated 32 greedy predictions. A digest check verified that neither continuation changed the reference stream's retained KV.
+
+| Tokens processed | Rebuilt predictions matched | Last 64 tokens alone matched |
+|---:|---:|---:|
+| 65,536 | 32/32 | 2/32 |
+| 524,288 | 32/32 | 32/32 |
+| 1,048,576 | 32/32 | 4/32 |
+| 2,097,152 | 32/32 | 14/32 |
+| 3,145,728 | 32/32 | 30/32 |
+| 4,194,304 | 32/32 | 32/32 |
+| **Total** | **192/192** | **114/192** |
+
+- **Bitwise comparison.** All 7,913,472 KV values, 589,824 final hidden values and 29,171,712 BF16 logits matched. The control differed in 28,946,118 logits.
+- **Independent cross-check.** The 1M, 2M and 4M reference logit digests agree with the earlier opening-plus-suffix test. The [regression test](../experiments/test_verify_continuations.py) compares the reports. These shared checkpoints should not be counted twice.
+- **Memory and time.** The [process](../runs/dev/continuous-full.time) peaked at 3.48 GB. Verifying the entire stream took 73 minutes including setup, under varying concurrent load. Answering at a known block skips this pass.
+- **Scope.** This validates six sampled continuations of a single Python stream with local attention. The 1,920-position limit applies to rebuilding one state. It excludes generating the subsequent predictions. For the quality gap with stock attention, see the [8K comparison](dense.md).
+
 ## Reproduce
 
 Follow [setup](method.md#reproduce), then run the [benchmark](../experiments/direct_seek.py) from the repository root with a fresh output path.
@@ -30,6 +49,8 @@ Follow [setup](method.md#reproduce), then run the [benchmark](../experiments/dir
 ```bash
 mkdir -p results
 python experiments/direct_seek.py --out results/direct.json
+# Optional full sequential validation, about 73 minutes on the test machine
+python experiments/verify_continuations.py --out results/continuous-full.json
 ```
 
 - The parent packs Python from the installed Transformers package into a temporary archive. It loads the tokenizer only. No hidden states, KV or answers are saved.
@@ -44,7 +65,7 @@ python experiments/direct_seek.py --out results/direct.json
 | 2,048 · 4,096 · 8,192 | One uninterrupted local run starting at token zero |
 | 1,048,576 · 2,097,152 · 4,194,304 | Opening block, then 57 consecutive blocks ending at the target, all layers |
 
-The second reference deliberately starts its suffix with an unrelated previous tail. The influence of this tail expires within the 28-layer dependency range. Both paths share the local attention implementation. The earlier [continuous 4M audit](method.md#full-run-on-python-source) compared local states. To run a **new** sequential reference through 4M and check continuations at the quarter, half and end positions, add `--sequential 4194304` and allow extra time.
+The second reference deliberately starts its suffix with an unrelated previous tail. The influence of this tail expires within the 28-layer dependency range. Both paths share the local attention implementation. The [earlier 4M audit](method.md#full-run-on-python-source) compared local states. The separate six-checkpoint validation above tests continuations against a full sequential reference.
 
 Each comparison covers every pre-eviction KV and final hidden value, then all BF16 logits and generated IDs for 32 greedy predictions. After retaining the four opening and latest 24 positions, each decoder appends its own predictions one at a time. The control starts from the last 64 tokens alone. Matching outputs across these correlated steps measures reproducibility. Question answering and full-attention equivalence are separate tests.
 
