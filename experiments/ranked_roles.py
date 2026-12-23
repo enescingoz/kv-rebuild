@@ -8,12 +8,17 @@ import numpy as np
 from event_memory import _PREVIOUS, _ROLES, EventMemory, Reply, _key, _missing
 
 # Qwen3-Reranker yes/no prompt format, adapted for a pair of short descriptions.
-_PREFIX = (
+_SYSTEM = (
     "<|im_start|>system\nJudge whether the Document meets the requirements based on "
     'the Query and the Instruct provided. Note that the answer can only be "yes" or "no".'
     "<|im_end|>\n<|im_start|>user\n"
+)
+_PREFIX = _SYSTEM + (
     "<Instruct>: Given a description of an activity or service, find the short name "
     "that means the same thing.\n<Query>: "
+)
+_DEFINITION = _SYSTEM + (
+    "<Instruct>: Given the name of an activity or service, find a precise definition of it.\n<Query>: "
 )
 _SUFFIX = "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
 
@@ -37,6 +42,16 @@ class TopicRanker:
         prompts = [
             _PREFIX + query + "\n<Document>: " + topic + _SUFFIX for topic in topics
         ]
+        return self._scores(prompts)
+
+    def bidirectional(self, query, topics):
+        """Score the short name as a match and the description as its definition."""
+        reverse = [
+            _DEFINITION + topic + "\n<Document>: " + query + _SUFFIX for topic in topics
+        ]
+        return self(query, topics) + self._scores(reverse)
+
+    def _scores(self, prompts):
         rows = [self.tok.encode(text, add_special_tokens=False) for text in prompts]
         length = max(map(len, rows))
         # Causal masking keeps right padding out of each real final position.

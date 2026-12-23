@@ -1,0 +1,3773 @@
+{
+  "set": "replication",
+  "code": {
+    "ranked_roles.py": "5b44c64ed166ba9bafeebe2468914f8ac7eb04f439694c74c6354ed52b1d2360",
+    "event_memory.py": "97cfe820b0d590a622a2e75473f346e7dda0e58105df258bc81d43bd9d270275",
+    "alias_challenge.py": "ae53c1330fbdd67b335d060066c913e5fbb408ec1dcc72dc05e44526685a4cf2",
+    "eval_roles.py": "9e422eaa34259296b1d5044c7fa7a846aff1408b6e9af99a89405fa2e3d3815c",
+    "paired_aliases.py": "e3661f47ff9ae54eda9cf46ef2c312ed7953eb62cc3171aa7768788e90db4a7d",
+    "alias_replication.py": "5c03f548b6869d00b5ac4d57761be6ce2b0cdefffa1dff521542e1d50b77c7f8"
+  },
+  "weights": {
+    "dense": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+    "reranker": "27cd75a405b9c1b46b59abfd88aaa209e6fed2a1972cde9b70e7659537c5e65b"
+  },
+  "peak_mlx_bytes": 1797785374,
+  "results": {
+    "replication": {
+      "tokens": 4194304,
+      "archive_bytes": 2939943,
+      "index_bytes": 142802,
+      "index_s": 6.979187416000059,
+      "candidates": 28304,
+      "types": {
+        "paraphrase": {
+          "bge": {
+            "n": 64,
+            "median_ms": 36.182500000000005,
+            "p95_ms": 156.63269999999997,
+            "correct_with_evidence": 45,
+            "unknown": 8
+          },
+          "reranked": {
+            "n": 64,
+            "median_ms": 286.071,
+            "p95_ms": 457.69044999999977,
+            "correct_with_evidence": 56,
+            "unknown": 2
+          },
+          "both": {
+            "n": 64,
+            "median_ms": 535.3495,
+            "p95_ms": 840.6955499999999,
+            "correct_with_evidence": 61,
+            "unknown": 1
+          }
+        }
+      },
+      "rows": [
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on increasing volume differences between loud and quiet sounds?",
+          "answer": "Leon",
+          "evidence": [
+            [
+              3903088,
+              3903097
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Leon",
+              "evidence": [
+                [
+                  3903088,
+                  3903097
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7142937183380127
+            },
+            "ms": 34.805,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Maya",
+              "evidence": [
+                [
+                  3404168,
+                  3404177
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.6882266402244568
+            },
+            "ms": 599.852,
+            "correct": false,
+            "supported": false
+          },
+          "both": {
+            "reply": {
+              "answer": "Leon",
+              "evidence": [
+                [
+                  3903088,
+                  3903097
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7142937183380127
+            },
+            "ms": 587.733,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on gauging liquid precipitation during storms?",
+          "answer": "Sarah",
+          "evidence": [
+            [
+              1111418,
+              1111426
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Sarah",
+              "evidence": [
+                [
+                  1111418,
+                  1111426
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7704570293426514
+            },
+            "ms": 294.43,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Sarah",
+              "evidence": [
+                [
+                  1111418,
+                  1111426
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7704570293426514
+            },
+            "ms": 515.167,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Sarah",
+              "evidence": [
+                [
+                  1111418,
+                  1111426
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.762611985206604
+            },
+            "ms": 72.617,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on guiding ships through narrow port entrances?",
+          "answer": "Uma",
+          "evidence": [
+            [
+              3504200,
+              3504209
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Uma",
+              "evidence": [
+                [
+                  3504200,
+                  3504209
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7205528020858765
+            },
+            "ms": 513.164,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Uma",
+              "evidence": [
+                [
+                  3504200,
+                  3504209
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7205528020858765
+            },
+            "ms": 26.422,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Uma",
+              "evidence": [
+                [
+                  3504200,
+                  3504209
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7205528020858765
+            },
+            "ms": 273.327,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on systems that change direction of motor vehicles?",
+          "answer": "Carla",
+          "evidence": [
+            [
+              2154528,
+              2154536
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Carla",
+              "evidence": [
+                [
+                  2154528,
+                  2154536
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.727908730506897
+            },
+            "ms": 23.124,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Unknown",
+              "evidence": [],
+              "rule": "ambiguous subject",
+              "score": 0.6600722670555115
+            },
+            "ms": 231.226,
+            "correct": false,
+            "supported": false
+          },
+          "both": {
+            "reply": {
+              "answer": "Carla",
+              "evidence": [
+                [
+                  2154528,
+                  2154536
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7260961532592773
+            },
+            "ms": 497.283,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees cutting down mature trees to obtain lumber?",
+          "answer": "Iris",
+          "evidence": [
+            [
+              1798075,
+              1798084
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Iris",
+              "evidence": [
+                [
+                  1798075,
+                  1798084
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7476386427879333
+            },
+            "ms": 294.09,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Iris",
+              "evidence": [
+                [
+                  1798075,
+                  1798084
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7476386427879333
+            },
+            "ms": 535.696,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Iris",
+              "evidence": [
+                [
+                  1798075,
+                  1798084
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7466437816619873
+            },
+            "ms": 23.939,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees collecting litter along sandy shores?",
+          "answer": "Oscar",
+          "evidence": [
+            [
+              2553136,
+              2553144
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Oscar",
+              "evidence": [
+                [
+                  2553136,
+                  2553144
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7735062837600708
+            },
+            "ms": 511.065,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Oscar",
+              "evidence": [
+                [
+                  2553136,
+                  2553144
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7735062837600708
+            },
+            "ms": 14.218,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Oscar",
+              "evidence": [
+                [
+                  2553136,
+                  2553144
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7735062837600708
+            },
+            "ms": 257.256,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees installing lights where airplanes take off and land?",
+          "answer": "Uma",
+          "evidence": [
+            [
+              917575,
+              917583
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Unknown",
+              "evidence": [],
+              "rule": "unsupported",
+              "score": 0.0
+            },
+            "ms": 0.028,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  2998275,
+                  2998284
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7314295768737793
+            },
+            "ms": 283.672,
+            "correct": false,
+            "supported": false
+          },
+          "both": {
+            "reply": {
+              "answer": "Uma",
+              "evidence": [
+                [
+                  917575,
+                  917583
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.785224437713623
+            },
+            "ms": 480.998,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on lowering vessels from dry land into water?",
+          "answer": "Carla",
+          "evidence": [
+            [
+              2111805,
+              2111813
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Chloe",
+              "evidence": [
+                [
+                  1153096,
+                  1153105
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7027628421783447
+            },
+            "ms": 252.985,
+            "correct": false,
+            "supported": false
+          },
+          "both": {
+            "reply": {
+              "answer": "Carla",
+              "evidence": [
+                [
+                  2111805,
+                  2111813
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7015929222106934
+            },
+            "ms": 487.681,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Dean",
+              "evidence": [
+                [
+                  1303063,
+                  1303072
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7481667399406433
+            },
+            "ms": 20.227,
+            "correct": false,
+            "supported": false
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees stamping grooves into vinyl discs?",
+          "answer": "Tim",
+          "evidence": [
+            [
+              2851699,
+              2851707
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  2851699,
+                  2851707
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7560269832611084
+            },
+            "ms": 513.659,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  2851699,
+                  2851707
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7560269832611084
+            },
+            "ms": 14.712,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  2851699,
+                  2851707
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7560269832611084
+            },
+            "ms": 261.799,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on fixing damaged bowed string instruments?",
+          "answer": "Felix",
+          "evidence": [
+            [
+              1895964,
+              1895972
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Felix",
+              "evidence": [
+                [
+                  1895964,
+                  1895972
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.8708705902099609
+            },
+            "ms": 18.532,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Felix",
+              "evidence": [
+                [
+                  1895964,
+                  1895972
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8708705902099609
+            },
+            "ms": 256.471,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Felix",
+              "evidence": [
+                [
+                  1895964,
+                  1895972
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8708705902099609
+            },
+            "ms": 538.89,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees clearing frozen buildup from airplane wings?",
+          "answer": "Tim",
+          "evidence": [
+            [
+              2998275,
+              2998284
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  2998275,
+                  2998284
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7771642208099365
+            },
+            "ms": 289.791,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  2998275,
+                  2998284
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7771642208099365
+            },
+            "ms": 533.855,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  2998275,
+                  2998284
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.773617148399353
+            },
+            "ms": 20.68,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on systems that slow motor vehicles to a stop?",
+          "answer": "Tim",
+          "evidence": [
+            [
+              1814381,
+              1814389
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  1814381,
+                  1814389
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.6928203701972961
+            },
+            "ms": 506.219,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  1814381,
+                  1814389
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.6714321374893188
+            },
+            "ms": 21.711,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  1814381,
+                  1814389
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.6928203701972961
+            },
+            "ms": 250.77,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees drying freshly cut lumber to prevent warping?",
+          "answer": "Sam",
+          "evidence": [
+            [
+              696195,
+              696203
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Unknown",
+              "evidence": [],
+              "rule": "uncertain subject",
+              "score": 0.7084609270095825
+            },
+            "ms": 12.432,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Sam",
+              "evidence": [
+                [
+                  696195,
+                  696203
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.6859243512153625
+            },
+            "ms": 259.712,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Sam",
+              "evidence": [
+                [
+                  696195,
+                  696203
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.6859243512153625
+            },
+            "ms": 499.766,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on mixing varieties of dried leaves before brewing?",
+          "answer": "Maya",
+          "evidence": [
+            [
+              1200429,
+              1200437
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Maya",
+              "evidence": [
+                [
+                  1200429,
+                  1200437
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7622566223144531
+            },
+            "ms": 259.259,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Maya",
+              "evidence": [
+                [
+                  1200429,
+                  1200437
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7622566223144531
+            },
+            "ms": 486.486,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Unknown",
+              "evidence": [],
+              "rule": "insufficient history",
+              "score": 0.7498897910118103
+            },
+            "ms": 20.406,
+            "correct": false,
+            "supported": false
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees bringing loud and quiet sounds closer in volume?",
+          "answer": "Adam",
+          "evidence": [
+            [
+              217965,
+              217974
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Unknown",
+              "evidence": [],
+              "rule": "ambiguous subject",
+              "score": 0.7062939405441284
+            },
+            "ms": 598.484,
+            "correct": false,
+            "supported": false
+          },
+          "bge": {
+            "reply": {
+              "answer": "Eva",
+              "evidence": [
+                [
+                  2728204,
+                  2728213
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.6931594610214233
+            },
+            "ms": 21.472,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Adam",
+              "evidence": [
+                [
+                  217965,
+                  217974
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7062939405441284
+            },
+            "ms": 324.481,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees adding sand to eroded shores?",
+          "answer": "Tim",
+          "evidence": [
+            [
+              1947802,
+              1947811
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Oscar",
+              "evidence": [
+                [
+                  2553136,
+                  2553144
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.742861270904541
+            },
+            "ms": 22.773,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  1947802,
+                  1947811
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7400102615356445
+            },
+            "ms": 266.936,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Tim",
+              "evidence": [
+                [
+                  1947802,
+                  1947811
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7400102615356445
+            },
+            "ms": 511.636,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on beacons warning sailors with flashes of light?",
+          "answer": "Oscar",
+          "evidence": [
+            [
+              1443856,
+              1443865
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Oscar",
+              "evidence": [
+                [
+                  1443856,
+                  1443865
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7211973667144775
+            },
+            "ms": 286.62,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Oscar",
+              "evidence": [
+                [
+                  1443856,
+                  1443865
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7211973667144775
+            },
+            "ms": 544.734,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Oscar",
+              "evidence": [
+                [
+                  1443856,
+                  1443865
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7155604362487793
+            },
+            "ms": 21.254,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on repulping used newspapers into fresh sheets?",
+          "answer": "Kate",
+          "evidence": [
+            [
+              2447823,
+              2447831
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Kate",
+              "evidence": [
+                [
+                  2447823,
+                  2447831
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7942901849746704
+            },
+            "ms": 544.673,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Kate",
+              "evidence": [
+                [
+                  2447823,
+                  2447831
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7942901849746704
+            },
+            "ms": 32.35,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Kate",
+              "evidence": [
+                [
+                  2447823,
+                  2447831
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7942901849746704
+            },
+            "ms": 294.687,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on extracting oil from Mediterranean stone fruit?",
+          "answer": "Felix",
+          "evidence": [
+            [
+              488497,
+              488505
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Adam",
+              "evidence": [
+                [
+                  555103,
+                  555111
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7023927569389343
+            },
+            "ms": 14.854,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Felix",
+              "evidence": [
+                [
+                  488497,
+                  488505
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.6727341413497925
+            },
+            "ms": 274.004,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Felix",
+              "evidence": [
+                [
+                  488497,
+                  488505
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.6727341413497925
+            },
+            "ms": 525.722,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees providing overnight accommodation to canine pets?",
+          "answer": "Paul",
+          "evidence": [
+            [
+              2772667,
+              2772675
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Paul",
+              "evidence": [
+                [
+                  2772667,
+                  2772675
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7773427963256836
+            },
+            "ms": 277.353,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Paul",
+              "evidence": [
+                [
+                  2772667,
+                  2772675
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7773427963256836
+            },
+            "ms": 530.539,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Paul",
+              "evidence": [
+                [
+                  2772667,
+                  2772675
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7855052947998047
+            },
+            "ms": 43.322,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on shaping molten silica with air through a pipe?",
+          "answer": "Mark",
+          "evidence": [
+            [
+              2878689,
+              2878697
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Mark",
+              "evidence": [
+                [
+                  2878689,
+                  2878697
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7335723638534546
+            },
+            "ms": 593.815,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Mark",
+              "evidence": [
+                [
+                  2878689,
+                  2878697
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7298723459243774
+            },
+            "ms": 34.193,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Mark",
+              "evidence": [
+                [
+                  2878689,
+                  2878697
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7335723638534546
+            },
+            "ms": 263.335,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees illuminating actors during live plays?",
+          "answer": "Ken",
+          "evidence": [
+            [
+              2073460,
+              2073468
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Ken",
+              "evidence": [
+                [
+                  2073460,
+                  2073468
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7498241662979126
+            },
+            "ms": 37.604,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Ken",
+              "evidence": [
+                [
+                  2073460,
+                  2073468
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7587580680847168
+            },
+            "ms": 268.679,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Ken",
+              "evidence": [
+                [
+                  2073460,
+                  2073468
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7587580680847168
+            },
+            "ms": 529.608,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees taking canine pets out daily on a leash?",
+          "answer": "Gina",
+          "evidence": [
+            [
+              3014727,
+              3014735
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Gina",
+              "evidence": [
+                [
+                  3014727,
+                  3014735
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7489368319511414
+            },
+            "ms": 285.522,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Gina",
+              "evidence": [
+                [
+                  3014727,
+                  3014735
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7489368319511414
+            },
+            "ms": 501.953,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Gina",
+              "evidence": [
+                [
+                  3014727,
+                  3014735
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7600593566894531
+            },
+            "ms": 17.382,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees extracting iron from ore in furnaces?",
+          "answer": "Nora",
+          "evidence": [
+            [
+              3104635,
+              3104645
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Nora",
+              "evidence": [
+                [
+                  3104635,
+                  3104645
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7535154819488525
+            },
+            "ms": 640.145,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Nora",
+              "evidence": [
+                [
+                  3104635,
+                  3104645
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7372236847877502
+            },
+            "ms": 715.134,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Nora",
+              "evidence": [
+                [
+                  3104635,
+                  3104645
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7535154819488525
+            },
+            "ms": 320.729,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees beacons warning sailors with loud blasts of sound?",
+          "answer": "Peter",
+          "evidence": [
+            [
+              3548732,
+              3548743
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Hugo",
+              "evidence": [
+                [
+                  2277437,
+                  2277446
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.6664555072784424
+            },
+            "ms": 35.685,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Peter",
+              "evidence": [
+                [
+                  3548732,
+                  3548743
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.6204402446746826
+            },
+            "ms": 169.208,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Peter",
+              "evidence": [
+                [
+                  3548732,
+                  3548743
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.6204402446746826
+            },
+            "ms": 371.331,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on grinding wheat kernels into flour?",
+          "answer": "Tom",
+          "evidence": [
+            [
+              2830616,
+              2830624
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Tom",
+              "evidence": [
+                [
+                  2830616,
+                  2830624
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7702105045318604
+            },
+            "ms": 324.279,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Tom",
+              "evidence": [
+                [
+                  2830616,
+                  2830624
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7702105045318604
+            },
+            "ms": 844.11,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Tom",
+              "evidence": [
+                [
+                  2830616,
+                  2830624
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7702105045318604
+            },
+            "ms": 41.365,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees polishing final audio mixes before vinyl release?",
+          "answer": "Nina",
+          "evidence": [
+            [
+              2629509,
+              2629517
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Nina",
+              "evidence": [
+                [
+                  2629509,
+                  2629517
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.782200813293457
+            },
+            "ms": 654.479,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Unknown",
+              "evidence": [],
+              "rule": "insufficient history",
+              "score": 0.7837661504745483
+            },
+            "ms": 23.257,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Nina",
+              "evidence": [
+                [
+                  2629509,
+                  2629517
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.782200813293457
+            },
+            "ms": 297.665,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees mapping depths along inland waterways?",
+          "answer": "Frank",
+          "evidence": [
+            [
+              1689759,
+              1689768
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Frank",
+              "evidence": [
+                [
+                  1689759,
+                  1689768
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.8242604732513428
+            },
+            "ms": 35.488,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Frank",
+              "evidence": [
+                [
+                  1689759,
+                  1689768
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.8242604732513428
+            },
+            "ms": 260.03,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Frank",
+              "evidence": [
+                [
+                  1689759,
+                  1689768
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.8242604732513428
+            },
+            "ms": 507.729,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on spotting forest blazes before they spread?",
+          "answer": "Chloe",
+          "evidence": [
+            [
+              2782947,
+              2782955
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Chloe",
+              "evidence": [
+                [
+                  2782947,
+                  2782955
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8004971146583557
+            },
+            "ms": 316.388,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Chloe",
+              "evidence": [
+                [
+                  2782947,
+                  2782955
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8004971146583557
+            },
+            "ms": 581.378,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Unknown",
+              "evidence": [],
+              "rule": "insufficient history",
+              "score": 0.8009897470474243
+            },
+            "ms": 39.181,
+            "correct": false,
+            "supported": false
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees securing vessels to piers with ropes?",
+          "answer": "Vera",
+          "evidence": [
+            [
+              2925207,
+              2925216
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Vera",
+              "evidence": [
+                [
+                  2925207,
+                  2925216
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7890140414237976
+            },
+            "ms": 821.347,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Vera",
+              "evidence": [
+                [
+                  2925207,
+                  2925216
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7716171145439148
+            },
+            "ms": 336.788,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Vera",
+              "evidence": [
+                [
+                  2925207,
+                  2925216
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7890140414237976
+            },
+            "ms": 192.857,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on removing bitterness from Mediterranean stone fruit using brine?",
+          "answer": "Adam",
+          "evidence": [
+            [
+              555103,
+              555111
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Adam",
+              "evidence": [
+                [
+                  555103,
+                  555111
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7196696996688843
+            },
+            "ms": 42.673,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Adam",
+              "evidence": [
+                [
+                  555103,
+                  555111
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.716637134552002
+            },
+            "ms": 189.514,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Adam",
+              "evidence": [
+                [
+                  555103,
+                  555111
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.716637134552002
+            },
+            "ms": 467.566,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees frosting patterns onto transparent windowpanes using acid?",
+          "answer": "Alice",
+          "evidence": [
+            [
+              404646,
+              404655
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Alice",
+              "evidence": [
+                [
+                  404646,
+                  404655
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7752018570899963
+            },
+            "ms": 373.784,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Alice",
+              "evidence": [
+                [
+                  404646,
+                  404655
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7752018570899963
+            },
+            "ms": 671.956,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Alice",
+              "evidence": [
+                [
+                  404646,
+                  404655
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7752018570899963
+            },
+            "ms": 46.899,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on tracking signs of imminent eruptions?",
+          "answer": "Owen",
+          "evidence": [
+            [
+              191080,
+              191088
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Owen",
+              "evidence": [
+                [
+                  191080,
+                  191088
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8498988747596741
+            },
+            "ms": 531.273,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Owen",
+              "evidence": [
+                [
+                  191080,
+                  191088
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.8230173587799072
+            },
+            "ms": 27.964,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Owen",
+              "evidence": [
+                [
+                  191080,
+                  191088
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8498988747596741
+            },
+            "ms": 274.208,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees changing color of finished cloth?",
+          "answer": "Hugo",
+          "evidence": [
+            [
+              2919879,
+              2919888
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Hugo",
+              "evidence": [
+                [
+                  2919879,
+                  2919888
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7739667892456055
+            },
+            "ms": 38.229,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Hugo",
+              "evidence": [
+                [
+                  2919879,
+                  2919888
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7822082042694092
+            },
+            "ms": 257.427,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Hugo",
+              "evidence": [
+                [
+                  2919879,
+                  2919888
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7822082042694092
+            },
+            "ms": 495.227,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees treating raw animal hides to prevent decay?",
+          "answer": "Oscar",
+          "evidence": [
+            [
+              2488789,
+              2488798
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Oscar",
+              "evidence": [
+                [
+                  2488789,
+                  2488798
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.6567173600196838
+            },
+            "ms": 277.275,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Oscar",
+              "evidence": [
+                [
+                  2488789,
+                  2488798
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.6567173600196838
+            },
+            "ms": 546.406,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Owen",
+              "evidence": [
+                [
+                  3248899,
+                  3248907
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.6734594106674194
+            },
+            "ms": 39.174,
+            "correct": false,
+            "supported": false
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on predicting when snow may slide down mountains?",
+          "answer": "Grace",
+          "evidence": [
+            [
+              702667,
+              702675
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Grace",
+              "evidence": [
+                [
+                  702667,
+                  702675
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8130191564559937
+            },
+            "ms": 536.858,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Unknown",
+              "evidence": [],
+              "rule": "unsupported",
+              "score": 0.0
+            },
+            "ms": 0.02,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Grace",
+              "evidence": [
+                [
+                  702667,
+                  702675
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8130191564559937
+            },
+            "ms": 294.201,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on separating fluffy white fibers from seeds?",
+          "answer": "Grace",
+          "evidence": [
+            [
+              3291608,
+              3291617
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Kate",
+              "evidence": [
+                [
+                  3215866,
+                  3215874
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.708895206451416
+            },
+            "ms": 38.334,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Grace",
+              "evidence": [
+                [
+                  3291608,
+                  3291617
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.6951847672462463
+            },
+            "ms": 269.851,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Grace",
+              "evidence": [
+                [
+                  3291608,
+                  3291617
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.6951847672462463
+            },
+            "ms": 481.6,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees extinguishing forest blazes after they spread?",
+          "answer": "Owen",
+          "evidence": [
+            [
+              3123600,
+              3123608
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Owen",
+              "evidence": [
+                [
+                  3123600,
+                  3123608
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7549782991409302
+            },
+            "ms": 299.321,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Owen",
+              "evidence": [
+                [
+                  3123600,
+                  3123608
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7549782991409302
+            },
+            "ms": 648.335,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Owen",
+              "evidence": [
+                [
+                  3123600,
+                  3123608
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7580335140228271
+            },
+            "ms": 73.024,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on finding skiers buried under sliding snow?",
+          "answer": "Alice",
+          "evidence": [
+            [
+              2411935,
+              2411943
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Alice",
+              "evidence": [
+                [
+                  2411935,
+                  2411943
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.6686772108078003
+            },
+            "ms": 809.703,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Alice",
+              "evidence": [
+                [
+                  2411935,
+                  2411943
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.6686772108078003
+            },
+            "ms": 94.354,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Alice",
+              "evidence": [
+                [
+                  2411935,
+                  2411943
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.6686772108078003
+            },
+            "ms": 208.712,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees separating wheat kernels from stalks?",
+          "answer": "Grace",
+          "evidence": [
+            [
+              988394,
+              988403
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Dtensor",
+              "evidence": [
+                [
+                  275865,
+                  275882
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.6839073300361633
+            },
+            "ms": 43.338,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Grace",
+              "evidence": [
+                [
+                  988394,
+                  988403
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.6909007430076599
+            },
+            "ms": 235.153,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Grace",
+              "evidence": [
+                [
+                  988394,
+                  988403
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.6909007430076599
+            },
+            "ms": 575.735,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees building new bowed string instruments from wood?",
+          "answer": "Iris",
+          "evidence": [
+            [
+              2695187,
+              2695195
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Iris",
+              "evidence": [
+                [
+                  2695187,
+                  2695195
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.818423867225647
+            },
+            "ms": 382.885,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Iris",
+              "evidence": [
+                [
+                  2695187,
+                  2695195
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.818423867225647
+            },
+            "ms": 758.187,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Iris",
+              "evidence": [
+                [
+                  2695187,
+                  2695195
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.8101622462272644
+            },
+            "ms": 51.513,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on teaching stallions to respond to riders' signals?",
+          "answer": "Rosa",
+          "evidence": [
+            [
+              1819189,
+              1819197
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Rosa",
+              "evidence": [
+                [
+                  1819189,
+                  1819197
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8181126117706299
+            },
+            "ms": 479.95,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Rosa",
+              "evidence": [
+                [
+                  1819189,
+                  1819197
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.8102355003356934
+            },
+            "ms": 36.675,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Rosa",
+              "evidence": [
+                [
+                  1819189,
+                  1819197
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8181126117706299
+            },
+            "ms": 250.27,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees gauging depths of fresh frozen precipitation during winter storms?",
+          "answer": "Grace",
+          "evidence": [
+            [
+              1684906,
+              1684915
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Grace",
+              "evidence": [
+                [
+                  1684906,
+                  1684915
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.716164231300354
+            },
+            "ms": 22.803,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Unknown",
+              "evidence": [],
+              "rule": "ambiguous subject",
+              "score": 0.7549737691879272
+            },
+            "ms": 288.895,
+            "correct": false,
+            "supported": false
+          },
+          "both": {
+            "reply": {
+              "answer": "Grace",
+              "evidence": [
+                [
+                  1684906,
+                  1684915
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7549737691879272
+            },
+            "ms": 609.806,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees preserving fresh chilies in vinegar?",
+          "answer": "Elena",
+          "evidence": [
+            [
+              2289507,
+              2289516
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Elena",
+              "evidence": [
+                [
+                  2289507,
+                  2289516
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7085537314414978
+            },
+            "ms": 341.055,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Elena",
+              "evidence": [
+                [
+                  2289507,
+                  2289516
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7085537314414978
+            },
+            "ms": 487.525,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Leon",
+              "evidence": [
+                [
+                  1955925,
+                  1955933
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7411359548568726
+            },
+            "ms": 40.886,
+            "correct": false,
+            "supported": false
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on brushing coats and combing manes of stallions?",
+          "answer": "Zoe",
+          "evidence": [
+            [
+              3091049,
+              3091057
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Zoe",
+              "evidence": [
+                [
+                  3091049,
+                  3091057
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8614555597305298
+            },
+            "ms": 535.003,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Zoe",
+              "evidence": [
+                [
+                  3091049,
+                  3091057
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.8611705303192139
+            },
+            "ms": 39.995,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Zoe",
+              "evidence": [
+                [
+                  3091049,
+                  3091057
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8614555597305298
+            },
+            "ms": 289.975,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees interlacing threads to produce cloth?",
+          "answer": "Jack",
+          "evidence": [
+            [
+              2837109,
+              2837117
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Jack",
+              "evidence": [
+                [
+                  2837109,
+                  2837117
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7851565480232239
+            },
+            "ms": 36.467,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Jack",
+              "evidence": [
+                [
+                  2837109,
+                  2837117
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.8063200116157532
+            },
+            "ms": 296.373,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Jack",
+              "evidence": [
+                [
+                  2837109,
+                  2837117
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.8063200116157532
+            },
+            "ms": 618.342,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees filling jet tanks with kerosene?",
+          "answer": "Kate",
+          "evidence": [
+            [
+              1042214,
+              1042223
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Kate",
+              "evidence": [
+                [
+                  1042214,
+                  1042223
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7534864544868469
+            },
+            "ms": 397.285,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Kate",
+              "evidence": [
+                [
+                  1042214,
+                  1042223
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7534864544868469
+            },
+            "ms": 455.472,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Kate",
+              "evidence": [
+                [
+                  1042214,
+                  1042223
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7514569759368896
+            },
+            "ms": 117.385,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees cutting fleece from sheep?",
+          "answer": "Sam",
+          "evidence": [
+            [
+              2949858,
+              2949867
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Sam",
+              "evidence": [
+                [
+                  2949858,
+                  2949867
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7730458378791809
+            },
+            "ms": 546.464,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Sam",
+              "evidence": [
+                [
+                  2949858,
+                  2949867
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7829631567001343
+            },
+            "ms": 47.502,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Sam",
+              "evidence": [
+                [
+                  2949858,
+                  2949867
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7730458378791809
+            },
+            "ms": 530.086,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on pouring molten iron into molds?",
+          "answer": "Grace",
+          "evidence": [
+            [
+              609384,
+              609392
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Grace",
+              "evidence": [
+                [
+                  609384,
+                  609392
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7596323490142822
+            },
+            "ms": 65.214,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Grace",
+              "evidence": [
+                [
+                  609384,
+                  609392
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7596323490142822
+            },
+            "ms": 423.557,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Grace",
+              "evidence": [
+                [
+                  609384,
+                  609392
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7596323490142822
+            },
+            "ms": 387.567,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on suspending scenery above actors during live plays?",
+          "answer": "Bea",
+          "evidence": [
+            [
+              1469370,
+              1469379
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Gina",
+              "evidence": [
+                [
+                  3848028,
+                  3848036
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.657883882522583
+            },
+            "ms": 335.879,
+            "correct": false,
+            "supported": false
+          },
+          "both": {
+            "reply": {
+              "answer": "Gina",
+              "evidence": [
+                [
+                  3848028,
+                  3848036
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.657883882522583
+            },
+            "ms": 559.435,
+            "correct": false,
+            "supported": false
+          },
+          "bge": {
+            "reply": {
+              "answer": "Bea",
+              "evidence": [
+                [
+                  1469370,
+                  1469379
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.6827362775802612
+            },
+            "ms": 154.557,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees killing germs in tap supplies?",
+          "answer": "Hugo",
+          "evidence": [
+            [
+              626983,
+              626992
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Hugo",
+              "evidence": [
+                [
+                  626983,
+                  626992
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7306824326515198
+            },
+            "ms": 951.906,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Hugo",
+              "evidence": [
+                [
+                  626983,
+                  626992
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.6903465986251831
+            },
+            "ms": 156.999,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Hugo",
+              "evidence": [
+                [
+                  626983,
+                  626992
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7306824326515198
+            },
+            "ms": 294.164,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees pressing decorative patterns into finished animal hides?",
+          "answer": "Ken",
+          "evidence": [
+            [
+              1595254,
+              1595264
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Ken",
+              "evidence": [
+                [
+                  1595254,
+                  1595264
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7539434432983398
+            },
+            "ms": 125.364,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Ken",
+              "evidence": [
+                [
+                  1595254,
+                  1595264
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7539434432983398
+            },
+            "ms": 289.823,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Ken",
+              "evidence": [
+                [
+                  1595254,
+                  1595264
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7539434432983398
+            },
+            "ms": 517.749,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees producing blank sheets from newly harvested wood fibers?",
+          "answer": "Ken",
+          "evidence": [
+            [
+              1266964,
+              1266972
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Ken",
+              "evidence": [
+                [
+                  1266964,
+                  1266972
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7534810304641724
+            },
+            "ms": 231.54,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Ken",
+              "evidence": [
+                [
+                  1266964,
+                  1266972
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.7534810304641724
+            },
+            "ms": 785.293,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Ken",
+              "evidence": [
+                [
+                  1266964,
+                  1266972
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.7381796836853027
+            },
+            "ms": 168.768,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on dehydrating fresh chilies?",
+          "answer": "Zoe",
+          "evidence": [
+            [
+              3052933,
+              3052941
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Zoe",
+              "evidence": [
+                [
+                  3052933,
+                  3052941
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7985787391662598
+            },
+            "ms": 593.807,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Zoe",
+              "evidence": [
+                [
+                  3052933,
+                  3052941
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7985787391662598
+            },
+            "ms": 39.81,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Zoe",
+              "evidence": [
+                [
+                  3052933,
+                  3052941
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7985787391662598
+            },
+            "ms": 292.256,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on deepening port channels by scooping out silt?",
+          "answer": "Chloe",
+          "evidence": [
+            [
+              1153096,
+              1153105
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Unknown",
+              "evidence": [],
+              "rule": "uncertain subject",
+              "score": 0.6720297336578369
+            },
+            "ms": 31.414,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Chloe",
+              "evidence": [
+                [
+                  1153096,
+                  1153105
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.6458742618560791
+            },
+            "ms": 371.171,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Chloe",
+              "evidence": [
+                [
+                  1153096,
+                  1153105
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.6458742618560791
+            },
+            "ms": 1040.333,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on infusing dried leaves in hot water to make a drink?",
+          "answer": "Leon",
+          "evidence": [
+            [
+              3469393,
+              3469402
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Leon",
+              "evidence": [
+                [
+                  3469393,
+                  3469402
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7374179363250732
+            },
+            "ms": 463.714,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Leon",
+              "evidence": [
+                [
+                  3469393,
+                  3469402
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7374179363250732
+            },
+            "ms": 484.916,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Zoe",
+              "evidence": [
+                [
+                  3052933,
+                  3052941
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7480241656303406
+            },
+            "ms": 103.828,
+            "correct": false,
+            "supported": false
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on harvesting fluffy white fibers from fields?",
+          "answer": "Kate",
+          "evidence": [
+            [
+              3215866,
+              3215874
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Kate",
+              "evidence": [
+                [
+                  3215866,
+                  3215874
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7471733093261719
+            },
+            "ms": 905.204,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Kate",
+              "evidence": [
+                [
+                  3215866,
+                  3215874
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7386360764503479
+            },
+            "ms": 20.538,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Bea",
+              "evidence": [
+                [
+                  894823,
+                  894832
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7118057012557983
+            },
+            "ms": 193.798,
+            "correct": false,
+            "supported": false
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees removing calcium and magnesium from tap supplies?",
+          "answer": "Henry",
+          "evidence": [
+            [
+              2299123,
+              2299132
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Hugo",
+              "evidence": [
+                [
+                  626983,
+                  626992
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.6583371162414551
+            },
+            "ms": 88.302,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Henry",
+              "evidence": [
+                [
+                  2299123,
+                  2299132
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.6400133371353149
+            },
+            "ms": 331.218,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Henry",
+              "evidence": [
+                [
+                  2299123,
+                  2299132
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.6400133371353149
+            },
+            "ms": 673.293,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on twisting fleece fibers into yarn?",
+          "answer": "Quinn",
+          "evidence": [
+            [
+              2978019,
+              2978027
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Quinn",
+              "evidence": [
+                [
+                  2978019,
+                  2978027
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8039201498031616
+            },
+            "ms": 289.661,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Quinn",
+              "evidence": [
+                [
+                  2978019,
+                  2978027
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8039201498031616
+            },
+            "ms": 682.781,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Quinn",
+              "evidence": [
+                [
+                  2978019,
+                  2978027
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.8039201498031616
+            },
+            "ms": 30.943,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on tracking movement of huge ice sheets?",
+          "answer": "Tom",
+          "evidence": [
+            [
+              2963394,
+              2963402
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Tom",
+              "evidence": [
+                [
+                  2963394,
+                  2963402
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7956939935684204
+            },
+            "ms": 474.365,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Tom",
+              "evidence": [
+                [
+                  2963394,
+                  2963402
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7920472621917725
+            },
+            "ms": 35.898,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Tom",
+              "evidence": [
+                [
+                  2963394,
+                  2963402
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7956939935684204
+            },
+            "ms": 951.929,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who oversees counting wild sparrows across a region?",
+          "answer": "Adam",
+          "evidence": [
+            [
+              4113792,
+              4113800
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Adam",
+              "evidence": [
+                [
+                  4113792,
+                  4113800
+                ]
+              ],
+              "rule": "lead/latest",
+              "score": 0.823265790939331
+            },
+            "ms": 46.853,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Adam",
+              "evidence": [
+                [
+                  4113792,
+                  4113800
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.8229211568832397
+            },
+            "ms": 182.129,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Adam",
+              "evidence": [
+                [
+                  4113792,
+                  4113800
+                ]
+              ],
+              "rule": "lead/ranked",
+              "score": 0.8229211568832397
+            },
+            "ms": 406.31,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on repairing damaged habitats along inland waterways?",
+          "answer": "Owen",
+          "evidence": [
+            [
+              587395,
+              587403
+            ]
+          ],
+          "reranked": {
+            "reply": {
+              "answer": "Owen",
+              "evidence": [
+                [
+                  587395,
+                  587403
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8448663949966431
+            },
+            "ms": 313.711,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Owen",
+              "evidence": [
+                [
+                  587395,
+                  587403
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8448663949966431
+            },
+            "ms": 608.691,
+            "correct": true,
+            "supported": true
+          },
+          "bge": {
+            "reply": {
+              "answer": "Owen",
+              "evidence": [
+                [
+                  587395,
+                  587403
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.8448663949966431
+            },
+            "ms": 36.541,
+            "correct": true,
+            "supported": true
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on renewing pavement where airplanes take off and land?",
+          "answer": "Owen",
+          "evidence": [
+            [
+              3318091,
+              3318101
+            ]
+          ],
+          "both": {
+            "reply": {
+              "answer": "Leon",
+              "evidence": [
+                [
+                  1085009,
+                  1085018
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7382608652114868
+            },
+            "ms": 567.338,
+            "correct": false,
+            "supported": false
+          },
+          "bge": {
+            "reply": {
+              "answer": "Unknown",
+              "evidence": [],
+              "rule": "unsupported",
+              "score": 0.0
+            },
+            "ms": 0.067,
+            "correct": false,
+            "supported": false
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Leon",
+              "evidence": [
+                [
+                  1085009,
+                  1085018
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.7382608652114868
+            },
+            "ms": 273.835,
+            "correct": false,
+            "supported": false
+          }
+        },
+        {
+          "kind": "paraphrase",
+          "question": "Who acts as second in command on attaching numbered rings to legs of wild sparrows?",
+          "answer": "Frank",
+          "evidence": [
+            [
+              1585905,
+              1585914
+            ]
+          ],
+          "bge": {
+            "reply": {
+              "answer": "Frank",
+              "evidence": [
+                [
+                  1585905,
+                  1585914
+                ]
+              ],
+              "rule": "deputy/latest",
+              "score": 0.7967013120651245
+            },
+            "ms": 32.933,
+            "correct": true,
+            "supported": true
+          },
+          "reranked": {
+            "reply": {
+              "answer": "Frank",
+              "evidence": [
+                [
+                  1585905,
+                  1585914
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8123603463172913
+            },
+            "ms": 257.236,
+            "correct": true,
+            "supported": true
+          },
+          "both": {
+            "reply": {
+              "answer": "Frank",
+              "evidence": [
+                [
+                  1585905,
+                  1585914
+                ]
+              ],
+              "rule": "deputy/ranked",
+              "score": 0.8123603463172913
+            },
+            "ms": 488.477,
+            "correct": true,
+            "supported": true
+          }
+        }
+      ]
+    }
+  }
+}

@@ -39,3 +39,24 @@ python experiments/eval_roles.py --dense "$models/dense" --reranker "$models/rer
 ```
 
 For the earlier four archives, add `--set development` and choose a different output path.
+
+## A second blind test
+
+We tried reversing the comparison on the first challenge after seeing its labels. That made the first challenge development data for this extension. We froze the new rule before running it on [64 different descriptions](../experiments/alias_replication.py), each with a new close competitor. The original one-way method is evaluated on both sets.
+
+| [Second test only](../runs/dev/alias-replication.json) | Correct with all evidence | Abstentions | Median / p95 |
+|---|---:|---:|---:|
+| Event reader | 45/64 | 8 | 36 / 157 ms |
+| One-way ranking | 56/64 | 2 | 286 / 458 ms |
+| **Two-way ranking** | **61/64 (95.3%)** | 1 | 535 / 841 ms |
+
+The second pass scores the subject as a name for the description, then scores the description as a definition of the subject. Add both logit differences to the same cosine term. This uses the same eight candidates, model and index. Compared with one-way ranking it fixed six errors and introduced one. Two answers were wrong and one was withheld. The topics concerned stage scenery, runway surfaces and audio dynamics.
+
+The archive and index used **3.08 MB**. The [three-way comparison](../runs/dev/alias-replication.time) peaked at 2.30 GB for the process. Warm timings under shared load include both scoring directions and the final passage read. One more error would lower this result below 95%. It is a small synthetic test of a single task family.
+
+```bash
+python experiments/eval_roles.py --dense "$models/dense" --reranker "$models/reranker" \
+  --set replication --out results/alias-replication.json
+```
+
+The [older questions](../runs/dev/alias-development.json) all passed with the one-way method after calibration. Keep those results separate from both blind tests.

@@ -58,3 +58,17 @@ class RankingTests(unittest.TestCase):
             RankedRoles(memory, rank).ask("Who manages camping?").answer, "Unknown"
         )
         rank.assert_not_called()
+
+
+class TopicScoringTests(unittest.TestCase):
+    def test_bidirectional_preserves_candidate_alignment(self):
+        from ranked_roles import TopicRanker
+
+        scorer = TopicRanker.__new__(TopicRanker)
+        scorer._scores = Mock(side_effect=[np.array([3, 1]), np.array([0, 6])])
+        scores = scorer.bidirectional("fresh food", ["produce", "ore"])
+        self.assertEqual(scores.tolist(), [3, 7])
+        forward, reverse = [item.args[0] for item in scorer._scores.call_args_list]
+        for i, topic in enumerate(("produce", "ore")):
+            self.assertIn(f"<Query>: fresh food\n<Document>: {topic}", forward[i])
+            self.assertIn(f"<Query>: {topic}\n<Document>: fresh food", reverse[i])

@@ -12,6 +12,7 @@ import numpy as np
 from tokenizers import Tokenizer
 
 from alias_challenge import make_aliases
+from alias_replication import make_aliases as replication
 from ask_history import matches
 from changed_events import fixture
 from check_seek import N, source
@@ -47,7 +48,7 @@ def summary(rows, method):
     }
 
 
-def compare(tape, cases, tok, encoder, ranker):
+def compare(tape, cases, tok, encoder, ranker, *, both=False):
     before = perf_counter()
     blob = build_events(tok, tape, encoder)
     reader = EventMemory(tok, tape, blob, encoder)
@@ -55,8 +56,12 @@ def compare(tape, cases, tok, encoder, ranker):
     ready = perf_counter()
     rows = []
     methods = {"bge": reader, "reranked": ranked}
+    if both:
+        methods["both"] = RankedRoles(reader, ranker.bidirectional)
     for i, case in enumerate(cases):
-        order = list(methods)[:: (-1 if i % 2 else 1)]
+        keys = list(methods)
+        shift = i % len(keys)
+        order = keys[shift:] + keys[:shift]
         rows.append({**asdict(case), **{k: grade(methods[k], case) for k in order}})
     return {
         "tokens": tape.size,
@@ -81,7 +86,11 @@ def main():
     p.add_argument("--dense", type=Path, required=True)
     p.add_argument("--reranker", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
-    p.add_argument("--set", choices=("challenge", "development"), default="challenge")
+    p.add_argument(
+        "--set",
+        choices=("challenge", "development", "replication"),
+        default="challenge",
+    )
     args = p.parse_args()
     if args.out.exists() or not args.out.parent.is_dir():
         p.error("Choose a new file in an existing directory")
@@ -96,7 +105,11 @@ def main():
         "eval_roles.py",
     ]
     results = {}
-    if args.set == "challenge":
+    if args.set == "replication":
+        paths.extend(["paired_aliases.py", "alias_replication.py"])
+        tape, cases = replication(tok)
+        results["replication"] = compare(tape, cases, tok, encoder, ranker, both=True)
+    elif args.set == "challenge":
         tape, cases = make_aliases(tok)
         results["challenge"] = compare(tape, cases, tok, encoder, ranker)
     else:
