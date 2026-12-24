@@ -188,3 +188,27 @@ python experiments/first_reply.py --directory "$dir" --build "$build" --referenc
 python experiments/first_reply.py --directory "$dir" --build "$build" --reference "$probe" \
   --extrapolate --out results/first-262144.json
 ```
+
+## Can three independent prompts share four reads?
+
+**Yes. After 262,144 input tokens, three four-token answers shared 22.56 GB of packed reads.** Generating those answers separately read [67.69 GB](../runs/research/probe-262144-after.json) across three queries, excluding the earlier open and replay. The shared run included both checks.
+
+| History | Reference matches per order | Packed reads per batch | Forward / reverse batch time | Process peak |
+|---|---:|---:|---:|---:|
+| [2,048 tokens](../runs/research/joined-2048.json) | [12/12](../runs/research/audit-2048.json) | 176.3 MB | 77.27 / 83.72 s | [0.88 GB](../runs/research/joined-2048.time) |
+| [262,144 tokens](../runs/research/joined-262144.json) | [12/12](../runs/research/audit-262144.json) | 22.56 GB | 177.02 / 180.02 s | [1.46 GB](../runs/research/joined-262144.time) |
+
+- **Isolation** · The [batch decoder](../experiments/joined_batch.py) loads each historical KV head once per generation step. Each prompt has its own 28-layer suffix cache, causal mask, positions and next token. We reversed prompt order on a fresh open, then compared both orders before reading the independent reference.
+- **Checks** · The first scan verifies the packed bytes and replays the last 512 historical rows after the three prompts. All 14,680,064 regenerated KV bytes matched. All 12 greedy IDs and all hidden and logit fingerprints matched the full-width audit. At 262K we kept the original rotary settings and explicitly extrapolated beyond the configured 131,072 positions.
+- **Limits** · Logical reads count compressed bytes passed to the decoder. The larger test still stores 5.64 GB of packed KV on disk. The GPU was shared with a long build and a reader test. Timings exclude 5.26 s and 6.56 s of shared setup respectively. This establishes lower read volume for concurrent questions. A single request still requires four full scans for four predictions.
+
+Use the [2K control](full_reference.md) and [262K build and audit](extended_cache.md) before extending either archive.
+
+```bash
+/usr/bin/time -lo results/joined-2048.time python experiments/joined_batch.py \
+  --directory results/segment-smoke --build results/segment-smoke.json \
+  --audit results/audit-2048.json --out results/joined-2048.json
+/usr/bin/time -lo results/joined-262144.time python experiments/joined_batch.py \
+  --directory results/long --build results/seg-262144.json --extrapolate \
+  --audit results/audit-262144.json --out results/joined-262144.json
+```

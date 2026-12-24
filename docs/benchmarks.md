@@ -10,6 +10,7 @@
 
 | Test | Reference | Result | Records |
 |---|---|---|---|
+| [Three prompts sharing one prefix](attention_checks.md#can-three-independent-prompts-share-four-reads) | Three four-token replies at 262,144 tokens | **67.69 → 22.56 GB** read. **12/12** matched the full-width reference in both prompt orders | [Batch](../runs/research/joined-262144.json) · [Peak](../runs/research/joined-262144.time) |
 | [First prediction with integrity checks](attention_checks.md#can-we-verify-the-archive-and-answer-in-one-pass) | Paired startup at 262,144 tokens | Packed reads **16.92 → 5.64 GB**, mean time **15.97 → 12.92 s** for one prompt | [Trial](../runs/research/first-262144.json) · [Peak](../runs/research/first-262144.time) |
 | [1M input verification](full_reference.md#checking-the-million-token-reference-before-reuse) | Pinned staged control and original Python source | **1,048,576** token IDs matched. No 1M decoder predictions checked here | [Inputs](../runs/research/million-input.json) |
 | [Chained verification](attention_checks.md#can-a-chain-of-checks-reproduce-a-fresh-run) | Fresh full-width replay and stock Qwen at 3,072 | **12/12** predictions and **1,823,232** logits matched stock | [Chain](../runs/research/chain-verify.json) |
