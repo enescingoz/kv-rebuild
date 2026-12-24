@@ -75,3 +75,49 @@ class DenseComparisons(unittest.TestCase):
                     if aligned:
                         self.assertTrue(o["suffix_kv_matches_projected"])
         self.assertLess(peak("aligned-gather"), 5_000_000_000)
+
+    def test_attention_gap_uses_identical_stock_positions(self):
+        base = report("native-reference")
+        local = report("attention-gap")
+        self.assertEqual(
+            local["reference_sha256"], digest(ROOT / "native-reference.json")
+        )
+        self.assertEqual(local["identity"], base["identity"])
+        self.assertEqual(
+            local["replay_prefixes"], sorted({r["prefix"] for r in base["branches"]})
+        )
+        correct = {"local": 0, "stock": 0}
+        counts = {"source": [0, 0, 0], "teacher_forced": [0, 0, 0]}
+
+        def check(group, x, y):
+            same = x["token"] == y["token"]
+            exact = x["logits_sha256"] == y["logits_sha256"]
+            self.assertEqual((same, exact), (x["same_prediction"], x["same_logits"]))
+            counts[group][0] += 1
+            counts[group][1] += same
+            counts[group][2] += exact
+
+        for i, (x, y) in enumerate(
+            zip(local["samples"], base["blocks"], strict=True), 1
+        ):
+            check("source", x, y)
+            self.assertEqual(x["end"], i * BLOCK)
+            self.assertEqual(x["next_id"] is None, x["end"] == CONTEXT)
+            if x["next_id"] is not None:
+                correct["local"] += x["token"] == x["next_id"]
+                correct["stock"] += y["token"] == x["next_id"]
+        for x, y in zip(
+            local["teacher_forced_branches"], base["branches"], strict=True
+        ):
+            self.assertEqual((x["prefix"], x["question"]), (y["prefix"], y["question"]))
+            for a, b in zip(x["scores"], y["scores"], strict=True):
+                check("teacher_forced", a, b)
+        summary = local["summary"]
+        self.assertEqual(summary["next_tokens_labeled"], CONTEXT // BLOCK - 1)
+        for key, n in correct.items():
+            self.assertEqual(summary[key + "_correct"], n)
+        for k, (total, same, exact) in counts.items():
+            self.assertEqual(total, summary[k + "_positions"])
+            self.assertEqual(same, summary[k + "_same_predictions"])
+            self.assertEqual(exact, summary[k + "_same_logits"])
+            self.assertLess(same, total)
