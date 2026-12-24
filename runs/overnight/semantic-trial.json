@@ -1,0 +1,5995 @@
+{
+  "identity": {
+    "tokens": 4194304,
+    "tape_sha256": "a3e6ad0c9ce64480227244e168dc2e804526fabf1e40263388dde45165e3771a",
+    "archive_bytes": 2939943,
+    "weights_sha256": "a961db72e75d52b18e6b0c9d379e51a26973b233385e0e127fdda7d648aec796",
+    "steps": 16,
+    "mlx": "0.32.5"
+  },
+  "reference_sha256": "2f4b4b6af291e84e3c9a2939855430c185b39912940e206caaa21dbede80266c",
+  "index_bytes": 142802,
+  "index_s": 1.1099719580015517,
+  "encoder_sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+  "ranker_sha256": "27cd75a405b9c1b46b59abfd88aaa209e6fed2a1972cde9b70e7659537c5e65b",
+  "summary": {
+    "queries": 64,
+    "correct_span": 61,
+    "no_unique_span": 1,
+    "known_offset_exact": 64,
+    "median_search_s": 0.23634779199892364,
+    "resume": {
+      "matching_tokens": 976,
+      "matching_logits": 61,
+      "matching_state": 61,
+      "exact": 61,
+      "answer_correct": 54,
+      "total_answers_correct": 54,
+      "median_to_continue_s": 1.5425796670024283,
+      "p95_to_continue_s": 1.6298665124984837,
+      "median_to_answer_s": 1.1657597080011328,
+      "p95_to_answer_s": 1.2474615924973478,
+      "median_ready_s": 0.9563830410006631
+    },
+    "read": {
+      "matching_tokens": 109,
+      "matching_logits": 0,
+      "matching_state": 0,
+      "exact": 0,
+      "answer_correct": 40,
+      "total_answers_correct": 40,
+      "median_to_continue_s": 0.8161599999984901,
+      "p95_to_continue_s": 0.9369632791996991,
+      "median_to_answer_s": 0.5009388760008733,
+      "p95_to_answer_s": 0.5532911753009102,
+      "median_ready_s": 0.28898258399931365
+    }
+  },
+  "rows": [
+    {
+      "found": [
+        [
+          3903088,
+          3903097
+        ]
+      ],
+      "search_s": 0.30191691700019874,
+      "resume": {
+        "prepare_s": 1.0336401659988042,
+        "continue_s": 0.6501131250006438,
+        "answer_s": 0.26315708399852156,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            47788,
+            323,
+            566,
+            374,
+            1083,
+            264,
+            1602,
+            1661,
+            198,
+            2,
+            220
+          ],
+          "logits_sha256": "58f69d5ce31e3970d81a57cc2aaa10ac75d029f83ba290263335d60b5bd3bacf",
+          "logits_count": 2430976,
+          "kv_sha256": "c27d208ac7b65ecb5f1b859bdf2e3c8c4911a2081565f7128b2e40a6243b0bd7",
+          "kv_elements": 1218560,
+          "hidden_sha256": "8071ff90d1505e542aa173db35852cdfe6f8591435e3949f4f102156c2476e1d"
+        },
+        "reply": {
+          "text": " Leon.# Question:",
+          "name": "Leon"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.0904119169972546,
+        "continue_s": 0.6056684160030272,
+        "answer_s": 0.20718379199752235,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            5443,
+            315,
+            419,
+            2530,
+            2038,
+            374,
+            26702,
+            553,
+            264,
+            23102,
+            11297
+          ],
+          "logits_sha256": "54da563a68a8a36c573c78d0f36324035813a9fe6c0871e97fdf74594292dca8",
+          "logits_count": 2430976,
+          "kv_sha256": "d7955310f6356a018ca6d4bbd5582f8dba99fca360f602202f66031b4c144d17",
+          "kv_elements": 186368,
+          "hidden_sha256": "92c4495e784ffeae4288218d789718cc20d47614064de12e57dc02c354f26bca"
+        },
+        "reply": {
+          "text": " Leon.# Copyright ",
+          "name": "Leon"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        3903088,
+        3903097
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1111418,
+          1111426
+        ]
+      ],
+      "search_s": 0.2609674159975839,
+      "read": {
+        "prepare_s": 0.06777870899895788,
+        "continue_s": 0.5619699580020097,
+        "answer_s": 0.2200473749981029,
+        "signature": {
+          "tokens": [
+            715,
+            2,
+            2932,
+            374,
+            264,
+            5458,
+            518,
+            279,
+            3822,
+            315,
+            279,
+            25296,
+            52767,
+            39210,
+            13,
+            715
+          ],
+          "logits_sha256": "122cc9e3d1b2bb885d67b03e4848a97e6bac7ca26bd64c36152247858ff54cc8",
+          "logits_count": 2430976,
+          "kv_sha256": "288b2fc4869dd6b8843910db93b7ac83024c48d54e34848404ca73199671bcd2",
+          "kv_elements": 172032,
+          "hidden_sha256": "1a693d15f1536c495e9386525436c518478a4ff552c0d8e344c25c57009831cb"
+        },
+        "reply": {
+          "text": " Sarah\n# Question: Who",
+          "name": "Sarah"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.7347784589983348,
+        "continue_s": 0.6173825830010173,
+        "answer_s": 0.20976279200112913,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            5458,
+            518,
+            279,
+            3822,
+            315,
+            7043,
+            11,
+            9656,
+            11902,
+            13,
+            2932,
+            374,
+            20956
+          ],
+          "logits_sha256": "e98ba6a20199bb04e51c299fc8a1f153dd385d835f6acc4c676d7537de35fa55",
+          "logits_count": 2430976,
+          "kv_sha256": "ec1505a9426ee713090a5a2608a739c0508baa66a04e09e8085e4544ca221699",
+          "kv_elements": 430080,
+          "hidden_sha256": "0a2fe86930308b6f04100499055eb436b9e87e146610f54177faf560023d86b3"
+        },
+        "reply": {
+          "text": " Sarah\n# Question: What",
+          "name": "Sarah"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        1111418,
+        1111426
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          3504200,
+          3504209
+        ]
+      ],
+      "search_s": 0.2845166250008333,
+      "resume": {
+        "prepare_s": 0.7153537080012029,
+        "continue_s": 0.5760459579978487,
+        "answer_s": 0.20342379200155847,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            10321,
+            17708,
+            323,
+            702,
+            1012,
+            3238,
+            304,
+            279,
+            56411,
+            369,
+            916,
+            220
+          ],
+          "logits_sha256": "e9ba41028cea292f950fc524acfe0925992700ff5aa689935bbdc9b8b1d2c442",
+          "logits_count": 2430976,
+          "kv_sha256": "03f1fa0d9ffc9fe3c46967cf81cec6f5ee84de7e1335c358fea02275ffa710eb",
+          "kv_elements": 645120,
+          "hidden_sha256": "ebbf9a948413101afbc67d5defd616640691b2c533ed0580aed988930441778b"
+        },
+        "reply": {
+          "text": " Uma\n# Question: What",
+          "name": "Uma"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.06736399999863352,
+        "continue_s": 0.4993540830000711,
+        "answer_s": 0.2019102920021396,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            5443,
+            315,
+            419,
+            2530,
+            2038,
+            374,
+            26702,
+            553,
+            264,
+            14865,
+            5723
+          ],
+          "logits_sha256": "10be6a1bc4a62054b3152d0d237164ef94bea78daf69c9417f47333adae94af9",
+          "logits_count": 2430976,
+          "kv_sha256": "3bb1319c83383bb05aa51841e4b01500c02899dde90e77c62277ff4d13ac2a7d",
+          "kv_elements": 186368,
+          "hidden_sha256": "200ffda29e7dfbd396376d533b13a41cc01ae4928f8480f25bdce3585c806fcf"
+        },
+        "reply": {
+          "text": " The deputy for harbor pilotage",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        3504200,
+        3504209
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2154528,
+          2154536
+        ]
+      ],
+      "search_s": 0.24282470899925102,
+      "read": {
+        "prepare_s": 0.053430790998390876,
+        "continue_s": 0.6316148750011052,
+        "answer_s": 0.2187648340004671,
+        "signature": {
+          "tokens": [
+            715,
+            2,
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            715,
+            2,
+            1096,
+            2038,
+            374,
+            16000,
+            1212,
+            279,
+            14865
+          ],
+          "logits_sha256": "e5ef86db3700eb215dedabfeca11de32b70dc0dc20ed93cbe55b0754e48149ab",
+          "logits_count": 2430976,
+          "kv_sha256": "27ee63ce2b5bc20560f78a8c672ea95ae62145f77ba50d2de9544a280e0e636e",
+          "kv_elements": 172032,
+          "hidden_sha256": "6435ca5f9688d4491b2e5c7c78e4dfbc3c9cf97cf8732d1887f72eaf7c3056f8"
+        },
+        "reply": {
+          "text": " The deputy for car steering is",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "resume": {
+        "prepare_s": 0.7028812499993364,
+        "continue_s": 0.6113882500030741,
+        "answer_s": 0.21718308299750788,
+        "signature": {
+          "tokens": [
+            93770,
+            374,
+            264,
+            656,
+            59711,
+            1803,
+            429,
+            646,
+            6541,
+            5086,
+            13,
+            93770,
+            374,
+            264,
+            656,
+            59711
+          ],
+          "logits_sha256": "9e5b1eb18310272de9a39d47c21cd25f03949baa99220c32c6cc94a8673352a2",
+          "logits_count": 2430976,
+          "kv_sha256": "28af00885bbc310d1aa81c101ecc736830746a40d8c09ab0961f510c0cb5a640",
+          "kv_elements": 974848,
+          "hidden_sha256": "2c18640f29e5427438830cbe9b50f3ff8010c71bd748597330766f9b02965954"
+        },
+        "reply": {
+          "text": " The deputy for car steering is",
+          "name": "The"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        2154528,
+        2154536
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1798075,
+          1798084
+        ]
+      ],
+      "search_s": 0.2330197080009384,
+      "resume": {
+        "prepare_s": 0.720709249999345,
+        "continue_s": 0.5721504169996479,
+        "answer_s": 0.20417087500027264,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            25530,
+            323,
+            10321,
+            282,
+            7073,
+            11,
+            323,
+            1340,
+            702,
+            264,
+            2696,
+            315
+          ],
+          "logits_sha256": "619d21deabfdd580dedfb18c2e597884d1c38822d87f9ae08c511d0b64a1bc8c",
+          "logits_count": 2430976,
+          "kv_sha256": "0c23d2eb29b4e082471e1f3550298916138aeaedcf3c6a09e7b4cae35d1f6051",
+          "kv_elements": 458752,
+          "hidden_sha256": "4f3c54076ec319de4f01d8b199bcf1b161b07a06d76946469db3e36218f09a1b"
+        },
+        "reply": {
+          "text": " Iris\n# Question: Who",
+          "name": "Iris"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.054152125001564855,
+        "continue_s": 0.5104888749992824,
+        "answer_s": 0.20422095799949602,
+        "signature": {
+          "tokens": [
+            2932,
+            702,
+            264,
+            13638,
+            315,
+            12408,
+            11,
+            1817,
+            315,
+            892,
+            702,
+            264,
+            2608,
+            13,
+            2932,
+            6801
+          ],
+          "logits_sha256": "bd2ddf5a7812beb355a41d5fa7c477c81e15129c5b59526c6b8252ee7faa05bf",
+          "logits_count": 2430976,
+          "kv_sha256": "8e6ddbc33a9d52ea6760081d81a89f48aaed0be324a9a5bbc9b8b0b6a4d319f8",
+          "kv_elements": 186368,
+          "hidden_sha256": "bed0ca9735001328ee8bca13a8c46e578e8fcaf139a45ac7ddfc13c4ab408694"
+        },
+        "reply": {
+          "text": " Iris\n# Question: Who",
+          "name": "Iris"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        1798075,
+        1798084
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2553136,
+          2553144
+        ]
+      ],
+      "search_s": 0.23784100000193575,
+      "read": {
+        "prepare_s": 0.0506111670001701,
+        "continue_s": 0.6048902080001426,
+        "answer_s": 0.2408279590017628,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            1140,
+            315,
+            34809,
+            429,
+            1184,
+            311,
+            387,
+            27722,
+            13,
+            715,
+            2,
+            1260,
+            6801
+          ],
+          "logits_sha256": "5f30e973197a9790c047c627a55ac3c58febed8bf2a0056f44c100f6e7e587f4",
+          "logits_count": 2430976,
+          "kv_sha256": "a4d7070ef9faf501d9f6a8d0d8a7de1e80c6810990e3dbc1c519ce69d70e52b0",
+          "kv_elements": 172032,
+          "hidden_sha256": "7986bcc5b9f55058a59c4fbc0185dff38a18dcb61bf9130fa3153a6aa4b2dcf4"
+        },
+        "reply": {
+          "text": " Oscar\n# Question: Who",
+          "name": "Oscar"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.7659915000003821,
+        "continue_s": 0.5800095829981728,
+        "answer_s": 0.22580558299887343,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            6645,
+            624,
+            2,
+            220,
+            1260,
+            374,
+            1602,
+            1661,
+            518,
+            15826,
+            279
+          ],
+          "logits_sha256": "6132c20edf19071986d95b6c6005503562904c436fbd77620b8420915193189f",
+          "logits_count": 2430976,
+          "kv_sha256": "522497064c0d78a895975f42a6504167ad0f1986c70e96c484dbeca41f267c02",
+          "kv_elements": 1204224,
+          "hidden_sha256": "73b8d6088c3be2589473c3a59865f0e746b964770b9586c87d811080cf766e17"
+        },
+        "reply": {
+          "text": " Oscar\n# Question: Who",
+          "name": "Oscar"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2553136,
+        2553144
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          917575,
+          917583
+        ]
+      ],
+      "search_s": 0.2310380829985661,
+      "resume": {
+        "prepare_s": 0.7273387500026729,
+        "continue_s": 0.5878136669998639,
+        "answer_s": 0.20955629099989892,
+        "signature": {
+          "tokens": [
+            220,
+            2932,
+            374,
+            304,
+            6757,
+            315,
+            279,
+            198,
+            2,
+            220,
+            16,
+            15,
+            15,
+            15,
+            51761,
+            12711
+          ],
+          "logits_sha256": "b5ea7e23b8a230c44bd87e39349721174ef336e14ab5c1c3472f1e1759b28f00",
+          "logits_count": 2430976,
+          "kv_sha256": "e17fd1a32b572216f0c10987c56b6e383370e4866aa2b67debe617b9efce9142",
+          "kv_elements": 616448,
+          "hidden_sha256": "26f0bd736197cfd3c1947c282a4a58177a581febecc0bc04da2a3ae544a612b6"
+        },
+        "reply": {
+          "text": " Uma\n# Question: Who",
+          "name": "Uma"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.05157866700028535,
+        "continue_s": 0.5456580829995801,
+        "answer_s": 0.21013266700174427,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            13028,
+            16820,
+            323,
+            1340,
+            702,
+            311,
+            653,
+            264,
+            2696,
+            315,
+            2513,
+            13
+          ],
+          "logits_sha256": "5db6e50f5d6bba0cef71be942a7e3cf2fd9ad5ca3b43479f04dd3db7e42a3a3e",
+          "logits_count": 2430976,
+          "kv_sha256": "162f86d6013344072c9544bc679183278fe0ffb95b987c3de7ac3bd9229b6792",
+          "kv_elements": 172032,
+          "hidden_sha256": "0ed46ab4ddbf466bc0dc49de03efd6d9334fd3cff28e04a1e1fbbbb234c64fdd"
+        },
+        "reply": {
+          "text": " Uma\n# Question: Who",
+          "name": "Uma"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        917575,
+        917583
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2111805,
+          2111813
+        ]
+      ],
+      "search_s": 0.2472665829991456,
+      "read": {
+        "prepare_s": 0.06789516700155218,
+        "continue_s": 0.5481719999988854,
+        "answer_s": 0.22464599999875645,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            13028,
+            5220,
+            323,
+            1340,
+            702,
+            311,
+            387,
+            518,
+            975,
+            518,
+            220,
+            23
+          ],
+          "logits_sha256": "aa20fa59baded7fb2bbb35d9ddfe11d9e4e5021c8a29967617e638cc43129187",
+          "logits_count": 2430976,
+          "kv_sha256": "9cb6a485612db3ec2ba812cd6e0d45e79c84dfcd5506a3c55d918c89d81f9af6",
+          "kv_elements": 172032,
+          "hidden_sha256": "5f8b979118d60c836e620416fd0918230c2fadf695c79e6dccd97ccff1c7afea"
+        },
+        "reply": {
+          "text": " The deputy for boat launching is",
+          "name": "The"
+        },
+        "matching_tokens": 5,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "resume": {
+        "prepare_s": 0.7625053750016377,
+        "continue_s": 0.5947799999994459,
+        "answer_s": 0.2065838749986142,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            10321,
+            92537,
+            323,
+            702,
+            264,
+            2696,
+            315,
+            3139,
+            304,
+            27718,
+            31631,
+            13
+          ],
+          "logits_sha256": "058dd7860075734c2e5ddc50bdd5893f3e019450bbc5f9c17a42582f143ef6bd",
+          "logits_count": 2430976,
+          "kv_sha256": "a45942bbb2f3612fc97197fa0e517dbfbbcdaf75080a93c66d9c3447161d27ec",
+          "kv_elements": 473088,
+          "hidden_sha256": "075ff98be8f3e819e68a0082c98eb06cb6b89076b6b3f4da9774b69a133c325f"
+        },
+        "reply": {
+          "text": " The deputy for boat launching is",
+          "name": "The"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        2111805,
+        2111813
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2851699,
+          2851707
+        ]
+      ],
+      "search_s": 0.22394412499852479,
+      "resume": {
+        "prepare_s": 0.7600740419984504,
+        "continue_s": 0.5821375000014086,
+        "answer_s": 0.20714216600026703,
+        "signature": {
+          "tokens": [
+            576,
+            6645,
+            369,
+            3255,
+            25352,
+            374,
+            9354,
+            13,
+            576,
+            6645,
+            369,
+            3255,
+            25352,
+            374,
+            9354,
+            13
+          ],
+          "logits_sha256": "eec78ae1e4592932f0431ae2d6d98d8876fe8930754f7cc073e91017d7a665e2",
+          "logits_count": 2430976,
+          "kv_sha256": "1c44e4d55995b9bcda3a028284a2e61dfb81351035c6aa9473fed3ab31e39f0d",
+          "kv_elements": 1247232,
+          "hidden_sha256": "1f43aee0d5c6e5eb404d753227d795fc9f9d1953a19520ab1f9c141b290ca641"
+        },
+        "reply": {
+          "text": " Tim.\n# Question: Who",
+          "name": "Tim"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.05468512500010547,
+        "continue_s": 0.5088337080014753,
+        "answer_s": 0.20515245799833792,
+        "signature": {
+          "tokens": [
+            220,
+            17,
+            15,
+            17,
+            16,
+            198,
+            2,
+            1096,
+            2025,
+            374,
+            1910,
+            3162,
+            25,
+            498,
+            646,
+            9385
+          ],
+          "logits_sha256": "c93d469cb0bc7e6da55f07de921b28a3c207091a3296b6caff5794022ea321fa",
+          "logits_count": 2430976,
+          "kv_sha256": "157951fadb035a831a92a94e332cc1301dbbb20643628b1a32dea87cfaa5b58b",
+          "kv_elements": 172032,
+          "hidden_sha256": "7462a541db253f91bea7a9255f6ab2809de431808c6d977315df49ab9848c39f"
+        },
+        "reply": {
+          "text": " The manager for record pressing is",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        2851699,
+        2851707
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1895964,
+          1895972
+        ]
+      ],
+      "search_s": 0.2500947910011746,
+      "read": {
+        "prepare_s": 0.07580574999883538,
+        "continue_s": 0.5940156659999047,
+        "answer_s": 0.2199337089987239,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            10103,
+            1212,
+            279,
+            8914,
+            1876,
+            11,
+            6079,
+            220,
+            17,
+            13,
+            15
+          ],
+          "logits_sha256": "60c86825471173a26977526f821eda0efb85127db1fa04ad064e8da39cf86010",
+          "logits_count": 2430976,
+          "kv_sha256": "6ea07020d2cd2f78b1ceaa25c1f00fd331ff00ce1217e8c2e9a3ae16f4d987ce",
+          "kv_elements": 172032,
+          "hidden_sha256": "ab31104c63cce29df7584f5342855cb4d245166a776d2695733ee18a0318a343"
+        },
+        "reply": {
+          "text": " Felix is the deputy for violin",
+          "name": "Felix"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.7877237089996925,
+        "continue_s": 0.5914305000005697,
+        "answer_s": 0.20552666599905933,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            25530,
+            62037,
+            380,
+            323,
+            702,
+            264,
+            2696,
+            315,
+            3139,
+            304,
+            67237,
+            4634
+          ],
+          "logits_sha256": "f4c1c08130e7bd835baa3ff45783a41beb0011a02ca1fd10aa819b04ac99e08a",
+          "logits_count": 2430976,
+          "kv_sha256": "35ef951483148912553d3213ffadaa2971ad11226f9dfb8838dacbefae931be1",
+          "kv_elements": 917504,
+          "hidden_sha256": "03580a9bc15471fe6cfc0644af4735f7243dbee4475e78e0b49843733bc5431f"
+        },
+        "reply": {
+          "text": " Felix\n# Question: What",
+          "name": "Felix"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        1895964,
+        1895972
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2998275,
+          2998284
+        ]
+      ],
+      "search_s": 0.24951824999880046,
+      "resume": {
+        "prepare_s": 0.7392656250012806,
+        "continue_s": 0.5693032919989491,
+        "answer_s": 0.20102487500116695,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            1140,
+            315,
+            14135,
+            429,
+            1184,
+            409,
+            10124,
+            13,
+            8886,
+            14135,
+            702,
+            264,
+            4911
+          ],
+          "logits_sha256": "1fe5a39f4b54d90cee1ed75fba252a2c2fb465c8384c76beb50d77b963959430",
+          "logits_count": 2430976,
+          "kv_sha256": "740ab130f2f9659309f5b1dab80103f328a39ed04fa38c27ca219726f3b44312",
+          "kv_elements": 573440,
+          "hidden_sha256": "64d57b23e40a2b870b62cf2b20cbfff0b8c5b7ef79d08f051201a92023d845c2"
+        },
+        "reply": {
+          "text": " Tim\n# Question: Who",
+          "name": "Tim"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.06164004099991871,
+        "continue_s": 0.5050017089997709,
+        "answer_s": 0.19600958299997728,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            1140,
+            315,
+            14135,
+            82,
+            429,
+            1184,
+            311,
+            387,
+            409,
+            7572,
+            13,
+            1260,
+            702
+          ],
+          "logits_sha256": "594f0ef0defaa6913c430a08d3e32c32cd1f5acba1096a16346ffc2a9b7d1a00",
+          "logits_count": 2430976,
+          "kv_sha256": "6c796c71e137dbe4033939d7155a1cb54134c8ae4e2ec6e3b2d4c67170a45ff1",
+          "kv_elements": 186368,
+          "hidden_sha256": "205f6a61a4828cc69564a4c3eab2af292274c9ceec08ec680e4d1c22049ee23a"
+        },
+        "reply": {
+          "text": " Tim\n# Question: Who",
+          "name": "Tim"
+        },
+        "matching_tokens": 6,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2998275,
+        2998284
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1814381,
+          1814389
+        ]
+      ],
+      "search_s": 0.21898487499856856,
+      "read": {
+        "prepare_s": 0.05675233399961144,
+        "continue_s": 0.5778704580006888,
+        "answer_s": 0.2253424169975915,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            5443,
+            315,
+            419,
+            2530,
+            2038,
+            374,
+            26702,
+            553,
+            264,
+            23102,
+            11297
+          ],
+          "logits_sha256": "3fbcd5ba45bfed782847f9fc0827e0058b4d5279d96cc4999b766f7216c6fe5a",
+          "logits_count": 2430976,
+          "kv_sha256": "8712cb6f3ad1754f93b3e4c3adc8780acfa8149f7f3907e9d893413df7f3e6dc",
+          "kv_elements": 172032,
+          "hidden_sha256": "90dfbec1926b55a8046e9005effdd3865e1c0028852a9959f3b710fe34035bc3"
+        },
+        "reply": {
+          "text": " The deputy for car brakes is",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "resume": {
+        "prepare_s": 0.7911757080000825,
+        "continue_s": 0.5848933340021176,
+        "answer_s": 0.20283316599670798,
+        "signature": {
+          "tokens": [
+            220,
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            5579,
+            624,
+            262,
+            707,
+            4637,
+            1006,
+            286,
+            656,
+            345,
+            286
+          ],
+          "logits_sha256": "97f63d44698aa0cbe63eacd1c1f7134c6f17ce5f047be716dfb21ef34992297b",
+          "logits_count": 2430976,
+          "kv_sha256": "71980811b7300c260aa08ff1f73da346aef16c2fc9bfeadd62c780e0534ae636",
+          "kv_elements": 1161216,
+          "hidden_sha256": "c102b3de62aafae1e20ef91e2ff801ace15115cfda52c54d9c830343701d590f"
+        },
+        "reply": {
+          "text": " The deputy for car brakes is",
+          "name": "The"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        1814381,
+        1814389
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          696195,
+          696203
+        ]
+      ],
+      "search_s": 0.22374991700053215,
+      "resume": {
+        "prepare_s": 0.7064409999984491,
+        "continue_s": 0.5781749170018884,
+        "answer_s": 0.21169879099761602,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            1140,
+            315,
+            220,
+            16,
+            15,
+            15,
+            12408,
+            429,
+            566,
+            6801,
+            311,
+            3200,
+            13
+          ],
+          "logits_sha256": "73023f4982b1e476266a5c577ff7f050df8234c521d4be3b1bb50044303410ea",
+          "logits_count": 2430976,
+          "kv_sha256": "3efddc506625b5469b50cb2fb072dbb8d53c3f53f5b1c9ff500b76b9acc8b76d",
+          "kv_elements": 559104,
+          "hidden_sha256": "5c99dd0ff7808a0472f9b32f9dc42c5ef90e60b594b49d33666ef254c5e3b9c1"
+        },
+        "reply": {
+          "text": " Sam\n\n# Question: What",
+          "name": "Sam"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.06042816599801881,
+        "continue_s": 0.514904084000591,
+        "answer_s": 0.20621229100288474,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            1140,
+            315,
+            12408,
+            429,
+            566,
+            6801,
+            311,
+            3200,
+            13,
+            1260,
+            6801,
+            311,
+            3200
+          ],
+          "logits_sha256": "70c1895e3183f2b83f8994a9afbca7e304ef38c5ca4409a2141bbcedf12080d1",
+          "logits_count": 2430976,
+          "kv_sha256": "fc5f63fff426a103d982c3ae7a8a592d2302c11ef11a7cbaf74da91005a77579",
+          "kv_elements": 172032,
+          "hidden_sha256": "09fb7801a2d4b99ca657ba08f0e6fee38dee0e61f7b7e9ba1c0843007730ffa0"
+        },
+        "reply": {
+          "text": " Sam\n# Question: What",
+          "name": "Sam"
+        },
+        "matching_tokens": 5,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        696195,
+        696203
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1200429,
+          1200437
+        ]
+      ],
+      "search_s": 0.236917459002143,
+      "read": {
+        "prepare_s": 0.056145792001188966,
+        "continue_s": 0.5807417500000156,
+        "answer_s": 0.2170681669995247,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            13028,
+            5220,
+            11,
+            773,
+            1340,
+            702,
+            264,
+            1602,
+            7304,
+            9700,
+            13,
+            715
+          ],
+          "logits_sha256": "85dba53a76000f6ae8b01f141c7be6612e43f11e525abe7485dd5132aae6a24c",
+          "logits_count": 2430976,
+          "kv_sha256": "88d313a91952ce3effbd230caec1e24f18631147fd89ba0da81a97cafaec07a7",
+          "kv_elements": 172032,
+          "hidden_sha256": "aaa46e3f99209d2b2e4cf41333b4fa6cb737dc317b04bbf028c4a5e40837a336"
+        },
+        "reply": {
+          "text": " Maya\n# Question: Who",
+          "name": "Maya"
+        },
+        "matching_tokens": 4,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.807708290998562,
+        "continue_s": 0.628004084002896,
+        "answer_s": 0.20036729099956574,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            23074,
+            323,
+            11521,
+            1697,
+            13,
+            2932,
+            374,
+            198,
+            2,
+            220,
+            8480,
+            369
+          ],
+          "logits_sha256": "2143e4ec8f76d125547a97efd8c1d545286ea1ab987a99c81289f49964971e53",
+          "logits_count": 2430976,
+          "kv_sha256": "47efbb9cf441f56e973be5d028c3da96eb8cfbec4562f86ce224b1e5f562560c",
+          "kv_elements": 1161216,
+          "hidden_sha256": "591c5fceecf89d59672de4462da65ea422b3de2438a8f74e01859ec43a9d1245"
+        },
+        "reply": {
+          "text": " Maya\n# Question: Who",
+          "name": "Maya"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        1200429,
+        1200437
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [],
+      "search_s": 0.24671916700026486,
+      "correct_span": false,
+      "target": [
+        217965,
+        217974
+      ],
+      "oracle_signature": {
+        "tokens": [
+          576,
+          15037,
+          25632,
+          374,
+          264,
+          198,
+          2,
+          220,
+          15969,
+          315,
+          279,
+          95240,
+          20169,
+          36952,
+          320,
+          7783
+        ],
+        "logits_sha256": "c0e23969db56c2c5af23b3aa236f9719532516a8fb07f0c5da9d6cbf087e7b5c",
+        "logits_count": 2430976,
+        "kv_sha256": "9e38e57135f31d7382879e77d55d10eadd65700f01c2b2af346fd0ae8b317f76",
+        "kv_elements": 1175552,
+        "hidden_sha256": "9c96b138c0a313f18fef2b155b9bba34446886821e940cebc6c927fbd54e7f1b"
+      },
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1947802,
+          1947811
+        ]
+      ],
+      "search_s": 0.23528908400112414,
+      "read": {
+        "prepare_s": 0.06968333300028462,
+        "continue_s": 0.539416750001692,
+        "answer_s": 0.2041535419994034,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            1140,
+            315,
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "logits_sha256": "ba3bbd3853ff5f936a6b6a935bf175e352320481a65436001e8587de9b7586c9",
+          "logits_count": 2430976,
+          "kv_sha256": "bb7d6c5b87ab2e96a98e18eb11eeb26bb8464b23d7a94a0c2b02df203a09eda2",
+          "kv_elements": 186368,
+          "hidden_sha256": "40b50434ca2906fca6d8403bc96baca49dc3616a70d8d9e6f49a059250117cf1"
+        },
+        "reply": {
+          "text": " Tim\n# Question: Who",
+          "name": "Tim"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.6948140830027114,
+        "continue_s": 0.5968385419982951,
+        "answer_s": 0.2171277919987915,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            13028,
+            883,
+            323,
+            702,
+            264,
+            2696,
+            315,
+            2513,
+            311,
+            653,
+            13,
+            1260
+          ],
+          "logits_sha256": "69c34c9185592e9b7bd29c264a94c0f5908b15061f782ab228ef9b6c87897633",
+          "logits_count": 2430976,
+          "kv_sha256": "6d55a6a03f5e8d97244fe31d19a77ff2a4bc4c8803cc635b646e4378952b4c8f",
+          "kv_elements": 903168,
+          "hidden_sha256": "36bb4c03e7e2420b7c3f01b3ff098977d1cd813f76b71fe5aa2b24be62c2d62c"
+        },
+        "reply": {
+          "text": " Tim\n# Question: Who",
+          "name": "Tim"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        1947802,
+        1947811
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1443856,
+          1443865
+        ]
+      ],
+      "search_s": 0.256011875000695,
+      "resume": {
+        "prepare_s": 0.7482320419985626,
+        "continue_s": 0.5408405000016501,
+        "answer_s": 0.20184537499881117,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            4238,
+            315,
+            279,
+            198,
+            2,
+            220,
+            16,
+            15,
+            4666,
+            6284,
+            8171
+          ],
+          "logits_sha256": "9485507a4fd3fe6684b32c6bd79dbd09aed088489a4b673796eeab996d8195e8",
+          "logits_count": 2430976,
+          "kv_sha256": "cb19b4adc8d392855cc75de84c573beb59f9f5e170d7ed9e4cc90236b0066119",
+          "kv_elements": 759808,
+          "hidden_sha256": "4d8f99c8724ba60a7de707ed2a35b9ac0a00366130e72245e42d6745a4a26e5f"
+        },
+        "reply": {
+          "text": " Oscar\n# Question: What",
+          "name": "Oscar"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.05095479199735564,
+        "continue_s": 0.49544016599975294,
+        "answer_s": 0.1977177090011537,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            10103,
+            1212,
+            279,
+            8914,
+            1876,
+            11,
+            6079,
+            220,
+            17,
+            13,
+            15
+          ],
+          "logits_sha256": "1680dacb576a7870380b81efb34bdd9c013f5e7d24107158ab130d507d585638",
+          "logits_count": 2430976,
+          "kv_sha256": "89311cb28cda6091ef441a61adce124d829a27cb28c50600ff1bd158eefbf5bd",
+          "kv_elements": 186368,
+          "hidden_sha256": "00c7c22f9309c0697638d4fd21027cb10b9462ad8ee9a5eecf4272b535f078a0"
+        },
+        "reply": {
+          "text": " The deputy for lighthouse lamps",
+          "name": "The"
+        },
+        "matching_tokens": 1,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        1443856,
+        1443865
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2447823,
+          2447831
+        ]
+      ],
+      "search_s": 0.24531391699929372,
+      "read": {
+        "prepare_s": 0.05926262499997392,
+        "continue_s": 0.6331202080000367,
+        "answer_s": 0.2166788340000494,
+        "signature": {
+          "tokens": [
+            2932,
+            702,
+            264,
+            3460,
+            26306,
+            315,
+            5567,
+            304,
+            1059,
+            5163,
+            11,
+            323,
+            1340,
+            6801,
+            311,
+            1414
+          ],
+          "logits_sha256": "fc7a4904f277e5679c6f21089cf3f66693592c7f1e546a623b7b9241fd21e95b",
+          "logits_count": 2430976,
+          "kv_sha256": "5ac80a1d4d52ab2e41f7652c04a3487a9509154d722f146a73d468c8b3a809e3",
+          "kv_elements": 172032,
+          "hidden_sha256": "6e421248975d6cde26cd0e81f7b012ef0c04908ca461f6ca359151b92d131e9b"
+        },
+        "reply": {
+          "text": " Kate\n# Question: Who",
+          "name": "Kate"
+        },
+        "matching_tokens": 3,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.762497291998443,
+        "continue_s": 0.583068916999764,
+        "answer_s": 0.21126141599961556,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            13028,
+            1697,
+            11,
+            773,
+            1340,
+            702,
+            264,
+            2696,
+            315,
+            5567,
+            311,
+            60743
+          ],
+          "logits_sha256": "e8009ff219b2c77eededb979dc8527986476cc5c1ff1c77f022b3fe396ca5186",
+          "logits_count": 2430976,
+          "kv_sha256": "6c92459184230c89d5ddc941f5a591b13e9f0c1ffbe09a377826be67c9b4b7ce",
+          "kv_elements": 731136,
+          "hidden_sha256": "a0a91ef65cdef0b52be9a3a2700fa663234e9b264a0a0a5dbfc7cc49fd8f14fd"
+        },
+        "reply": {
+          "text": " Kate.# The deputy",
+          "name": "Kate"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2447823,
+        2447831
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          488497,
+          488505
+        ]
+      ],
+      "search_s": 0.23704175000239047,
+      "resume": {
+        "prepare_s": 0.7212348329994711,
+        "continue_s": 0.5925236670009326,
+        "answer_s": 0.2115295410003455,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            4238,
+            315,
+            10485,
+            13,
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            4238,
+            315
+          ],
+          "logits_sha256": "d3f0d5289a7de5655f77779721cd6a7df9ea35458d4b81f6a5676828a34f9a3d",
+          "logits_count": 2430976,
+          "kv_sha256": "3ff9037035968bc0a00e81aa56fb73cb5f9e5d4af8cb70a4ef335778aca0e71d",
+          "kv_elements": 1218560,
+          "hidden_sha256": "579231cdf209d9b869d463fa4d6f546f9fa956fbd8645e2c83c1a1fe78419934"
+        },
+        "reply": {
+          "text": " Felix\n# Question: Who",
+          "name": "Felix"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.05832541599738761,
+        "continue_s": 0.5095395000025746,
+        "answer_s": 0.2048384999980044,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            5443,
+            315,
+            419,
+            2530,
+            2038,
+            374,
+            26702,
+            553,
+            264,
+            14865,
+            5723
+          ],
+          "logits_sha256": "ce5093d33bc8fe4c68adfc2635c4f87c01e05fc47dbbefe008ed33c5ec5b5295",
+          "logits_count": 2430976,
+          "kv_sha256": "ae5c78b1e1005e03977bc67acaf76a430bb6915a49fd91330e5ab523df4d9199",
+          "kv_elements": 172032,
+          "hidden_sha256": "5e636f5061d0f5330d778bf1c4b9ad11285a604b635ce3d75805372a2ed57999"
+        },
+        "reply": {
+          "text": " Felix\n# Question: Who",
+          "name": "Felix"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        488497,
+        488505
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2772667,
+          2772675
+        ]
+      ],
+      "search_s": 0.24006533400097396,
+      "read": {
+        "prepare_s": 0.0735151249973569,
+        "continue_s": 0.557112208000035,
+        "answer_s": 0.24819429200215382,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            220,
+            18,
+            12590,
+            11,
+            220,
+            17,
+            19423,
+            11,
+            323,
+            220,
+            16,
+            11958,
+            13,
+            1260
+          ],
+          "logits_sha256": "a960bc8552aab08dcdd24858f133197cc456c179e55b76ec6e8b7770177d4dad",
+          "logits_count": 2430976,
+          "kv_sha256": "1fc565374d04a07588af1952f61d77a8acf74d9668be7aeca2dfcee45348b568",
+          "kv_elements": 172032,
+          "hidden_sha256": "9d10fc941a7857ff66ff4a1e5f841a3b2a3fa0e21cfa40b2a2f650907afd529e"
+        },
+        "reply": {
+          "text": " Paul oversees providing overnight accommodation to",
+          "name": "Paul"
+        },
+        "matching_tokens": 1,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.8301555829966674,
+        "continue_s": 0.5627610000010463,
+        "answer_s": 0.19787533300041105,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            10321,
+            5562,
+            28894,
+            323,
+            702,
+            264,
+            2696,
+            315,
+            3139,
+            448,
+            12590,
+            624
+          ],
+          "logits_sha256": "fcac60d081e7a082a6be761d4c2a827d8e831326b54b38cf1b460aae89e9226b",
+          "logits_count": 2430976,
+          "kv_sha256": "150b6fee7b47089d966967fafcf2b010c9dcb8e881010233840c29aa631350c1",
+          "kv_elements": 444416,
+          "hidden_sha256": "c28b9fed531171812576d66294ca420cfa40f26a397f12f9737607bb259c03aa"
+        },
+        "reply": {
+          "text": " Paul\n# Question: Who",
+          "name": "Paul"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2772667,
+        2772675
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2878689,
+          2878697
+        ]
+      ],
+      "search_s": 0.21996375000162516,
+      "resume": {
+        "prepare_s": 0.7017283749992203,
+        "continue_s": 0.5844803750005667,
+        "answer_s": 0.20680791699851397,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            7341,
+            8991,
+            2024,
+            1202,
+            323,
+            702,
+            264,
+            2696,
+            315,
+            3139,
+            304,
+            279,
+            2070
+          ],
+          "logits_sha256": "a0f4b9cdfb883d4b85fd97b84c035cbae48500c8c2fe91c15775112cfa29edb5",
+          "logits_count": 2430976,
+          "kv_sha256": "23cd580785f045a504841fa63fa12dcfe907e1efd86d16ddcf6ded42c859e785",
+          "kv_elements": 989184,
+          "hidden_sha256": "4055b9da92f8b0c68f8858c8399f3d6cf74ffa2fa9012e6ae65b2d892662e9b3"
+        },
+        "reply": {
+          "text": " Mark\n# Question: What",
+          "name": "Mark"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.049552791999303736,
+        "continue_s": 0.5035939170011261,
+        "answer_s": 0.19850941599725047,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            5443,
+            315,
+            419,
+            2530,
+            2038,
+            374,
+            26702,
+            553,
+            264,
+            23102,
+            11297
+          ],
+          "logits_sha256": "3ccb698626539c0cb3145310b0d8aa631c148536d3cc977be0d8288c4f063047",
+          "logits_count": 2430976,
+          "kv_sha256": "fbaebac0ae8c4332205f170e12165441688157f90a836b34d3c9c5c37eb3e805",
+          "kv_elements": 172032,
+          "hidden_sha256": "3242c563841c176a55b597d0b1c3e184b868e8836df26ce95f57ef5290852e47"
+        },
+        "reply": {
+          "text": " The deputy for glass blowing is",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        2878689,
+        2878697
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2073460,
+          2073468
+        ]
+      ],
+      "search_s": 0.24498324999876786,
+      "read": {
+        "prepare_s": 0.05127074999836623,
+        "continue_s": 0.5661700839991681,
+        "answer_s": 0.21646558300199104,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            6645,
+            13,
+            1260,
+            374,
+            1602,
+            1661,
+            518,
+            18150,
+            279,
+            6430,
+            17716
+          ],
+          "logits_sha256": "3f5b50efcfca16d7eda260576af275772c4f7fd6497998453e06e2d40eba018e",
+          "logits_count": 2430976,
+          "kv_sha256": "b968c973ee5b61af100898b4daa44a60e8a74910cc1d7cc69f4f006506d949a2",
+          "kv_elements": 172032,
+          "hidden_sha256": "1f8fab374c56815a8c77adfab42bb62733d67f852916411907c5edb06f4c6f30"
+        },
+        "reply": {
+          "text": " Ken\n# Question: Who",
+          "name": "Ken"
+        },
+        "matching_tokens": 4,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.7837903749968973,
+        "continue_s": 0.587048125002184,
+        "answer_s": 0.19847649999792338,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            10321,
+            323,
+            25530,
+            6645,
+            13,
+            1260,
+            702,
+            264,
+            2696,
+            315,
+            3139,
+            304
+          ],
+          "logits_sha256": "b4482241a6fb006b614b2803343ae619b06d270eab96e179b55a3d1cb7e10775",
+          "logits_count": 2430976,
+          "kv_sha256": "0b935b865c12ecff25454605e001e2bd071708395e3b70e02c83e30e7940b849",
+          "kv_elements": 1261568,
+          "hidden_sha256": "46e4cb68c0df7e7e5ec6966e36fcc6746c3a6b81a96dde68b6b907390b4fa463"
+        },
+        "reply": {
+          "text": " Ken\n# Question: What",
+          "name": "Ken"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2073460,
+        2073468
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          3014727,
+          3014735
+        ]
+      ],
+      "search_s": 0.22468112500064308,
+      "resume": {
+        "prepare_s": 0.7087934999981371,
+        "continue_s": 0.5717970420009806,
+        "answer_s": 0.20362316599857877,
+        "signature": {
+          "tokens": [
+            2932,
+            702,
+            264,
+            1140,
+            315,
+            12590,
+            429,
+            1340,
+            3880,
+            311,
+            4227,
+            13,
+            8886,
+            5562,
+            702,
+            264
+          ],
+          "logits_sha256": "af3e843c4ffec4b54dfc98744c491e760df9a8fc81fe3d896b971f8ac37e8654",
+          "logits_count": 2430976,
+          "kv_sha256": "0dec95c4f601e58b008d36a3911b4d2476bfe665f55b91aeb2b1da44bbbffbe3",
+          "kv_elements": 616448,
+          "hidden_sha256": "5041fa21ba80e5a0ad6e667a7b2d108b561d9ed2ac912b437cbc62655f8dc5fd"
+        },
+        "reply": {
+          "text": " Gina\n# Question: Who",
+          "name": "Gina"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.050077500000043074,
+        "continue_s": 0.5088491669994255,
+        "answer_s": 0.20102608300294378,
+        "signature": {
+          "tokens": [
+            2932,
+            702,
+            220,
+            18,
+            12590,
+            13,
+            2932,
+            702,
+            220,
+            17,
+            19423,
+            13,
+            2932,
+            702,
+            220,
+            16
+          ],
+          "logits_sha256": "61078884f549f7a828efb34b31467d941080d0b2d9544afac39683e5684d7cf6",
+          "logits_count": 2430976,
+          "kv_sha256": "8a812a05d50fff0310abfe03ff36966a093ae5eb95a4a60f84e7c4ddbaae94a5",
+          "kv_elements": 172032,
+          "hidden_sha256": "4de976c293755aba3f16e75f5c4ea51db2e8cee014096e49e178c8c971543e9c"
+        },
+        "reply": {
+          "text": " Gina\n# Question: Who",
+          "name": "Gina"
+        },
+        "matching_tokens": 3,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        3014727,
+        3014735
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          3104635,
+          3104645
+        ]
+      ],
+      "search_s": 0.24652870800127857,
+      "read": {
+        "prepare_s": 0.08285500000056345,
+        "continue_s": 0.565354041998944,
+        "answer_s": 0.21466304199930164,
+        "signature": {
+          "tokens": [
+            2932,
+            702,
+            264,
+            1140,
+            315,
+            9317,
+            1525,
+            301,
+            1280,
+            5110,
+            429,
+            1340,
+            6801,
+            311,
+            3947,
+            13
+          ],
+          "logits_sha256": "3682da7ef62b1d5c324c23d2eae491dccc49f924545c03cdf30d2f4717145943",
+          "logits_count": 2430976,
+          "kv_sha256": "a2c5ef4995ba1d1f9aad261cae28e50bcbab8ffaeda0cf5dbc76cde4bff7397b",
+          "kv_elements": 200704,
+          "hidden_sha256": "46294e4e2070aa64a692272ef119c223811e31218d3f25404061e8e4dd054e39"
+        },
+        "reply": {
+          "text": " Nora\n# Question: Who",
+          "name": "Nora"
+        },
+        "matching_tokens": 9,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.7203447920001054,
+        "continue_s": 0.5866480410004442,
+        "answer_s": 0.20029425000029732,
+        "signature": {
+          "tokens": [
+            2932,
+            702,
+            264,
+            1140,
+            315,
+            9317,
+            1525,
+            301,
+            1280,
+            198,
+            2,
+            220,
+            10163,
+            429,
+            1340,
+            3880
+          ],
+          "logits_sha256": "9c6224214191c123946a2fcea14a8aa610a0660c8f6cc7ab5ec5ae8f21b53528",
+          "logits_count": 2430976,
+          "kv_sha256": "11937d1e92bb6e9472d975b98ba366004f2e33ce4ad5e5810dbd0afdbb1329ce",
+          "kv_elements": 473088,
+          "hidden_sha256": "7cb0e36cbd0db53238a95c8dc6cbae4d6523d41174d7713942365216672fcbc7"
+        },
+        "reply": {
+          "text": " Nora\n# Question: Who",
+          "name": "Nora"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        3104635,
+        3104645
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          3548732,
+          3548743
+        ]
+      ],
+      "search_s": 0.22828216699781478,
+      "resume": {
+        "prepare_s": 0.7004132090005442,
+        "continue_s": 0.5680640829996264,
+        "answer_s": 0.19809991700094542,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            13028,
+            883,
+            11,
+            773,
+            566,
+            702,
+            264,
+            2696,
+            315,
+            2513,
+            311,
+            653
+          ],
+          "logits_sha256": "755af671f835d1bc7e4a23e16f398b2ce164fe1ec770bf1783c596316035fb5f",
+          "logits_count": 2430976,
+          "kv_sha256": "1501c0ec2857e61fc3f06ba8cff36da1b412ea5a197b81644d8e701a0d278cfe",
+          "kv_elements": 501760,
+          "hidden_sha256": "c10e231fbe6d211e62953490a8759cacaa34d58e3cd95f1c1ffa7044d07480ef"
+        },
+        "reply": {
+          "text": " Peter.# Copyright ",
+          "name": "Peter"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.055759749997378094,
+        "continue_s": 0.5082982090025325,
+        "answer_s": 0.2011614999973972,
+        "signature": {
+          "tokens": [
+            220,
+            1260,
+            374,
+            264,
+            198,
+            2,
+            220,
+            17,
+            15,
+            1042,
+            2310,
+            8593,
+            448,
+            264,
+            11677,
+            369
+          ],
+          "logits_sha256": "b9b29ecdb77ba30014555d39217752aad7be4407733d3c83a3cf05ac92af47a4",
+          "logits_count": 2430976,
+          "kv_sha256": "d0c6f7ba58580bf8b6c7381ff44d931ab6abac92c4172d3db4d8df2c2c81cf1a",
+          "kv_elements": 215040,
+          "hidden_sha256": "38bc0145f9d125e9e5dbfcd130f1aa9328d9b8a2104e75ce6514b4c822827688"
+        },
+        "reply": {
+          "text": " Peter.# Copyright ",
+          "name": "Peter"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        3548732,
+        3548743
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2830616,
+          2830624
+        ]
+      ],
+      "search_s": 0.24365162500180304,
+      "read": {
+        "prepare_s": 0.05380466600036016,
+        "continue_s": 0.5498025420019985,
+        "answer_s": 0.21609362500021234,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            220,
+            16,
+            15,
+            1635,
+            2310,
+            13,
+            1260,
+            374,
+            264,
+            5458,
+            518,
+            279,
+            2906,
+            13
+          ],
+          "logits_sha256": "4c39005b8f156a3a9c097c6b2fb89eb5a4c0730865a73509cbd76d1b7d746dbb",
+          "logits_count": 2430976,
+          "kv_sha256": "fab551b8a37b9b0ce0e0b1354268b34cec545edc31b0b7294ea1e5db53aeff67",
+          "kv_elements": 172032,
+          "hidden_sha256": "9e6c9821eaaecec702f8a4ebbd6ca796d3ae80167284c1725a135e9d3ae29f8e"
+        },
+        "reply": {
+          "text": " The deputy for grain milling is",
+          "name": "The"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "resume": {
+        "prepare_s": 0.7560376670007827,
+        "continue_s": 0.5870299580019491,
+        "answer_s": 0.2017640419981035,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            4238,
+            315,
+            10485,
+            624,
+            982,
+            262,
+            707,
+            1304,
+            2327,
+            3804,
+            721
+          ],
+          "logits_sha256": "ee13865b454e94cb70530798522311bed2bc7833de2d7e269be8a55ed8284e61",
+          "logits_count": 2430976,
+          "kv_sha256": "32f077305f202ee0e21765b64ecbd508565a105030dcf6eb6c3e732d1c140f18",
+          "kv_elements": 860160,
+          "hidden_sha256": "41674f4cab20fca906cfc4c99482f41702de966ce3c17f78632070fd05ab1f92"
+        },
+        "reply": {
+          "text": " Tom\n# Question: What",
+          "name": "Tom"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2830616,
+        2830624
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2629509,
+          2629517
+        ]
+      ],
+      "search_s": 0.2649688330020581,
+      "resume": {
+        "prepare_s": 0.691414207998605,
+        "continue_s": 0.6060240420010814,
+        "answer_s": 0.21018820800236426,
+        "signature": {
+          "tokens": [
+            576,
+            6645,
+            369,
+            3255,
+            87761,
+            374,
+            63888,
+            13,
+            576,
+            6645,
+            369,
+            3255,
+            87761,
+            374,
+            63888,
+            13
+          ],
+          "logits_sha256": "3b2f3f3da894a03c08b4bf1e61107d205100ffde65cdab3ed721013620585c8d",
+          "logits_count": 2430976,
+          "kv_sha256": "531b29af9f9b17ab82a9df35e90699dcd6a5646c84c7c329abaa854aadd0e859",
+          "kv_elements": 587776,
+          "hidden_sha256": "ff8393727317e36eefe8d12899d67e71a25b0219ff3e9a2140220d4224c9f4ac"
+        },
+        "reply": {
+          "text": " The mastering engineer.\n# Question",
+          "name": "The"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": false
+      },
+      "read": {
+        "prepare_s": 0.045043750000331784,
+        "continue_s": 0.516506791998836,
+        "answer_s": 0.20496574999924633,
+        "signature": {
+          "tokens": [
+            715,
+            2,
+            2932,
+            374,
+            264,
+            1602,
+            13028,
+            1697,
+            323,
+            1340,
+            702,
+            311,
+            10091,
+            1059,
+            882,
+            1602
+          ],
+          "logits_sha256": "3e49aa350011af56090f543052adb795a68854729254ad31ecc26dd6a1787c50",
+          "logits_count": 2430976,
+          "kv_sha256": "3bc935d187e26f8ea6cc9c069d54d0d5bf49ae2c3efe708b7498fb23383d6d25",
+          "kv_elements": 172032,
+          "hidden_sha256": "aed84f52b86cde6c6ef220b0c87dc686d65192075cc399fd70ff0900fa5add4c"
+        },
+        "reply": {
+          "text": " Nina\n# Question: Who",
+          "name": "Nina"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2629509,
+        2629517
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1689759,
+          1689768
+        ]
+      ],
+      "search_s": 0.26563770799839403,
+      "read": {
+        "prepare_s": 0.06108354200114263,
+        "continue_s": 0.6286190829996485,
+        "answer_s": 0.21989408300214563,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            1140,
+            315,
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "logits_sha256": "e1a42335fda18954f56ba5401d3ee0b6852b54e838ec73f38101c67546976565",
+          "logits_count": 2430976,
+          "kv_sha256": "08e31538dc301cd6acd21012627525b923542172fba909220718fc9cf5ecc072",
+          "kv_elements": 186368,
+          "hidden_sha256": "72d8d192f1f2b230e59546a1345c1a483b12e3dc05e9020a1b0b94a0ef4d73b7"
+        },
+        "reply": {
+          "text": " The manager for river surveying",
+          "name": "The"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "resume": {
+        "prepare_s": 0.6934013749996666,
+        "continue_s": 0.5967928339996433,
+        "answer_s": 0.21486683300099685,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            10321,
+            10572,
+            269,
+            323,
+            702,
+            1012,
+            3238,
+            304,
+            279,
+            2070,
+            369,
+            916
+          ],
+          "logits_sha256": "f685127b7a2d307b72adaadb7a1b3daa95209837c1d08859fefe384aef6bf09d",
+          "logits_count": 2430976,
+          "kv_sha256": "b83ea38a4db9d5385b52979ce23e4a84352009c2ca57a6113f8971f949ed6455",
+          "kv_elements": 974848,
+          "hidden_sha256": "fd7f4ed98afb5ccc3938466d8cf295ad95c61d5b555a39f5588ab3800b2dc275"
+        },
+        "reply": {
+          "text": " The manager for river surveying",
+          "name": "The"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        1689759,
+        1689768
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2782947,
+          2782955
+        ]
+      ],
+      "search_s": 0.2391984579990094,
+      "resume": {
+        "prepare_s": 0.5837124589997984,
+        "continue_s": 0.4756204160003108,
+        "answer_s": 0.1783079170018027,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            821,
+            27468,
+            879,
+            702,
+            1012,
+            3238,
+            389,
+            264,
+            2390,
+            311,
+            11140,
+            98382,
+            304
+          ],
+          "logits_sha256": "fd371ceb8c244f1d77ecbe6f7c3d1f1163505c8b3c702e8fbab30f1d3208e6b0",
+          "logits_count": 2430976,
+          "kv_sha256": "ee86e0c3503fed7971b1e2083c04fbac6034cbc44f7f6f32360ee55bdcd8434c",
+          "kv_elements": 1017856,
+          "hidden_sha256": "edfc913d3c9198ff413ae62952d29e4a574b0062e881de9c6662fd9b6e5dbf21"
+        },
+        "reply": {
+          "text": " Chloe.# Copyright ",
+          "name": "Chloe"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.04307854200305883,
+        "continue_s": 0.43471937499998603,
+        "answer_s": 0.17093449999811128,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            10103,
+            1212,
+            279,
+            8914,
+            1876,
+            11,
+            6079,
+            220,
+            17,
+            13,
+            15
+          ],
+          "logits_sha256": "183183e6d4dbc29c32949217a92142bc32a80304e291e432e1733cf4aba5283a",
+          "logits_count": 2430976,
+          "kv_sha256": "70bd278c7088811e8eb8f7a3937e6e015a847342e4e61b72bdded0de0569a02a",
+          "kv_elements": 172032,
+          "hidden_sha256": "309b55fef4901ab1d4ebef679a1cefcecc28a98a3d3d2b9e092b7bb03dd8504a"
+        },
+        "reply": {
+          "text": " Chloe\n# Question: Who",
+          "name": "Chloe"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2782947,
+        2782955
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2925207,
+          2925216
+        ]
+      ],
+      "search_s": 0.2105619169997226,
+      "read": {
+        "prepare_s": 0.05238241600090987,
+        "continue_s": 0.4497447920002742,
+        "answer_s": 0.1805696249975881,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            304,
+            6757,
+            315,
+            279,
+            4544,
+            5503,
+            315,
+            279,
+            31631,
+            13,
+            2932,
+            702,
+            264,
+            1140
+          ],
+          "logits_sha256": "5d43ffe6e44979fd55e89122a472a344b104f5264ed12afc376db1f21b63cde1",
+          "logits_count": 2430976,
+          "kv_sha256": "891bec025c971b00c75932cc540bd1fb28188eec3be4b04525608f7e21c8b7b9",
+          "kv_elements": 186368,
+          "hidden_sha256": "87b99aa144f1c93a77c5cdcfe5f8c9147d82f08c8aeb5f64586921d8cd5692c1"
+        },
+        "reply": {
+          "text": " Vera\n# Question: Who",
+          "name": "Vera"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.5846414999978151,
+        "continue_s": 0.5557582920009736,
+        "answer_s": 0.1933872080007859,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            10321,
+            92537,
+            323,
+            702,
+            264,
+            2696,
+            315,
+            3139,
+            304,
+            18150,
+            31631,
+            13
+          ],
+          "logits_sha256": "ddf07ed67ba462c17c25dd780412cd2d9d619a2c5d2224a133695200ac7bc982",
+          "logits_count": 2430976,
+          "kv_sha256": "f18eb8a654910620ba5094e94dab7bbb71aac0b7301120552d1cf7010f82dda0",
+          "kv_elements": 860160,
+          "hidden_sha256": "b60295348adbbe98e4fd6c3676e0bc09b77620b3b35de9e367badbe86d90cda3"
+        },
+        "reply": {
+          "text": " Vera oversees securing vessels to p",
+          "name": "Vera"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2925207,
+        2925216
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          555103,
+          555111
+        ]
+      ],
+      "search_s": 0.2083730829981505,
+      "resume": {
+        "prepare_s": 0.5754975000018021,
+        "continue_s": 0.49356841699773213,
+        "answer_s": 0.1828782910015434,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            10321,
+            323,
+            25530,
+            8328,
+            21618,
+            6203,
+            13,
+            1260,
+            702,
+            1012,
+            3238,
+            304
+          ],
+          "logits_sha256": "6f2d8b04b5f379bf79b1e2c198f471ceb40bd9e610dfd9ea724db60bfc9198cc",
+          "logits_count": 2430976,
+          "kv_sha256": "5579a43d0178bd421d0cf8cf18cd240d830a88d97f4c88f620de085cc70d8dc3",
+          "kv_elements": 960512,
+          "hidden_sha256": "feff0f6b7403dfc0fd02cd45aa7b486336baff93e5ec134385c762e345772507"
+        },
+        "reply": {
+          "text": " Adam\n# Question: Who",
+          "name": "Adam"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.04365512499862234,
+        "continue_s": 0.464976959003252,
+        "answer_s": 0.17931341599978623,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            5443,
+            315,
+            419,
+            2530,
+            2038,
+            374,
+            26702,
+            553,
+            264,
+            23102,
+            11297
+          ],
+          "logits_sha256": "7339493dba0402feddf526af490735bc0026020e96872c5e1fa810015fac3786",
+          "logits_count": 2430976,
+          "kv_sha256": "d32ee31145d4165883690e4a1da00ae092c38dcbf711d25beefd1a3210860821",
+          "kv_elements": 172032,
+          "hidden_sha256": "77f6079baa1b514b50bef8f82149339197294af89cfd676d6c663e648cfc8259"
+        },
+        "reply": {
+          "text": " Adam.# Copyright ",
+          "name": "Adam"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        555103,
+        555111
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          404646,
+          404655
+        ]
+      ],
+      "search_s": 0.19385145799969905,
+      "read": {
+        "prepare_s": 0.059586290997685865,
+        "continue_s": 0.46791891700195265,
+        "answer_s": 0.18154774999857182,
+        "signature": {
+          "tokens": [
+            2932,
+            702,
+            264,
+            8991,
+            448,
+            264,
+            26931,
+            2331,
+            315,
+            10578,
+            220,
+            16,
+            15,
+            9961,
+            13,
+            2932
+          ],
+          "logits_sha256": "c6b0eee24e05e3c076dcd8a10431840164275d99d0b7794a8d2890a00fc96c02",
+          "logits_count": 2430976,
+          "kv_sha256": "4d5945c950d16c4534ab6b2ef28f2a09f02da7d69f18a91dee815f5bc94e2bcd",
+          "kv_elements": 186368,
+          "hidden_sha256": "f82dc7c8b4fa0877d5129e590d4662751209f4bdf5595bb646026af4e56e7e77"
+        },
+        "reply": {
+          "text": " Alice oversees frosting patterns onto transparent",
+          "name": "Alice"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.5830485420010518,
+        "continue_s": 0.5457342909976433,
+        "answer_s": 0.18871587499961606,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            1661,
+            8991,
+            1842,
+            9034,
+            11,
+            714,
+            1340,
+            374,
+            1083,
+            264,
+            1602,
+            3873
+          ],
+          "logits_sha256": "1fc04872748bb44885588d093a1206a1cdd9554f4f6523c53c22944347b180da",
+          "logits_count": 2430976,
+          "kv_sha256": "1cd507a08c94cf44fede6c5b19636f09f805f111b06ee193bb4082b1d4308442",
+          "kv_elements": 1075200,
+          "hidden_sha256": "fe86e7e6c4e4facb483ccb3732ec6abd9b64aa8b214feb62c03a517df475f370"
+        },
+        "reply": {
+          "text": " Alice\n# Question: Who",
+          "name": "Alice"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        404646,
+        404655
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          191080,
+          191088
+        ]
+      ],
+      "search_s": 0.20187383299708017,
+      "resume": {
+        "prepare_s": 0.5869004579981265,
+        "continue_s": 0.5372680830005265,
+        "answer_s": 0.18669070900068618,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            35273,
+            16155,
+            879,
+            7822,
+            279,
+            7709,
+            315,
+            35273,
+            7072,
+            13,
+            1260,
+            374,
+            1083
+          ],
+          "logits_sha256": "370a7637d8b78d0997e232a9cbd8591652c211ff773b74001f47e3eaccd7d150",
+          "logits_count": 2430976,
+          "kv_sha256": "2e4e15d4b5b92c5415d5eda0d0c580cde88d813e6849ed8e51972a025034b2d6",
+          "kv_elements": 1089536,
+          "hidden_sha256": "26016d56d2523b1d898a4159e8178eb0e8677316957fff044c5c7b8409793401"
+        },
+        "reply": {
+          "text": " Owen\n# Question: What",
+          "name": "Owen"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.05005820899896207,
+        "continue_s": 0.4612559160013916,
+        "answer_s": 0.17264687499846332,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            10103,
+            1212,
+            279,
+            8914,
+            1876,
+            11,
+            6079,
+            220,
+            17,
+            13,
+            15
+          ],
+          "logits_sha256": "2d82c1ab8fbfa885eaba2a7ba9cf0d6731743d50e03cbb57400fa50d1102e870",
+          "logits_count": 2430976,
+          "kv_sha256": "8655614ddcbc76639f2a8f018ffdff7f06236f5c89f56d89a14a728b47ce9c9d",
+          "kv_elements": 172032,
+          "hidden_sha256": "0dcc05a9aefd3822248a50bba4eef821e15fcd67a07a0d1325814db7a858995b"
+        },
+        "reply": {
+          "text": " Owen\n# Question: What",
+          "name": "Owen"
+        },
+        "matching_tokens": 1,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        191080,
+        191088
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2919879,
+          2919888
+        ]
+      ],
+      "search_s": 0.2043689580023056,
+      "read": {
+        "prepare_s": 0.05420220800078823,
+        "continue_s": 0.47853741699873353,
+        "answer_s": 0.2015017080011603,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            53531,
+            287,
+            5662,
+            429,
+            646,
+            53531,
+            220,
+            16,
+            15,
+            15,
+            15,
+            9666,
+            315
+          ],
+          "logits_sha256": "c73fbf4a443c8255e61f37237ac749a5867640c38897b4636e80470a748139b2",
+          "logits_count": 2430976,
+          "kv_sha256": "50c9e2556285924f1edb0e73ec7aa4f38edd3a06e58e0c37f0aecb53e462f729",
+          "kv_elements": 186368,
+          "hidden_sha256": "7c630c536064d9a543b643a3475ff5b6eec99c2eb3c4d89d2caacd2e027b5df6"
+        },
+        "reply": {
+          "text": " Hugo\n# Question: Who",
+          "name": "Hugo"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.6440070409989858,
+        "continue_s": 0.5581671250001818,
+        "answer_s": 0.21290341700296267,
+        "signature": {
+          "tokens": [
+            576,
+            6645,
+            369,
+            13055,
+            53531,
+            287,
+            374,
+            51094,
+            13,
+            576,
+            6645,
+            369,
+            13055,
+            53531,
+            287,
+            374
+          ],
+          "logits_sha256": "642bb270bf2be1f37feebf789eb175fbb8c1e4cd017d70b3db25b63ba4695ed9",
+          "logits_count": 2430976,
+          "kv_sha256": "d8143a276ddff0fae4856af98eede4e49751a2c4a735f631925723321d05629e",
+          "kv_elements": 630784,
+          "hidden_sha256": "fd248766b3efe8cbdc376e55219c4170b683d322d5e1a59f22a7e6fe2ef0cddb"
+        },
+        "reply": {
+          "text": " Hugo\n# Question: Who",
+          "name": "Hugo"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2919879,
+        2919888
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2488789,
+          2488798
+        ]
+      ],
+      "search_s": 0.224305749998166,
+      "resume": {
+        "prepare_s": 0.591282790999685,
+        "continue_s": 0.4963049170000886,
+        "answer_s": 0.20282025000051362,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            3460,
+            17553,
+            259,
+            5947,
+            8633,
+            323,
+            264,
+            2613,
+            17553,
+            259,
+            5947,
+            25073,
+            13
+          ],
+          "logits_sha256": "b4ede3c5e3a6995d9f527a02edc44109cb2527892381ffb402e74cc30a0d053f",
+          "logits_count": 2430976,
+          "kv_sha256": "becd5249a3e2a47232d5f1ee445b44fa002eb4674bb2a2e31bf143e0bdba5cd2",
+          "kv_elements": 831488,
+          "hidden_sha256": "ec5267c0037a870c8b4cbcaf2ab9c7862e92da8cfba421a52749eb99bed800f5"
+        },
+        "reply": {
+          "text": " Oscar\n# Question: What",
+          "name": "Oscar"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.04832683300264762,
+        "continue_s": 0.45636070799810113,
+        "answer_s": 0.17679704200054402,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            1140,
+            315,
+            17553,
+            259,
+            5947,
+            5110,
+            429,
+            566,
+            6801,
+            311,
+            3947,
+            13,
+            1260
+          ],
+          "logits_sha256": "549243ada789ca994abf8c21dfec113c4c2f1bc81719f770af6fa8a83d69afad",
+          "logits_count": 2430976,
+          "kv_sha256": "b9f7421c4e62fa876ddf69072dfb3b8916b4fab21dcc4237f7cf066ff0e2ed85",
+          "kv_elements": 186368,
+          "hidden_sha256": "0fc1dfabac9c4f7e3876f64ca78e969b85f3b89e48ab7fe9ea70a0360a807366"
+        },
+        "reply": {
+          "text": " Oscar\n# Question: Who",
+          "name": "Oscar"
+        },
+        "matching_tokens": 3,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2488789,
+        2488798
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          702667,
+          702675
+        ]
+      ],
+      "search_s": 0.19956220799940638,
+      "read": {
+        "prepare_s": 0.048205791998043424,
+        "continue_s": 0.48523304099944653,
+        "answer_s": 0.1967828750020999,
+        "signature": {
+          "tokens": [
+            715,
+            2,
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            715,
+            2,
+            1096,
+            2038,
+            374,
+            16000,
+            1212,
+            279,
+            14865
+          ],
+          "logits_sha256": "558821f5c6dc5e4fce019703a30ddd66928eb49ee71533ecf09135defd99bfe0",
+          "logits_count": 2430976,
+          "kv_sha256": "a50266fdc72c01b0dfa2bda004ffca5b2b17800cc1603157fc0a1913c6cb12c4",
+          "kv_elements": 172032,
+          "hidden_sha256": "3d93dd7fe3a697405b09fa90980ba8e63e636f5485d167360c6239b602dfba61"
+        },
+        "reply": {
+          "text": " Grace\n# Question: Who",
+          "name": "Grace"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.6586814590009453,
+        "continue_s": 0.5718532909995702,
+        "answer_s": 0.19238366700301412,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            220,
+            16,
+            15,
+            4666,
+            6284,
+            3743,
+            879,
+            15803,
+            311,
+            1486,
+            448,
+            1059,
+            21357
+          ],
+          "logits_sha256": "e54902c038218ed81c969ddb4d0c3408586cdbd29dc8bfdbf76f096b34318d26",
+          "logits_count": 2430976,
+          "kv_sha256": "851d1ed3ba961b106c410c1be26354a688ee7a4f7704ef18cd1b48bbb79ad9de",
+          "kv_elements": 673792,
+          "hidden_sha256": "9070aedf69a91d8ed7fa7461c949b0d9b89d08c34ad2cab7c23d6432cc5668e0"
+        },
+        "reply": {
+          "text": " Grace\n# Question: What",
+          "name": "Grace"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        702667,
+        702675
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          3291608,
+          3291617
+        ]
+      ],
+      "search_s": 0.21563495800000965,
+      "resume": {
+        "prepare_s": 0.5882862500002375,
+        "continue_s": 0.5052061249989492,
+        "answer_s": 0.18991545899916673,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            13028,
+            5220,
+            323,
+            702,
+            311,
+            653,
+            264,
+            2696,
+            315,
+            975,
+            13,
+            2932
+          ],
+          "logits_sha256": "406c1c9cff5f63c01af07dbd0c085344596943f4cfcd43615195e03107aa26b8",
+          "logits_count": 2430976,
+          "kv_sha256": "44ccbf99ab3b0b46e279a36f94f72c6e39d2569d2acc603a637edc7a13c99e1d",
+          "kv_elements": 874496,
+          "hidden_sha256": "402cdf7cac8dd2664860776d2104dff079f4482436dd324d6000ed3b62487624"
+        },
+        "reply": {
+          "text": " Grace\n# Source: https",
+          "name": "Grace"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.05267658400043729,
+        "continue_s": 0.463575582998601,
+        "answer_s": 0.1841192920001049,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            1661,
+            23522,
+            342,
+            4382,
+            13,
+            2932,
+            702,
+            264,
+            1602,
+            1661,
+            23522,
+            342
+          ],
+          "logits_sha256": "c6beb10c83e82a05661e3805052a82a10da0e31c62da2aac8b959d6c285bcc95",
+          "logits_count": 2430976,
+          "kv_sha256": "32de5842666e1627980623d53a41e93f7adccb68d4613feac07d59384bd5f495",
+          "kv_elements": 186368,
+          "hidden_sha256": "3efd8524de42f6cfa8c7d39e62e18254bfc12a90586b9dafd9c3697fd5d00572"
+        },
+        "reply": {
+          "text": " The deputy for cotton ginning",
+          "name": "The"
+        },
+        "matching_tokens": 4,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        3291608,
+        3291617
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          3123600,
+          3123608
+        ]
+      ],
+      "search_s": 0.21383462499943562,
+      "read": {
+        "prepare_s": 0.054797834000055445,
+        "continue_s": 0.48369166599877644,
+        "answer_s": 0.19736154199927114,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            1140,
+            315,
+            220,
+            16,
+            15,
+            15,
+            26084,
+            429,
+            566,
+            3880,
+            311,
+            2182,
+            700
+          ],
+          "logits_sha256": "1bce651898854021cc252af10b5759a4deb42b3a4c7efa4119ba7fb73437230d",
+          "logits_count": 2430976,
+          "kv_sha256": "21285feac36d74cb009e2008b764890f2122244443addb45478bc97435eeea6c",
+          "kv_elements": 172032,
+          "hidden_sha256": "6bc92c77926238cf1541e0d7b75428fef973b7112de8aede2226956a54ab0506"
+        },
+        "reply": {
+          "text": " Owen\n# Question: Who",
+          "name": "Owen"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.6182137910000165,
+        "continue_s": 0.5864115839976876,
+        "answer_s": 0.18977808300041943,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            94165,
+            879,
+            374,
+            4460,
+            311,
+            2182,
+            700,
+            264,
+            92125,
+            13,
+            1260,
+            702,
+            264
+          ],
+          "logits_sha256": "f5bcbafc4bb99caa6563aa7965c3e22bb5af7c0131b622be3af06ebb261ccea7",
+          "logits_count": 2430976,
+          "kv_sha256": "4ed3cbbcfc154f7f3874eeaefe8e50044149fbc62819ddb66c3e6f90e546e790",
+          "kv_elements": 745472,
+          "hidden_sha256": "151d08ed6568d7f526ff27a8661ebb7df1fe5ccdff6af31b198ea3ea974ba438"
+        },
+        "reply": {
+          "text": " Owen\n# Question: Who",
+          "name": "Owen"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        3123600,
+        3123608
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2411935,
+          2411943
+        ]
+      ],
+      "search_s": 0.20321770800001104,
+      "resume": {
+        "prepare_s": 0.6311101669998607,
+        "continue_s": 0.516860749998159,
+        "answer_s": 0.19609166700320202,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            220,
+            16,
+            15,
+            4666,
+            6284,
+            3743,
+            879,
+            374,
+            1602,
+            7785,
+            323,
+            10950,
+            13
+          ],
+          "logits_sha256": "9d372419bc7af5aabb570f289da392389dfae56d2a83d30bdca83101c1e8ae99",
+          "logits_count": 2430976,
+          "kv_sha256": "87b4fd868d9b869ea641d6850de831af801462a9fedddd72b0bd3c57c0d1ffd6",
+          "kv_elements": 960512,
+          "hidden_sha256": "f9806f02c7e4c169f741077f16a18122da3f09e515dd17022cd33921e03509a7"
+        },
+        "reply": {
+          "text": " Alice\n# Question: Who",
+          "name": "Alice"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.04679191700051888,
+        "continue_s": 0.47352075000162586,
+        "answer_s": 0.18824624999979278,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            1661,
+            198,
+            2,
+            11076,
+            652,
+            323,
+            1340,
+            374,
+            1602,
+            1661,
+            518,
+            1667
+          ],
+          "logits_sha256": "b98668f2f4ce80f2a164cb563b702584bb876b5ae804ac264687f4dcae7b75bc",
+          "logits_count": 2430976,
+          "kv_sha256": "14e83782ce9ff3e546246505e2f53f478501fc7b0eb604f5bb8f2d4f0a7f44c5",
+          "kv_elements": 172032,
+          "hidden_sha256": "622c3dac66b0011d6337f30fcf2bc315a5ba5e6b0de2747238a41e322625dd35"
+        },
+        "reply": {
+          "text": " Bob\n# Question: Who",
+          "name": "Bob"
+        },
+        "matching_tokens": 3,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        2411935,
+        2411943
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          988394,
+          988403
+        ]
+      ],
+      "search_s": 0.23327312499895925,
+      "read": {
+        "prepare_s": 0.0633753340007388,
+        "continue_s": 0.5232999579966418,
+        "answer_s": 0.20429041700117523,
+        "signature": {
+          "tokens": [
+            2932,
+            702,
+            220,
+            16,
+            15,
+            15,
+            15,
+            40836,
+            315,
+            33053,
+            13,
+            2932,
+            6801,
+            311,
+            2182,
+            1105
+          ],
+          "logits_sha256": "7685307d7636cce25cebb19e69017e2aac6b487c86e7ffabed62e4630917571e",
+          "logits_count": 2430976,
+          "kv_sha256": "f74b0ec3c352abc9d0d97529f8684d9314248bb9e5038ee3177eb001bc87c137",
+          "kv_elements": 186368,
+          "hidden_sha256": "12f16d58eb3be27c50e424a82c3f3a5f0d4ea93bcb11f21c375dda17b5a7c03c"
+        },
+        "reply": {
+          "text": " Grace oversees separating wheat kernels from",
+          "name": "Grace"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.710514582999167,
+        "continue_s": 0.5693052090027777,
+        "answer_s": 0.19907545800015214,
+        "signature": {
+          "tokens": [
+            1084,
+            374,
+            264,
+            536,
+            429,
+            28872,
+            279,
+            23925,
+            51744,
+            287,
+            1882,
+            13,
+            1084,
+            374,
+            8480,
+            369
+          ],
+          "logits_sha256": "91c5a28a70a85b53ecfde5e312ff7a4e0b77ca8b27593086735fedca97c1d007",
+          "logits_count": 2430976,
+          "kv_sha256": "67502c780134b5d72f393f04a8411e621d3b37a2d396db148f8b0291cb3c78e3",
+          "kv_elements": 1132544,
+          "hidden_sha256": "93ae9c737f1ab36a32623faf226dd7fb12138e45eae861f56ffd5ba44eb3d0f2"
+        },
+        "reply": {
+          "text": " Grace\n# Question: Who",
+          "name": "Grace"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        988394,
+        988403
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2695187,
+          2695195
+        ]
+      ],
+      "search_s": 0.23042125000210945,
+      "resume": {
+        "prepare_s": 0.6577559590004967,
+        "continue_s": 0.5587017910002032,
+        "answer_s": 0.19955920899883495,
+        "signature": {
+          "tokens": [
+            2932,
+            702,
+            264,
+            3745,
+            315,
+            220,
+            16,
+            15,
+            15,
+            15,
+            9666,
+            315,
+            7579,
+            11,
+            1817,
+            315
+          ],
+          "logits_sha256": "272ceb44f73d8a49421f5630a31059d03d05b03aaf37eb4fe44a1a30919076f5",
+          "logits_count": 2430976,
+          "kv_sha256": "7f0316965cf19e3608c1475ad28045762dc76e736ea1082b23662a2171fac051",
+          "kv_elements": 788480,
+          "hidden_sha256": "f3fcee01f7353a2075cbed2159791d9b80bf25f6d3edbc91e4e123897c8f1c14"
+        },
+        "reply": {
+          "text": " Iris\n\n# The violin is",
+          "name": "Iris"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.06017916700147907,
+        "continue_s": 0.467364207997889,
+        "answer_s": 0.1874824170008651,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            1661,
+            62037,
+            24232,
+            13,
+            2932,
+            702,
+            264,
+            2696,
+            315,
+            4634,
+            1330,
+            13
+          ],
+          "logits_sha256": "b9a5dd3bb9f80c85e7251b35a63abd29c4d9b75e512dd6ced4329db23ae635e1",
+          "logits_count": 2430976,
+          "kv_sha256": "32b5623dadb3d600ca3cea36101555c4b64f38e0fc694e820125fcc0fc765085",
+          "kv_elements": 172032,
+          "hidden_sha256": "0dc4cadd34f02d0e5544327e247127583e5e298f913573532342c042d3ee672a"
+        },
+        "reply": {
+          "text": " The violin maker is the person",
+          "name": "The"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        2695187,
+        2695195
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1819189,
+          1819197
+        ]
+      ],
+      "search_s": 0.20843566700204974,
+      "read": {
+        "prepare_s": 0.0524676660024852,
+        "continue_s": 0.5255894170004467,
+        "answer_s": 0.2068055829986406,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            1661,
+            15223,
+            28894,
+            13,
+            2932,
+            702,
+            264,
+            15223,
+            6941,
+            330,
+            49,
+            11983
+          ],
+          "logits_sha256": "4b316b11acac22dd86df929e2d89f294fed61820255e315d32b706d23782cfda",
+          "logits_count": 2430976,
+          "kv_sha256": "3bef3862ae86a9b8f3b35400cd55059d45dc1d3a17ca7b40d9f2969fece1bef6",
+          "kv_elements": 172032,
+          "hidden_sha256": "8016ead8d9fc36869102973deb97cee013c5d707be77dd53ef0954bf04cf60b9"
+        },
+        "reply": {
+          "text": " Rosa\n# Question: Who",
+          "name": "Rosa"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.6953480000011041,
+        "continue_s": 0.5885200409975369,
+        "answer_s": 0.20263508400239516,
+        "signature": {
+          "tokens": [
+            2932,
+            702,
+            264,
+            15223,
+            429,
+            374,
+            220,
+            16,
+            17,
+            1635,
+            2310,
+            13,
+            576,
+            15223,
+            374,
+            220
+          ],
+          "logits_sha256": "4296a0f34d1345d4bb2bcb9d344e66b9a3fbe9918144920f8c2c600405a8be19",
+          "logits_count": 2430976,
+          "kv_sha256": "e41f0e8c55e77d93897f2043f7d2b91093101278ccf9c1845fc9e9624ab702d3",
+          "kv_elements": 1275904,
+          "hidden_sha256": "dbc8bf026f462b441dbda887a3c75eeee98661a37e9664ebe4c31cb91f0354a9"
+        },
+        "reply": {
+          "text": " Rosa is the deputy for horse",
+          "name": "Rosa"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        1819189,
+        1819197
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1684906,
+          1684915
+        ]
+      ],
+      "search_s": 0.23579537499972503,
+      "resume": {
+        "prepare_s": 0.6616351670018048,
+        "continue_s": 0.5548497499985388,
+        "answer_s": 0.2007776249993185,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            220,
+            16,
+            15,
+            4666,
+            6284,
+            3743,
+            879,
+            15803,
+            311,
+            1486,
+            448,
+            11794,
+            13
+          ],
+          "logits_sha256": "c49d725d7cb89ca1639a73082cb091604dd26490b03ae125bd8f75a1633772e4",
+          "logits_count": 2430976,
+          "kv_sha256": "bbb3af09ddcebf19188208eb3e06be2f0633356247a48a7bc707e2bd0250cf3f",
+          "kv_elements": 1132544,
+          "hidden_sha256": "99fe07325b531988b074bdc3c3a4babe62f2e5f78f534134ff28173851f806bb"
+        },
+        "reply": {
+          "text": " Grace\n# Question: Who",
+          "name": "Grace"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.052050708000024315,
+        "continue_s": 0.4943021669969312,
+        "answer_s": 0.19653891699999804,
+        "signature": {
+          "tokens": [
+            715,
+            2,
+            2932,
+            374,
+            264,
+            5458,
+            518,
+            279,
+            3822,
+            315,
+            14632,
+            13,
+            715,
+            2,
+            2932,
+            374
+          ],
+          "logits_sha256": "35728c9ce162e4e1c1e4572bf5284956b64dc0b5e47207777e38fe31bb62bd20",
+          "logits_count": 2430976,
+          "kv_sha256": "c4d8f39f45841edae168ec09249ad54f2a35d1c01d180bdb89e22a9b2dd4846f",
+          "kv_elements": 186368,
+          "hidden_sha256": "05f83c7596feff386382d32b5422d4810f94f7f9c17194455a9832f82bd1706c"
+        },
+        "reply": {
+          "text": " The manager for snowfall measurement",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        1684906,
+        1684915
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2289507,
+          2289516
+        ]
+      ],
+      "search_s": 0.22257729099874268,
+      "read": {
+        "prepare_s": 0.055601792002562433,
+        "continue_s": 0.5405919160002668,
+        "answer_s": 0.21252474999710103,
+        "signature": {
+          "tokens": [
+            220,
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            1096,
+            2025,
+            374,
+            1910,
+            3162,
+            26,
+            498,
+            646,
+            9385,
+            432
+          ],
+          "logits_sha256": "891d63239102c839b3ff1b658038edd9496d763ef3b4a6e71c10a27dfe318a78",
+          "logits_count": 2430976,
+          "kv_sha256": "2b8c04a27bd3cdf8470db4dc6b6d833bb8d445ed357b547f5b6d6a113ffa3940",
+          "kv_elements": 186368,
+          "hidden_sha256": "3cb47eaaf03d6b53708f0bc81c8332c565ec4bf5a5a0c2ae09f416305a483b1e"
+        },
+        "reply": {
+          "text": " The manager for pepper pickling",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "resume": {
+        "prepare_s": 0.753698082997289,
+        "continue_s": 0.5743602500006091,
+        "answer_s": 0.1965952919999836,
+        "signature": {
+          "tokens": [
+            576,
+            3150,
+            315,
+            419,
+            2038,
+            374,
+            279,
+            3150,
+            315,
+            279,
+            2038,
+            624,
+            2,
+            220,
+            17,
+            15
+          ],
+          "logits_sha256": "261a3948ed33046ed25ae4a5e64ca9123bec4a017ac7a6e3e4dbe1f45de602bc",
+          "logits_count": 2430976,
+          "kv_sha256": "e1dd894d82f4a2098b60d4b84416d1628cfc9679858f655d230db6e2d4f7d433",
+          "kv_elements": 1032192,
+          "hidden_sha256": "cdef4141b990523cb46d58d7fed11fabad929b763a2bf18726a538f92725b379"
+        },
+        "reply": {
+          "text": " The pepper pickling manager is",
+          "name": "The"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        2289507,
+        2289516
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          3091049,
+          3091057
+        ]
+      ],
+      "search_s": 0.23795704199801548,
+      "resume": {
+        "prepare_s": 0.6630461669992656,
+        "continue_s": 0.5725042080011917,
+        "answer_s": 0.2090215829994122,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            220,
+            16,
+            15,
+            4666,
+            6284,
+            8778,
+            15223,
+            879,
+            374,
+            16176,
+            311,
+            39841,
+            26830
+          ],
+          "logits_sha256": "94d7658614f402d1a7ebec8e0a686d4a525e81f9b89fca530a6a0a432d87dc1b",
+          "logits_count": 2430976,
+          "kv_sha256": "4b795fc02543cd1b337ef6097cb308192f402648e05a7b39ece49a77957d269d",
+          "kv_elements": 1103872,
+          "hidden_sha256": "80b58a64367666b1b5dd23da3671eb7c59e34898a4f62d1bc6226c29816caaa2"
+        },
+        "reply": {
+          "text": " Zoe\n# Question: Who",
+          "name": "Zoe"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.04600691599989659,
+        "continue_s": 0.5161662919999799,
+        "answer_s": 0.19909266699687578,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            10103,
+            1212,
+            279,
+            8914,
+            1876,
+            11,
+            6079,
+            220,
+            17,
+            13,
+            15
+          ],
+          "logits_sha256": "17d1e7e98713838ce16a5f6d38322c7188e62c0d570d285f2e183e8d910029ec",
+          "logits_count": 2430976,
+          "kv_sha256": "d8ba2d956201329f0d00c690570a0c3985460b398d08009616ea99a8e36e54c0",
+          "kv_elements": 172032,
+          "hidden_sha256": "2cb03d54469d6676b807e92802675b502a6321a8aa72fe813add507dc8b6cd9e"
+        },
+        "reply": {
+          "text": " The deputy for horse grooming is",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        3091049,
+        3091057
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2837109,
+          2837117
+        ]
+      ],
+      "search_s": 0.23881779200019082,
+      "read": {
+        "prepare_s": 0.07008095900164335,
+        "continue_s": 0.7268505829997594,
+        "answer_s": 0.20302695799909998,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "logits_sha256": "90a7471efbb450249da8d23ce19eafba561f69b16a2b1732b1a423a7be3eb351",
+          "logits_count": 2430976,
+          "kv_sha256": "5409373847505c71793e870a7dde631678b0ed938fc96de303b9588d62287429",
+          "kv_elements": 172032,
+          "hidden_sha256": "91b33f9005b67a6998ef4d3b7e8ffea000f0d3b56b3c8f9082cebdb5154420a0"
+        },
+        "reply": {
+          "text": " Jack oversees interlacing threads",
+          "name": "Jack"
+        },
+        "matching_tokens": 1,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.6131607919996895,
+        "continue_s": 0.5375385000006645,
+        "answer_s": 0.20805912500145496,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            582,
+            7255,
+            323,
+            566,
+            646,
+            67508,
+            264,
+            2696,
+            315,
+            13055,
+            13
+          ],
+          "logits_sha256": "5ef60f335c9b109ee857fd3e470c12ab307050b86685d4216a956199e9888a30",
+          "logits_count": 2430976,
+          "kv_sha256": "a0432b7277e7b9c22970ab8c03da515069f7b590320344c1564d942950d50666",
+          "kv_elements": 1275904,
+          "hidden_sha256": "b8b9d50a50ecc88cf388359c5f63b585aff52c25e9a7a615b7c4f155888792b9"
+        },
+        "reply": {
+          "text": " Jack oversees interlacing threads",
+          "name": "Jack"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2837109,
+        2837117
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1042214,
+          1042223
+        ]
+      ],
+      "search_s": 0.26559708299828344,
+      "resume": {
+        "prepare_s": 0.755614666002657,
+        "continue_s": 0.5631072920004954,
+        "answer_s": 0.2019791249986156,
+        "signature": {
+          "tokens": [
+            2932,
+            702,
+            264,
+            1140,
+            315,
+            14135,
+            82,
+            429,
+            1184,
+            2053,
+            78997,
+            13,
+            8886,
+            14135,
+            702,
+            264
+          ],
+          "logits_sha256": "82fae6ea3cd605ec8a73a4255e84bfa3f8524ee330a62fb8b83614b679ad05da",
+          "logits_count": 2430976,
+          "kv_sha256": "ebd3d7fc968385a66e5314468cc61b8dd5c9cf4ff795c103029db59859411c9a",
+          "kv_elements": 1075200,
+          "hidden_sha256": "70a923613c8703389e7b2f90095f49f8735ad7785d91492b570bbeae3bcb77ae"
+        },
+        "reply": {
+          "text": " Kate\n# Question: Who",
+          "name": "Kate"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.05497458399986499,
+        "continue_s": 0.49812091600324493,
+        "answer_s": 0.2002240419969894,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            13028,
+            1697,
+            11,
+            773,
+            1340,
+            702,
+            6635,
+            311,
+            990,
+            264,
+            198,
+            2
+          ],
+          "logits_sha256": "eea0bc168606a24192936aa5cc445aae3e939b2f35845eaf9e82309c2a9a410b",
+          "logits_count": 2430976,
+          "kv_sha256": "6f2085d75234b7437bdf2ebb54eefac7dbb3c6a19f2b16742ef544bceeb3f29c",
+          "kv_elements": 186368,
+          "hidden_sha256": "17a33e5eddbb6fc239a2f398c22f4513b616f66b8b2f5ea2b7ea383f9661b39f"
+        },
+        "reply": {
+          "text": " Kate\n# Question: Who",
+          "name": "Kate"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        1042214,
+        1042223
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2949858,
+          2949867
+        ]
+      ],
+      "search_s": 0.2350167920012609,
+      "read": {
+        "prepare_s": 0.07329620800010161,
+        "continue_s": 0.5763142499999958,
+        "answer_s": 0.24573658400186105,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            31912,
+            8785,
+            323,
+            566,
+            6801,
+            311,
+            1414,
+            1246,
+            1657,
+            31912,
+            525,
+            304,
+            806
+          ],
+          "logits_sha256": "83983d38929c2651f64265a92806499075fbdf894e1a3757c7b2ab18c4b424fc",
+          "logits_count": 2430976,
+          "kv_sha256": "5d8c82ec5e0dd88cdc81ffb8d1bb130bffeb84547881795211b7e15ab4988f48",
+          "kv_elements": 186368,
+          "hidden_sha256": "8be4e53e6c18f430e7a31ceba50361ee9b579e5ef8847605777836150db8b493"
+        },
+        "reply": {
+          "text": " Sam\n# Question: Who",
+          "name": "Sam"
+        },
+        "matching_tokens": 13,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.8086499169985473,
+        "continue_s": 0.5862684159983473,
+        "answer_s": 0.2145262090016331,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            31912,
+            8785,
+            323,
+            566,
+            6801,
+            311,
+            1414,
+            1246,
+            1657,
+            31912,
+            566,
+            702,
+            13
+          ],
+          "logits_sha256": "e1783b6c9711c43b5c5a1e52570a1e70561cb24f1123a2ba866748a6b14376e9",
+          "logits_count": 2430976,
+          "kv_sha256": "ef1fa5d4b7af8711e1285f218dcce0c7e387032771138a3a3f8a31238fb0c859",
+          "kv_elements": 1017856,
+          "hidden_sha256": "38671a91eecf772f6c0e23843a2c61de26080e1db3f3b3d8f420ce4398ff08f0"
+        },
+        "reply": {
+          "text": " Sam\n# Question: Who",
+          "name": "Sam"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2949858,
+        2949867
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          609384,
+          609392
+        ]
+      ],
+      "search_s": 0.23268279100011569,
+      "resume": {
+        "prepare_s": 0.7303470420010854,
+        "continue_s": 0.5602328329987358,
+        "answer_s": 0.20272987499993178,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            25530,
+            323,
+            10321,
+            9317,
+            47982,
+            879,
+            702,
+            1012,
+            3238,
+            304,
+            279,
+            4958,
+            369
+          ],
+          "logits_sha256": "624942aff5dadc0e0b193f9c775d268750d89e09138751f042c1449af1d705ef",
+          "logits_count": 2430976,
+          "kv_sha256": "3bd203c2e5c41166b9133b20f626903e33bf36ac6be4dd7b37d2713c54b589ba",
+          "kv_elements": 1089536,
+          "hidden_sha256": "e80bd175015533ab096b746ff42a5dd38245e7a53e80df839723711edef90780"
+        },
+        "reply": {
+          "text": " Grace\n# Question: What",
+          "name": "Grace"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.052676291998068336,
+        "continue_s": 0.49993658300081734,
+        "answer_s": 0.19757912500062957,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            4290,
+            389,
+            220,
+            17,
+            15,
+            17,
+            18,
+            14,
+            16,
+            15,
+            14
+          ],
+          "logits_sha256": "d4b4d4bbf8b778bd8b7b1656fd6fee2cbc294640be65d704e7483ee50e4e19f5",
+          "logits_count": 2430976,
+          "kv_sha256": "0848638fa68647a2641e5bc519158b80e7857e3d7ae58baff29c2891025973f3",
+          "kv_elements": 172032,
+          "hidden_sha256": "912da0eacf9293e078cc8651bae5130f4c4ceb79caa7978f7e3f255698769042"
+        },
+        "reply": {
+          "text": " The deputy for metal casting is",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        609384,
+        609392
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          3848028,
+          3848036
+        ]
+      ],
+      "search_s": 0.24286141699849395,
+      "read": {
+        "prepare_s": 0.051436042002023896,
+        "continue_s": 0.544500167001388,
+        "answer_s": 0.21973958299713559,
+        "signature": {
+          "tokens": [
+            220,
+            17,
+            15,
+            17,
+            17,
+            198,
+            2,
+            10103,
+            1212,
+            279,
+            8914,
+            1876,
+            11,
+            6079,
+            220,
+            17
+          ],
+          "logits_sha256": "9083c0f99c872008755f8519fbb39dd03965a17e5e115bd51d6d6c4ded818023",
+          "logits_count": 2430976,
+          "kv_sha256": "af9287a5e2cbdcfb0d23fcf07d231f2d2b58b778886820ced01266664def6901",
+          "kv_elements": 172032,
+          "hidden_sha256": "2a873428a77c2388b0f958e3b1f2d4b78bb7be2255159d02b84712217db07056"
+        },
+        "reply": {
+          "text": " The deputy for stage lighting is",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "resume": {
+        "prepare_s": 0.7965782920000493,
+        "continue_s": 0.5799687079997966,
+        "answer_s": 0.20186387499779812,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            6584,
+            6430,
+            14692,
+            879,
+            702,
+            1012,
+            3238,
+            304,
+            279,
+            4958,
+            369,
+            916,
+            220
+          ],
+          "logits_sha256": "7a96ce8f4b2bc9677acdcc5e6c5dedf6908ec460c8c18a1ce5b7387cc4f01462",
+          "logits_count": 2430976,
+          "kv_sha256": "db4645c079cf39f2649fb4d6b7b6623375de7ab5edc142da065430a491bacb2e",
+          "kv_elements": 917504,
+          "hidden_sha256": "c07df8b193f387a9c1c9eabe83e7694d117adb6f98c60da95c8b4b839cb35805"
+        },
+        "reply": {
+          "text": " The deputy for stage lighting is",
+          "name": "The"
+        },
+        "matching_tokens": 3,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": false,
+      "target": [
+        1469370,
+        1469379
+      ],
+      "oracle_signature": {
+        "tokens": [
+          2932,
+          374,
+          264,
+          1602,
+          23074,
+          323,
+          2588,
+          21152,
+          1697,
+          13,
+          2932,
+          374,
+          1083,
+          1602,
+          12235,
+          311
+        ],
+        "logits_sha256": "786470fb7a2fabf10b8e626adff3a2495ec63b8ec4f5adabaf57c124d13f406f",
+        "logits_count": 2430976,
+        "kv_sha256": "3649a12a444f5012638a563d9e5483a565fe6a3529550c331005bb697b291e1d",
+        "kv_elements": 444416,
+        "hidden_sha256": "4e0832289831de09c708496845f66b21b341abcf1f1ba58672cec7fd83bda9bc"
+      },
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          626983,
+          626992
+        ]
+      ],
+      "search_s": 0.22720887499963283,
+      "resume": {
+        "prepare_s": 0.6726372499979334,
+        "continue_s": 0.5777603749993432,
+        "answer_s": 0.21284287500020582,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            6645,
+            323,
+            566,
+            374,
+            1602,
+            1661,
+            518,
+            3015,
+            63742,
+            13120,
+            13
+          ],
+          "logits_sha256": "3ad9a2d5deba90ea49fb42c5f895e9e52df454643dab41091528e9ba38c5844e",
+          "logits_count": 2430976,
+          "kv_sha256": "8c7ebbc0cc11d54329fce0e83ebfbc5a79644cf8be8360f4c74463fd10e5ecdf",
+          "kv_elements": 1089536,
+          "hidden_sha256": "24961efc8ae321de22572d973d8d3c407cbdea6fac982d39e529ee242bbe39bf"
+        },
+        "reply": {
+          "text": " The manager for water disinfection",
+          "name": "The"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": false
+      },
+      "read": {
+        "prepare_s": 0.05517958299969905,
+        "continue_s": 0.5119320839985448,
+        "answer_s": 0.2025930830022844,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            1140,
+            315,
+            220,
+            16,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15,
+            15
+          ],
+          "logits_sha256": "84f58a502e493cdc1aac545fc1fe68ccda3827cd5d2b96a1fd50b53bbc4f10f6",
+          "logits_count": 2430976,
+          "kv_sha256": "f1fd4ab3123fd442a03636e4b99e8cb5a8824de4ef8e992f6ea79aea6daf7cbe",
+          "kv_elements": 186368,
+          "hidden_sha256": "357157cf060873f258fb58b35a9ddb77bc6520e47541851ae5ca5d727a1d121f"
+        },
+        "reply": {
+          "text": " The manager for water disinfection",
+          "name": "The"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        626983,
+        626992
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1595254,
+          1595264
+        ]
+      ],
+      "search_s": 0.2503350410006533,
+      "read": {
+        "prepare_s": 0.06179962500027614,
+        "continue_s": 0.5639406250011234,
+        "answer_s": 0.22381899999891175,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            17553,
+            7967,
+            3662,
+            287,
+            5662,
+            429,
+            646,
+            7967,
+            3662,
+            264,
+            17553,
+            6573,
+            304
+          ],
+          "logits_sha256": "4e1fedc9acc22aa9e0f196802a77684e0d9aa93ea957819779d4701c9adc77d6",
+          "logits_count": 2430976,
+          "kv_sha256": "e67dbc01aa372297c33fd77e2521da314172d179b8c6152e7c21c0350f79b374",
+          "kv_elements": 200704,
+          "hidden_sha256": "4d1b35e92bc210b488e813944e7cfc020bb1978681856964612843c56f8b7a5a"
+        },
+        "reply": {
+          "text": " The manager for leather emboss",
+          "name": "The"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "resume": {
+        "prepare_s": 0.7429546249986743,
+        "continue_s": 0.5938814580003964,
+        "answer_s": 0.20551054200041108,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            10321,
+            17553,
+            7967,
+            436,
+            799,
+            323,
+            702,
+            1012,
+            3238,
+            304,
+            279,
+            4958
+          ],
+          "logits_sha256": "301a5cf71cb39226ee873192f321626fed8eddea32cb7ac0ca11cfe9b642a797",
+          "logits_count": 2430976,
+          "kv_sha256": "640e05835dad54a28f362b101018258a8517a0f2682ce3b4f1ad274dd72dd995",
+          "kv_elements": 1318912,
+          "hidden_sha256": "e2bc5e347f8c78bf030ae7118713d20f983db59f8d9d561d90815915e329554c"
+        },
+        "reply": {
+          "text": " Ken oversees pressing decorative patterns into",
+          "name": "Ken"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        1595254,
+        1595264
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1266964,
+          1266972
+        ]
+      ],
+      "search_s": 0.23597083399727126,
+      "resume": {
+        "prepare_s": 0.8150000419991557,
+        "continue_s": 0.5401319580014388,
+        "answer_s": 0.19676500000059605,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            3460,
+            30112,
+            315,
+            5567,
+            198,
+            2,
+            220,
+            323,
+            566,
+            6801,
+            311,
+            1281,
+            2704
+          ],
+          "logits_sha256": "84fdeab1dffb5c8560e40456c631f3f9beab62a86718df2aecb8bb8a387534be",
+          "logits_count": 2430976,
+          "kv_sha256": "cc089ade122ed5695831083e05d18716525f80c202632c318453d4f33212160d",
+          "kv_elements": 802816,
+          "hidden_sha256": "2a871616798e79b50f329eb789fb0538688b6a0aa2fc9b5b30cf9c7615cd6a65"
+        },
+        "reply": {
+          "text": " Ken\n# Question: Who",
+          "name": "Ken"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.05085604200212401,
+        "continue_s": 0.49978279100105283,
+        "answer_s": 0.1991640419983014,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            5662,
+            429,
+            646,
+            1281,
+            5567,
+            13,
+            1260,
+            702,
+            264,
+            6002,
+            879,
+            6801,
+            220
+          ],
+          "logits_sha256": "14ae7dca045de779c4a74dafc669497560eb5d66ddf0b8595a33b4efe212dee5",
+          "logits_count": 2430976,
+          "kv_sha256": "7748cec55557fd2f2477a19a5ff0adbbc533193850e8f00ae257568732060c21",
+          "kv_elements": 172032,
+          "hidden_sha256": "001a7ff01bd19afa2d222b0a9e0647a3ad31dfe6410a23ebd1570327111f10ba"
+        },
+        "reply": {
+          "text": " Ken oversees producing blank sheets from",
+          "name": "Ken"
+        },
+        "matching_tokens": 3,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        1266964,
+        1266972
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          3052933,
+          3052941
+        ]
+      ],
+      "search_s": 0.23124741700303275,
+      "read": {
+        "prepare_s": 0.05321908300174982,
+        "continue_s": 0.5434822499992151,
+        "answer_s": 0.21962599999824306,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            5443,
+            315,
+            419,
+            2530,
+            2038,
+            374,
+            26702,
+            553,
+            264,
+            14865,
+            5723
+          ],
+          "logits_sha256": "f1c6e56a2f9b24f6bb8a4a5730c67888e247e247056ebc0f7607c510e56fcc0b",
+          "logits_count": 2430976,
+          "kv_sha256": "0c0aa9275424c3407ce9d6c131ae3f21a63b316aca375bcf81a07543b7878a2d",
+          "kv_elements": 172032,
+          "hidden_sha256": "dd15e195a5e7f56231b454e03625315554cee5e9be54a66357e69619545e2652"
+        },
+        "reply": {
+          "text": " Zoe\n# Question: Who",
+          "name": "Zoe"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.7893783750005241,
+        "continue_s": 0.577899082996737,
+        "answer_s": 0.19641108300129417,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            220,
+            17,
+            20,
+            4666,
+            6284,
+            5220,
+            448,
+            264,
+            8381,
+            304,
+            33358,
+            323,
+            264
+          ],
+          "logits_sha256": "8fa76a5e9a71884b46d178a94c310b56daf67c1eddd8ceabfbba877a7d6f0c52",
+          "logits_count": 2430976,
+          "kv_sha256": "cba269da1c94cae6bd9a12404db8b891d4701b34572c10f0f66ff81bcf000716",
+          "kv_elements": 587776,
+          "hidden_sha256": "8a79491a5a1cd79b53ec0a7ef3ffb06b8a16d79e747a3c1f78cb011a4af5331f"
+        },
+        "reply": {
+          "text": " Zoe\n# Question: Who",
+          "name": "Zoe"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        3052933,
+        3052941
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1153096,
+          1153105
+        ]
+      ],
+      "search_s": 0.23863341700052842,
+      "resume": {
+        "prepare_s": 0.6558721249966766,
+        "continue_s": 0.5708092080021743,
+        "answer_s": 0.20821287500075414,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            3908,
+            5220,
+            879,
+            374,
+            1602,
+            1661,
+            518,
+            1059,
+            2618,
+            13,
+            2932,
+            374,
+            1602
+          ],
+          "logits_sha256": "ccb100cdb97bbd3eee598e01fa6c69d1d1516acd8015dad53e8812fb61d7dabe",
+          "logits_count": 2430976,
+          "kv_sha256": "06ab5f7b2a6dd063cb75928e6bf3c8c5a548761bf84f9bc7f5dc1123e6ae22ad",
+          "kv_elements": 645120,
+          "hidden_sha256": "de8499b00cb59c16d51cf45430b6eb8ff219fe3ee5a3379423f6b9d69ffe5439"
+        },
+        "reply": {
+          "text": " Chloe\n# Question: Who",
+          "name": "Chloe"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.06195466600183863,
+        "continue_s": 0.5067040419999103,
+        "answer_s": 0.20377020799787715,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            5443,
+            315,
+            419,
+            2530,
+            2038,
+            374,
+            26702,
+            553,
+            264,
+            14865,
+            5723
+          ],
+          "logits_sha256": "41fc997d35a6d0c1fc8e509e7a5846515d283d1889899b7ef650f43aa152dec0",
+          "logits_count": 2430976,
+          "kv_sha256": "1e137566c9833ef45d991d67d80ddbb1744402d933f15a3c57947abb113dca4e",
+          "kv_elements": 186368,
+          "hidden_sha256": "5846d842bcfd09fa00dc6fb3bf8c0e29504bcc6ca54582c06836ee496b23e0df"
+        },
+        "reply": {
+          "text": " The deputy for harbor dredging",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        1153096,
+        1153105
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          3469393,
+          3469402
+        ]
+      ],
+      "search_s": 0.2439230839991069,
+      "read": {
+        "prepare_s": 0.05715974999839091,
+        "continue_s": 0.5583037920005154,
+        "answer_s": 0.21905666699967696,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            10103,
+            1212,
+            279,
+            8914,
+            1876,
+            11,
+            6079,
+            220,
+            17,
+            13,
+            15
+          ],
+          "logits_sha256": "83ee7789dffed4e319d33d0d450d9a31488a6c2161784b7d0be07ecee47cb154",
+          "logits_count": 2430976,
+          "kv_sha256": "61580947e0e315674228cde0808fbf4441b3dd6eeefe9eb580a27e6eb531777d",
+          "kv_elements": 186368,
+          "hidden_sha256": "26e5ea468cca5d5fac2b8f5e3341a0d6a87b76633c3b196fe0f1324f9db35d31"
+        },
+        "reply": {
+          "text": " The deputy for tea steeping",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "resume": {
+        "prepare_s": 0.7224239160022989,
+        "continue_s": 0.5799703749980836,
+        "answer_s": 0.21115450000070268,
+        "signature": {
+          "tokens": [
+            220,
+            1260,
+            594,
+            264,
+            2699,
+            315,
+            264,
+            72187,
+            11,
+            323,
+            566,
+            594,
+            1012,
+            3238,
+            389,
+            264
+          ],
+          "logits_sha256": "a381c6f6e469c4e06cf67dfefe24d1b695d5ad9f64d7ce49a6907125989e6066",
+          "logits_count": 2430976,
+          "kv_sha256": "7013ee1ed04297eb50c8540078b6a281f1728daaecbce42b96d19c066d098c9b",
+          "kv_elements": 774144,
+          "hidden_sha256": "72ae27645933483c03860c617dfee8283b7edefcb976183816eb37ed3333aa91"
+        },
+        "reply": {
+          "text": " Leon\n# Question: What",
+          "name": "Leon"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        3469393,
+        3469402
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          3215866,
+          3215874
+        ]
+      ],
+      "search_s": 0.23672475000057602,
+      "resume": {
+        "prepare_s": 0.6999522919977608,
+        "continue_s": 0.561448874999769,
+        "answer_s": 0.20562279099976877,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            1661,
+            23522,
+            31456,
+            13,
+            2932,
+            374,
+            1602,
+            1661,
+            518,
+            21132,
+            23522,
+            13
+          ],
+          "logits_sha256": "191c258c0fd650a9cd7dd9fd67d6042c0242387b97d6f752cf551145d82aa273",
+          "logits_count": 2430976,
+          "kv_sha256": "19acba25c2fe796a0ae474be003074aaabc9387df2855d65a9691519b05ce4d0",
+          "kv_elements": 430080,
+          "hidden_sha256": "e360c0f3a6c2b09ec720b232e37fdce03de940881dab066fb09456bf3bfa3b0a"
+        },
+        "reply": {
+          "text": " Kate\n# Question: What",
+          "name": "Kate"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.04859662499802653,
+        "continue_s": 0.5070541670029343,
+        "answer_s": 0.2050711659976514,
+        "signature": {
+          "tokens": [
+            2932,
+            374,
+            264,
+            1602,
+            15678,
+            3743,
+            11,
+            773,
+            1340,
+            6801,
+            311,
+            990,
+            264,
+            29952,
+            311,
+            1492
+          ],
+          "logits_sha256": "c066f5286e719462dbdbca1082f4ff64b40c48eaaa8378e689bf6c5a5ba4e22f",
+          "logits_count": 2430976,
+          "kv_sha256": "3e39c1387e73438ad30ac23e101b6f1d8576860a378c06c320131db1ac2b11d9",
+          "kv_elements": 172032,
+          "hidden_sha256": "006c50587039d1de7ed169cd987589858ea89118c8d9ff5b909b5f4517ce98e0"
+        },
+        "reply": {
+          "text": " Kate\n# Source: https",
+          "name": "Kate"
+        },
+        "matching_tokens": 4,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        3215866,
+        3215874
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2299123,
+          2299132
+        ]
+      ],
+      "search_s": 0.25225529200179153,
+      "read": {
+        "prepare_s": 0.06316070799948648,
+        "continue_s": 0.614946042001975,
+        "answer_s": 0.2177391249970242,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            3015,
+            8413,
+            798,
+            429,
+            646,
+            387,
+            1483,
+            311,
+            79945,
+            3015,
+            13,
+            576,
+            3015
+          ],
+          "logits_sha256": "4114ebcfafa32ffb4401a2809aa8fcd9ee704a080b895693c095baf7b926b4d1",
+          "logits_count": 2430976,
+          "kv_sha256": "c3a8e198283dcf3693c977f2416d541439a533865db8e4161a390b5755f7a952",
+          "kv_elements": 186368,
+          "hidden_sha256": "1c715d2670a167aa849d155abda326f4e32186293f30b963e5e104ad1ce28d41"
+        },
+        "reply": {
+          "text": " Henry\n# Question: Who",
+          "name": "Henry"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.7655855409975629,
+        "continue_s": 0.5828785000012431,
+        "answer_s": 0.195631874998071,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            883,
+            624,
+            2,
+            220,
+            16,
+            13,
+            1260,
+            374,
+            264,
+            1602,
+            1661
+          ],
+          "logits_sha256": "2a6f0516f10731b3025dd3f5bff1f13f66b8c44e9681f29160c3684f47141ad4",
+          "logits_count": 2430976,
+          "kv_sha256": "f28f69c11f3e739434e8ce971d5c0605f7b9d105a224bcd0433973460d23e460",
+          "kv_elements": 1261568,
+          "hidden_sha256": "0870ac160f874c6b767becdb736e4bf4ee13d0696375073d13def64178a8b3e3"
+        },
+        "reply": {
+          "text": " Henry\n# Question: What",
+          "name": "Henry"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2299123,
+        2299132
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2978019,
+          2978027
+        ]
+      ],
+      "search_s": 0.2169059589978133,
+      "resume": {
+        "prepare_s": 0.6468949580012122,
+        "continue_s": 0.5743532090018562,
+        "answer_s": 0.20846612499735784,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            25530,
+            323,
+            10321,
+            11864,
+            13,
+            1260,
+            702,
+            1012,
+            3238,
+            304,
+            279,
+            38540
+          ],
+          "logits_sha256": "2b2485a5db644bca32154a12dc4d32f03c66407bc2b6356f274baf1cf56bab86",
+          "logits_count": 2430976,
+          "kv_sha256": "cefae9d467f332f14e2c66fc1348a517f216e0f851935656844335d5b7721546",
+          "kv_elements": 1017856,
+          "hidden_sha256": "e3d99583da97de08f39b800c37de5e17f28a96909cd8798a40ab2ee1bd949474"
+        },
+        "reply": {
+          "text": " Quinn\n# Question: Who",
+          "name": "Quinn"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.046984666001662845,
+        "continue_s": 0.5042038749998028,
+        "answer_s": 0.19736687499971595,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            1096,
+            2038,
+            374,
+            16000,
+            1212,
+            279,
+            14865,
+            5723,
+            320,
+            4060,
+            12096
+          ],
+          "logits_sha256": "2e6d0e66770dbcfca66c4b3b0209b5c6267d3af533555e93952176a08a854cba",
+          "logits_count": 2430976,
+          "kv_sha256": "c7c82d5992ccf342a9b930d07630600e3d7078191086e76a91cff254ce2db405",
+          "kv_elements": 172032,
+          "hidden_sha256": "4d57e941a8ddedd40ab65ee8fc4f2c7c81298eaad273e0508b428c89a2e134cd"
+        },
+        "reply": {
+          "text": " The deputy for wool spinning is",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": true,
+      "target": [
+        2978019,
+        2978027
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          2963394,
+          2963402
+        ]
+      ],
+      "search_s": 0.24533224999686354,
+      "read": {
+        "prepare_s": 0.04955174999849987,
+        "continue_s": 0.5476598749992263,
+        "answer_s": 0.21614812500047265,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            2,
+            5443,
+            315,
+            419,
+            2530,
+            2038,
+            374,
+            26702,
+            553,
+            264,
+            14865,
+            5723
+          ],
+          "logits_sha256": "719ec2f327cc3c4a281efd4ccecc39bec6944d971b95a4ea1065b6d8fabdca5b",
+          "logits_count": 2430976,
+          "kv_sha256": "0444c71dfe79f46af55fd97af4201014a0d3b849af9ecddd94cbf61809ef700e",
+          "kv_elements": 172032,
+          "hidden_sha256": "67a3dc4c1ff095707e9c0d2f5b7f2487e78f192da7099e02114a9be1f43cf9c8"
+        },
+        "reply": {
+          "text": " Tom\n# Question: What",
+          "name": "Tom"
+        },
+        "matching_tokens": 1,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.7271568329997535,
+        "continue_s": 0.5748373340029502,
+        "answer_s": 0.20461845799945877,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            8480,
+            369,
+            16558,
+            279,
+            94690,
+            304,
+            279,
+            3082,
+            13,
+            1260,
+            702,
+            264,
+            1140,
+            315
+          ],
+          "logits_sha256": "3fde9b756b881fa64b5b622cab45c40d152df7fbe0dcb20cabe3793f275a3021",
+          "logits_count": 2430976,
+          "kv_sha256": "e07ae3489a6a15769833db90dfc63ba7246a07118d5dc8a5b18676c7f82f2e7a",
+          "kv_elements": 544768,
+          "hidden_sha256": "bf2c30cbf001bee8992fe81f7d5cb476d7248d00ab813266cb1f85372a4eab18"
+        },
+        "reply": {
+          "text": " Tom\n# Question: What",
+          "name": "Tom"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        2963394,
+        2963402
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          4113792,
+          4113800
+        ]
+      ],
+      "search_s": 0.25620312500177533,
+      "resume": {
+        "prepare_s": 0.6815772499976447,
+        "continue_s": 0.5632038750009087,
+        "answer_s": 0.19652954200137174,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            13028,
+            883,
+            11,
+            773,
+            566,
+            702,
+            264,
+            2696,
+            315,
+            2513,
+            311,
+            653
+          ],
+          "logits_sha256": "162885111fd920a76b64ab18e212ed05ca901f550580e05e613ca4ea2c0ee622",
+          "logits_count": 2430976,
+          "kv_sha256": "58c04a9aead38314aec362abd54bb1ef7270c490564ffd6bc79618f75e03bce8",
+          "kv_elements": 516096,
+          "hidden_sha256": "ae08e7576825cc6c2f9fa00b57f1f2369233efc8331d125380ab2cb4bddb54cc"
+        },
+        "reply": {
+          "text": " Adam\n# Question: Who",
+          "name": "Adam"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "read": {
+        "prepare_s": 0.06029183299688157,
+        "continue_s": 0.4934908750001341,
+        "answer_s": 0.19841950000045472,
+        "signature": {
+          "tokens": [
+            1260,
+            702,
+            264,
+            1140,
+            315,
+            19654,
+            429,
+            566,
+            702,
+            3884,
+            13,
+            715,
+            2,
+            1260,
+            6801,
+            311
+          ],
+          "logits_sha256": "7e8b57e1dcece926a9144b9836d703498cfdcf7f517b752250726e94f1fa3e45",
+          "logits_count": 2430976,
+          "kv_sha256": "b36a68c5a0e779ccf156af593e35d04366e5b87841078199d3f20b6fdba18c8a",
+          "kv_elements": 172032,
+          "hidden_sha256": "05abc482552dedc913525d765ad20d98f3f2617fbffd91e31d42dcec33b05259"
+        },
+        "reply": {
+          "text": " Adam\n# Question: Who",
+          "name": "Adam"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        4113792,
+        4113800
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          587395,
+          587403
+        ]
+      ],
+      "search_s": 0.2443061670019233,
+      "read": {
+        "prepare_s": 0.0615637910013902,
+        "continue_s": 0.5509684999997262,
+        "answer_s": 0.21896141700199223,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            883,
+            624,
+            2,
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            883,
+            13,
+            1260
+          ],
+          "logits_sha256": "6e4d01e45c54c74b9d9d6b384de2647252c7a8ec79ec5a3e90e84db033e6d71b",
+          "logits_count": 2430976,
+          "kv_sha256": "acc9dca443f9a05e0b634f520f73d70180428b994e8b4a2bb4258921db317166",
+          "kv_elements": 172032,
+          "hidden_sha256": "959311e5232fdffe3765776ffa1f197ac775eeb5fc41f5ac09893dc83d774976"
+        },
+        "reply": {
+          "text": " Owen\n\n# Question: Who",
+          "name": "Owen"
+        },
+        "matching_tokens": 2,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.7432982080026704,
+        "continue_s": 0.5549752919978346,
+        "answer_s": 0.19691966699974728,
+        "signature": {
+          "tokens": [
+            46709,
+            374,
+            264,
+            14796,
+            33993,
+            23753,
+            879,
+            702,
+            1012,
+            3238,
+            389,
+            14796,
+            198,
+            2,
+            220,
+            33993
+          ],
+          "logits_sha256": "aeb601a68811054eee57c9a9d252d138ec7099dca3bf112cb41a26a3fb6bd951",
+          "logits_count": 2430976,
+          "kv_sha256": "78cff51d955bc1d32739dc40a36f4f2e58dca7da4cd4fa997ed624666b9f4905",
+          "kv_elements": 559104,
+          "hidden_sha256": "9cd4ad3cb69eaf3e9f845c060dc4e279808dd16be9a2fca0ef6a2c8942995fa8"
+        },
+        "reply": {
+          "text": " Owen\n# Question: What",
+          "name": "Owen"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        587395,
+        587403
+      ],
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1085009,
+          1085018
+        ]
+      ],
+      "search_s": 0.2338134169986006,
+      "resume": {
+        "prepare_s": 0.6554603750009846,
+        "continue_s": 0.5610812499980966,
+        "answer_s": 0.2051015000033658,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            10321,
+            17708,
+            323,
+            702,
+            264,
+            2696,
+            315,
+            3139,
+            304,
+            409,
+            10124,
+            13
+          ],
+          "logits_sha256": "e3c383ecbd00eea86ae0dc8e32af6f4b04d190ae2002b7935c8a0361a61c76ba",
+          "logits_count": 2430976,
+          "kv_sha256": "5a5b50311ea723d2cbeb2423b92afb1cdd03a5d220ec79e8b69d9a7ba30500ea",
+          "kv_elements": 774144,
+          "hidden_sha256": "23699bdb49252e9f4983fa7679db9e23ab44f7e481bc759cb0f108a7db294979"
+        },
+        "reply": {
+          "text": " Leon\n# Question: Who",
+          "name": "Leon"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "read": {
+        "prepare_s": 0.05516916700071306,
+        "continue_s": 0.4935222909989534,
+        "answer_s": 0.1942389590003586,
+        "signature": {
+          "tokens": [
+            2009,
+            3188,
+            4591,
+            624,
+            4956,
+            2,
+            10103,
+            1212,
+            279,
+            8914,
+            1876,
+            11,
+            6079,
+            220,
+            17,
+            13
+          ],
+          "logits_sha256": "2db48d027f256ab3683c984264e5e422b2e048827eadc14e4acadf787ed88cc7",
+          "logits_count": 2430976,
+          "kv_sha256": "ddb6992e4030a949b639cb32e4014335e31d905e7a1d752679ff1a9deae090cf",
+          "kv_elements": 186368,
+          "hidden_sha256": "8c994eb1831731bd0e7b52eecf24212c55e06e96803c67ffc098d61afecff391"
+        },
+        "reply": {
+          "text": " The deputy for aircraft deicing",
+          "name": "The"
+        },
+        "matching_tokens": 0,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": false
+      },
+      "correct_span": false,
+      "target": [
+        3318091,
+        3318101
+      ],
+      "oracle_signature": {
+        "tokens": [
+          220,
+          1260,
+          374,
+          264,
+          1602,
+          10321,
+          198,
+          2,
+          220,
+          17708,
+          323,
+          702,
+          1012,
+          16307,
+          369,
+          916
+        ],
+        "logits_sha256": "212e028f78d24bd1fe613470a8dac81963e8d8e4c2856a550eff6010f45688de",
+        "logits_count": 2430976,
+        "kv_sha256": "abf163d25ed51ec6066dade9659b038fc73f41c529996ae9ed23dc5dd8ef39f7",
+        "kv_elements": 702464,
+        "hidden_sha256": "d0fb29488cdd3340fc20553ad76261f2e632cfc082fe5d9af44116a306745059"
+      },
+      "known_offset_exact": true
+    },
+    {
+      "found": [
+        [
+          1585905,
+          1585914
+        ]
+      ],
+      "search_s": 0.2293249999966065,
+      "read": {
+        "prepare_s": 0.05921225000201957,
+        "continue_s": 0.5986124169976392,
+        "answer_s": 0.20861279100063257,
+        "signature": {
+          "tokens": [
+            1260,
+            374,
+            264,
+            1602,
+            1661,
+            11958,
+            7055,
+            261,
+            13,
+            1260,
+            702,
+            264,
+            2696,
+            315,
+            19654,
+            13
+          ],
+          "logits_sha256": "62d8033442b69494f108364b2fc0e594336da0cc2d59f3fc5cb7ad1624cc3f47",
+          "logits_count": 2430976,
+          "kv_sha256": "252fb55417136796ad26ce792ee6316cfd617aa83d89dbec572d8846c983e08c",
+          "kv_elements": 186368,
+          "hidden_sha256": "53853cd5d83b23050c06c6127df96241de2fa9fc1a1c79e2690be0b7376fe5fd"
+        },
+        "reply": {
+          "text": " Frank.# -*- coding",
+          "name": "Frank"
+        },
+        "matching_tokens": 1,
+        "matching_logits": false,
+        "matching_state": false,
+        "exact": false,
+        "answer_correct": true
+      },
+      "resume": {
+        "prepare_s": 0.7137711670002318,
+        "continue_s": 0.566771541001799,
+        "answer_s": 0.20324224999785656,
+        "signature": {
+          "tokens": [
+            576,
+            26066,
+            369,
+            11958,
+            7055,
+            287,
+            374,
+            9270,
+            13,
+            576,
+            26066,
+            369,
+            11958,
+            7055,
+            287,
+            374
+          ],
+          "logits_sha256": "4d535b66c3ae4cd843a669528e41cc9baabf156df7d99c74ea5bdc8fee9533c7",
+          "logits_count": 2430976,
+          "kv_sha256": "edb51b22b3da7751a73dc66f9ec9c1c24910d614c0710b0754c8952a85d656c9",
+          "kv_elements": 1232896,
+          "hidden_sha256": "6fcf1dc7ec73fd4b5452555a0f30de362da45c15f921d66ffbd96e33fe39af4c"
+        },
+        "reply": {
+          "text": " Frank.\n# Question: What",
+          "name": "Frank"
+        },
+        "matching_tokens": 16,
+        "matching_logits": true,
+        "matching_state": true,
+        "exact": true,
+        "answer_correct": true
+      },
+      "correct_span": true,
+      "target": [
+        1585905,
+        1585914
+      ],
+      "known_offset_exact": true
+    }
+  ],
+  "peak_mlx_bytes": 4885211678
+}
