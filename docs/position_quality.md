@@ -82,3 +82,16 @@ Complete the [786,432-token build](scaling.md#reproduce). Keep its active manife
 ```
 
 The process [peaked at 1.67 GB](../runs/research/quality-786432.time) and the experiment took 228.49 s, excluding earlier cache construction. The 24 branches shared one 16.92 GB logical read of packed KV after the file integrity check. All branches had known input IDs. Free generation has a different cost.
+
+## Does the position number alone change the prediction?
+
+The [offset control](../experiments/offset_control.py) tests the final 512-token block of every 8,192-token bin in the CPU report. Each of these 32 blocks is scored with three rotary position offsets, starting from zero, its original location and 4,193,792. Each isolated run attends only to that block. The comparison with history uses the 511 within-block targets from the original report.
+
+This isolates a change to the position numbers on the same short input. The largest offset places the last ID at position 4,194,303. The test cannot establish full attention over four million tokens. The isolated runs use the CPU for all layers, while the archived full-history states came from a GPU decoder.
+
+```bash
+VECLIB_MAXIMUM_THREADS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  /usr/bin/time -lo results/offset-control.time python experiments/offset_control.py \
+  --scores results/cpu-reference-262144.json --extrapolate \
+  --progress results/offset-control.progress --out results/offset-control.json
+```
