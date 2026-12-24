@@ -38,6 +38,39 @@ The second check uses the original last 512 tokens of each prefix. Each row has 
 
 The 262,144 row also matches the [from-zero full-width audit](../runs/research/audit-262144.json). The remaining boundaries use the [separate million-token run](../runs/overnight/million-build.json). Agreement checks numerical behavior. It gives no guarantee of a correct answer.
 
+## Every adjacent pair through 262,144
+
+**The decline also appears in the original full-width run.** Over the first 131,072 prediction positions, Qwen chose the actual following ID **76.56%** of the time. Over the remaining 131,071 it scored **31.69%**. The final 32K reached **10.63%**.
+
+| First prediction offset | Correct / targets | Accuracy | Mean loss in nats |
+|---:|---:|---:|---:|
+| 0 | 26,465/32,768 | 80.76% | 0.831 |
+| 32,768 | 25,477/32,768 | 77.75% | 0.956 |
+| 65,536 | 25,333/32,768 | 77.31% | 0.966 |
+| 98,304 | 23,077/32,768 | 70.43% | 1.299 |
+| 131,072 | 22,044/32,768 | 67.27% | 1.544 |
+| 163,840 | 11,807/32,768 | 36.03% | 3.414 |
+| 196,608 | 4,198/32,768 | 12.81% | 5.500 |
+| 229,376 | 3,483/32,767 | 10.63% | 6.261 |
+
+- **Input** · The [independent decoder run](../runs/research/audit-262144.json) processed 262,144 consecutive Python tokens from zero, with all 28 layers and unscaled RoPE. We verified the file digest, read the saved BF16 states before final normalization and excluded the 43 extra rows used for the three prompt branches.
+- **Alignment** · Offset *i* predicts ID *i + 1*. Each block includes its transition into the next block, even at the 131,072 boundary. The last position has no target. Every prediction uses the actual preceding IDs.
+- **Scoring** · The [CPU scorer](../experiments/reference_quality.py) applies final normalization and the tied vocabulary projection in 128-row tiles. Each bin contains different source code. The test measures this stream only. It cannot isolate the contribution of context length or predict general question-answering performance.
+- **Precision check** · We also projected a single final row per checkpoint at 256 native block boundaries and the end of the extended run. Against the saved GPU reference, **257/257** top choices, **41/257** normalized block digests and **0/257** entire logit vectors matched. This CPU pass measures accuracy. The separate [GPU comparison](extended_cache.md#independent-check) tests bit equality.
+- **Cost** · [Scoring](../runs/research/cpu-reference-262144.json) took 851.80 s with a [0.80 GB peak process footprint](../runs/research/cpu-reference-262144.time). This excludes the original full-attention run and its saved states.
+
+### Repeat the CPU check
+
+Run the [262,144-token reference](extended_cache.md#reproduce) through the `full_reference.py` step. Keep its checkpoint directory. Use the exact control file produced alongside that checkpoint. A progress file saves every 8,192 positions.
+
+```bash
+VECLIB_MAXIMUM_THREADS=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
+  /usr/bin/time -lo results/cpu-reference-262144.time python experiments/reference_quality.py \
+  --control results/audit-262144.json --native runs/overnight/native-reference.json \
+  --checkpoint results/ref-262144 --progress results/cpu-reference-262144.progress \
+  --out results/cpu-reference-262144.json
+```
+
 ## Reproduce
 
 Complete the [786,432-token build](scaling.md#reproduce). Keep its active manifest until the quality check finishes. The command needs the archive and base model. It reports counts and digests without copying Python text into the results.

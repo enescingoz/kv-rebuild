@@ -649,6 +649,41 @@ class IndependentChecks(unittest.TestCase):
                 duration = median(q[step]["seconds"] for q in run["queries"])
                 self.assertIn(f"{duration:.3f} s", line)
 
+    def test_every_original_adjacent_target(self):
+        report = self.run_data("cpu-reference-262144")
+        for key, path in (
+            ("native_sha256", REF),
+            ("control_sha256", DATA / "audit-262144.json"),
+            ("scorer_sha256", Path(__file__).with_name("reference_quality.py")),
+        ):
+            self.assertEqual(report[key], sha256(path.read_bytes()).hexdigest())
+        self.assertEqual(report["identity"], self.run_data("audit-262144")["identity"])
+        self.assertEqual(report["head_device"], "cpu")
+        rows = report["scores"]
+        self.assertEqual([r["offset"] for r in rows], list(range(0, 262144, 512)))
+        self.assertEqual(sum(r["targets"] for r in rows), 262143)
+        for index, row in enumerate(rows):
+            self.assertEqual(row["targets"], 512 - (index == 511))
+            self.assertTrue(0 <= row["within_block"] <= 511)
+            self.assertTrue(
+                0 <= row["correct"] - row["within_block"] <= row["targets"] - 511
+            )
+            self.assertGreater(row["nll_sum"], 0)
+        checks = report["checks"]
+        self.assertEqual([c["end"] for c in checks], [*range(512, 131073, 512), 262144])
+        page = (ROOT.parent / "docs/position_quality.md").read_text()
+        for key in ("token_match", "hidden_match", "logits_match"):
+            self.assertIn(f"{sum(r[key] for r in checks)}/257", page)
+        for i in range(0, len(rows), 64):
+            subset = rows[i : i + 64]
+            hits = sum(r["correct"] for r in subset)
+            n = sum(r["targets"] for r in subset)
+            loss = sum(r["nll_sum"] for r in subset) / n
+            line = (
+                f"| {i * 512:,} | {hits:,}/{n:,} | {100 * hits / n:.2f}% | {loss:.3f} |"
+            )
+            self.assertIn(line, page)
+
     def test_quality_after_long_histories(self):
         data = self.run_data("quality-786432")
         build = self.run_data("seg-786432")
