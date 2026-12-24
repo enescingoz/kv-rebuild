@@ -43,3 +43,26 @@ done
 ```
 
 To repeat the negative control, omit `--aligned` from both the full and dictionary calls and choose new filenames. The negative control tests one and 64 query rows. The aligned runs test 512 query rows.
+
+## Can we query after the last archived token?
+
+The table above checks the last 512 positions *inside* the input. The [follow-up experiment](../experiments/query_boundary.py) appends three prompts separately *after* all 4,194,304 positions. Each prompt is followed by the same fixed newline so both readers see identical inputs. This checks prompt and one-token attention shapes. A fixed newline gives no information about which token the model would generate.
+
+- **Control** · Project all positions in 512-row batches. Keep both KV heads in the MLX-LM cache and use the stock first decoder block for the new inputs.
+- **Direct** · Build 32 temporary packed segments by gathering projected keys and values. Read one head at a time through the disk-backed decoder.
+- **Keys** · Load the next head’s keys while computing attention for the current head. Reuse the value buffer only after the GPU finishes.
+- **Checks** · Require identical prefix K and V digests, then compare the hidden-state digests and element counts at both steps for all three prompts. Each packed reader must read six full copies of the first layer’s packed payload.
+
+Run after the aligned full projection above. The control needs more memory than the readers. The explicit extrapolation flag keeps the original rotary settings beyond 131,072 positions. This is a test protocol. The table above contains only results from the earlier final-block test.
+
+```bash
+control=results/aligned-full.json
+ref=results/boundary-reference.json
+/usr/bin/time -lo results/boundary-reference.time python experiments/query_boundary.py reference \
+  --control "$control" --extrapolate --out "$ref"
+for mode in direct keys
+do
+  /usr/bin/time -lo "results/boundary-$mode.time" python experiments/query_boundary.py "$mode" \
+    --control "$control" --reference "$ref" --extrapolate --out "results/boundary-$mode.json"
+done
+```
