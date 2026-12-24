@@ -25,6 +25,34 @@ The verifier checks agreement with **MLX-LM on the same device and precision**. 
 | [Anchor from stock at 1,024](../runs/research/stock-1024.json) | Supplies independent hashes of the first 1,024 positions | [3.71 GB](../runs/research/stock-1024.time) |
 | [Full-width check from 1,024](../runs/research/audit-anchored.json) | Same 12/12 and all 28 layer hashes, 1,024 new rows | [1.09 GB](../runs/research/audit-anchored.time) |
 
+## Stream hidden rows through disk
+
+The [streaming verifier](../experiments/streamed_reference.py) keeps one 512-token hidden block in flight. It writes the next layer’s inputs to a private file while reading the previous layer’s output. It still runs both attention heads together in the original Qwen decoder. The optional `--direct` path synchronizes the GPU and writes new keys and values into preallocated BF16 storage.
+
+| 2,048-token comparison | Prefix recomputed | KV layers | Predictions and scores | Peak process |
+|---|---:|---:|---:|---:|
+| [Original cache, streamed rows](../runs/research/disk-stock.json) | 2,048 | 28/28 | 12/12 | [0.74 GB](../runs/research/disk-stock.time) |
+| [Direct writes](../runs/research/disk-direct.json) | 2,048 | 28/28 | 12/12 | [0.74 GB](../runs/research/disk-direct.time) |
+| [Direct writes, 1,024-token anchor](../runs/research/disk-anchor.json) | 1,024 | 28/28 | 12/12 | [0.74 GB](../runs/research/disk-anchor.time) |
+
+Both from-zero runs produced the same digest over the entire final hidden file, including all three continuations. The anchored run checked the first 1,024 positions against separate stock fingerprints. It stores only the new hidden rows. All three matched the earlier from-zero verifier. At 4M the [two-head memory test](first_layer.md#can-both-heads-fit-at-4m) covers **one layer only**.
+
+- **Scratch space** · Allow two files of 3,072 bytes per new position, plus branch rows and metadata. Each from-zero file here used 6,423,552 bytes. A full 4M pass from zero would need about 25.77 GB for two files, separate from the packed cache.
+- **Resume** · Repeat an interrupted command unchanged. The verifier checks code and input fingerprints, the last completed layer and its saved rows. An interrupted layer is recomputed. Use a fresh directory for each configuration and keep hidden data private.
+- **Independence** · Omit `--anchor` and `--directory` to recompute all positions. Anchored mode reads decoded prefix tensors from a packed archive and checks both heads against the designated control before use.
+
+Use the build and probe from the example below. To capture each peak, prefix the command with `/usr/bin/time -lo results/NAME.time`.
+
+```bash
+python experiments/streamed_reference.py --build "$build" --probe "$probe" \
+  --checkpoint results/stock-state --out results/disk-stock.json
+python experiments/streamed_reference.py --build "$build" --probe "$probe" --direct \
+  --checkpoint results/direct-state --out results/disk-direct.json
+python experiments/streamed_reference.py --build "$build" --probe "$probe" --direct \
+  --anchor results/stock-1024.json --directory results/segment-smoke \
+  --checkpoint results/anchor-state --out results/disk-anchor.json
+```
+
 ## Reproduce
 
 Start with the [two-segment example](segmented_dense.md#reproduce). Use a separate output file for each run. Capture memory with `/usr/bin/time -l -o results/name.time` before each Python command on macOS.

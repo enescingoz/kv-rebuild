@@ -48,7 +48,7 @@ To repeat the negative control, omit `--aligned` from both the full and dictiona
 
 The table above checks the last 512 positions *inside* the input. The [follow-up experiment](../experiments/query_boundary.py) appends three prompts separately *after* all 4,194,304 positions. Each prompt is followed by the same fixed newline so both readers see identical inputs. This checks prompt and one-token attention shapes. A fixed newline gives no information about which token the model would generate.
 
-**All 56,832 first-layer hidden values matched by digest** across the three prompts and three fixed newline steps. Only the direct reader stayed under 5 GB.
+**All 56,832 first-layer hidden values matched by digest** across the three prompts and three fixed newline steps. Of the two packed readers, only the direct reader stayed under 5 GB.
 
 | After the full 4M input | Peak process | Median prompt | Median newline |
 |---|---:|---:|---:|
@@ -75,4 +75,26 @@ do
   /usr/bin/time -lo "results/boundary-$mode.time" python experiments/query_boundary.py "$mode" \
     --control "$control" --reference "$ref" --extrapolate --out "results/boundary-$mode.json"
 done
+```
+
+## Can both heads fit at 4M?
+
+**Yes at layer one.** The [new control](../experiments/stream_boundary.py) retained both complete KV heads and the original 512-row projection shapes. It [peaked at 4.76 GB](../runs/research/stream-boundary.time) across the command, including the extra checks below. The earlier control peaked at 7.35 GB. Both projected every position independently.
+
+| 4,194,304-token input · layer 1 of 28 | [Measured result](../runs/research/stream-boundary.json) |
+|---|---:|
+| Both BF16 heads including 512 spare positions | 4,295,491,584 bytes |
+| Prefix K and V | Both full digests matched before and after all branches |
+| Last 512 hidden rows | 786,432/786,432 values matched by digest |
+| Three prompts and three fixed newline steps | 56,832/56,832 values matched by digest |
+| Raw attention differences across widths 6, 7 and 8 | 60/32,256 before the [rounding fix](full_reference.md#can-correct-token-choices-hide-numerical-errors), 0/32,256 after |
+
+The verifier releases the embedding weights after extracting a 72,453,120-byte table of **raw input embeddings**. It projects all keys and values in order and writes them directly into shared buffers. It skips earlier attention outputs because only the first layer can generate its KV without them. Later layers need those outputs. This run produced no vocabulary scores. It tests the memory cost of one full-width layer and numerical agreement on selected rows.
+
+Run after the original full projection and prompt controls above. Optionally add `--tape results/long/history.qbc` to reuse a matching [segmented build](segmented_dense.md) input. The reported run used the archive. Without that flag the script regenerates the same input from source. Both paths verify the input and archive hashes.
+
+```bash
+/usr/bin/time -lo results/stream-boundary.time python experiments/stream_boundary.py \
+  --control results/aligned-full.json --reference results/boundary-reference.json \
+  --extrapolate --out results/stream-boundary.json
 ```

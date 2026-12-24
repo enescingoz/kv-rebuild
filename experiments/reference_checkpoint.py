@@ -2,6 +2,7 @@
 
 import json
 import os
+from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
 
@@ -29,19 +30,29 @@ class Journal:
         return self.root / f"hidden-{depth}.bf16"
 
     def commit(self, chunks, branches, hashes, times):
-        depth = len(hashes)
-        if depth <= self.depth or len(times) != depth:
-            raise ValueError("Invalid audit checkpoint depth")
+        with self.writing(hashes, times) as append:
+            for group in [chunks, *branches]:
+                for x in group:
+                    append(x)
+
+    @contextmanager
+    def writing(self, hashes, times):
+        """Publish only after all rows, layer digests and timings are complete."""
         check = sha256()
         tmp = self.root / "pending.bf16"
         with tmp.open("wb") as f:
-            for group in [chunks, *branches]:
-                for x in group:
-                    if x.shape != (1, x.shape[1], HIDDEN):
-                        raise ValueError("Unexpected hidden geometry")
-                    data = raw(x).tobytes()
-                    f.write(data)
-                    check.update(data)
+
+            def append(x):
+                if x.ndim != 3 or x.shape != (1, x.shape[1], HIDDEN) or x.shape[1] < 1:
+                    raise ValueError("Unexpected hidden geometry")
+                data = raw(x).tobytes()
+                f.write(data)
+                check.update(data)
+
+            yield append
+            depth = len(hashes)
+            if depth <= self.depth or len(times) != depth or f.tell() == 0:
+                raise ValueError("Invalid audit checkpoint depth")
             f.flush()
             os.fsync(f.fileno())
         tmp.replace(self.data(depth))
@@ -64,7 +75,7 @@ class Journal:
             raise ValueError("Different audit settings")
         return bool(state["hashes"])
 
-    def restore(self, widths, expected):
+    def validated(self, expected):
         state = json.loads(self.path.read_bytes())
         hashes = state["hashes"]
         depth = len(hashes)
@@ -78,6 +89,11 @@ class Journal:
         source = self.data(depth)
         if digest(source) != state["sha256"]:
             raise ValueError("Corrupt reference checkpoint")
+        self.depth = depth
+        return source, hashes, state["times"]
+
+    def restore(self, widths, expected):
+        source, hashes, times = self.validated(expected)
         groups = []
         with source.open("rb") as f:
             for group in widths:
@@ -90,5 +106,4 @@ class Journal:
                 groups.append(rows)
             if f.read(1):
                 raise ValueError("Unexpected extra reference data")
-        self.depth = depth
-        return groups[0], groups[1:], hashes, state["times"]
+        return groups[0], groups[1:], hashes, times

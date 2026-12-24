@@ -391,6 +391,84 @@ class IndependentChecks(unittest.TestCase):
         self.assertEqual(ref["predictions"], 12)
         return ref
 
+    def check_code(self, report):
+        for name, fingerprint in report["implementation"].items():
+            file = Path(__file__).with_name(name + ".py")
+            self.assertEqual(sha256(file.read_bytes()).hexdigest(), fingerprint)
+
+    def test_disk_rows(self):
+        prior = self.run_data("audit-2048")
+        for mode in ("stock", "direct", "anchor"):
+            report = self.verify_audit(
+                "segment-smoke", "probe-2048-after", "disk-" + mode
+            )
+            self.check_code(report)
+            for key in ("last", "branches", "layer_sha256", "context"):
+                self.assertEqual(report[key], prior[key])
+            self.assertEqual(report["row_storage"], "disk")
+            self.assertEqual(report["direct_buffer"], mode != "stock")
+            self.assertEqual(report["anchor_tokens"], 1024 if mode == "anchor" else 0)
+            width = sum(row["input_tokens"] + 3 for row in prior["branches"])
+            self.assertEqual(
+                report["bytes_per_checkpoint"],
+                (2048 - report["anchor_tokens"] + width) * 1536 * 2,
+            )
+            if mode == "anchor":
+                self.assertEqual(
+                    report["anchor_sha256"],
+                    sha256((DATA / "stock-1024.json").read_bytes()).hexdigest(),
+                )
+            else:
+                self.assertIsNone(report["anchor_sha256"])
+                self.assertEqual(
+                    report["hidden_file_sha256"],
+                    self.run_data("disk-stock")["hidden_file_sha256"],
+                )
+
+    def test_two_heads_at_four_million(self):
+        ref = self.run_data("boundary-reference")
+        report = self.run_data("stream-boundary")
+        self.check_code(report)
+        self.assertEqual(
+            report["reference_sha256"],
+            sha256((DATA / "boundary-reference.json").read_bytes()).hexdigest(),
+        )
+        for key in (
+            "context",
+            "identity",
+            "layers_tested",
+            "control_sha256",
+            "kv_sha256",
+            "extrapolated",
+        ):
+            self.assertEqual(report[key], ref[key])
+        n = report["identity"]["tokens"]
+        self.assertEqual(n, 4194304)
+        self.assertEqual(report["cache_bytes"], (n + 512) * 2 * 2 * 128 * 2)
+        wide = json.loads((ROOT / "overnight/aligned-full.json").read_bytes())
+        target = next(r for r in wide["rows"] if r["n"] == n)["outputs"]["512"]
+        pairs = [(report["suffix"], target)]
+        for x, y in zip(report["queries"], ref["queries"], strict=True):
+            pairs.extend(zip(x, y, strict=True))
+        self.assertEqual(len(pairs), 7)
+        for x, y in pairs:
+            for k in ("elements", "hidden"):
+                self.assertEqual(x[k], y[k])
+        self.assertEqual(sum(x["elements"] for x, y in pairs), 843264)
+        checks = report["attention_widths"]
+        self.assertEqual([item["width"] for item in checks], [6, 7, 8])
+        self.assertEqual([item["old_unequal"] for item in checks], [18, 21, 21])
+        self.assertEqual([item["fixed_unequal"] for item in checks], [0] * 3)
+        self.assertEqual(sum(item["values"] for item in checks), 32256)
+        (peak,) = (
+            int(row.split()[0])
+            for row in (DATA / "stream-boundary.time").read_text().splitlines()
+            if row.endswith("peak memory footprint")
+        )
+        self.assertLess(peak, 5_000_000_000)
+        self.assertLessEqual(max(report["process_peaks"].values()), peak)
+        self.assertGreater(peak, report["cache_bytes"])
+
     def test_prompt_width_regression(self):
         report = self.run_data("attention-widths")
         self.assertTrue(report["passed"])
