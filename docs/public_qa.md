@@ -1,0 +1,49 @@
+# Finding a session and answering a question are different tests
+
+**461/470** answerable questions had every required session in the top ten within the right history. **110/470** generated answers matched the reference under a local word-based rule using only five retrieved sessions. A high search score can coexist with unreliable answers.
+
+These are development runs on the [LongMemEval-S cleaned release](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned/tree/98d7416c24c778c2fee6e6f3006e7a073259d48f). The original [benchmark](https://github.com/xiaowu0162/LongMemEval) uses a different evaluation protocol. We made no external calls to judge outputs. The figures below are local diagnostics and should not be compared to official answer scores.
+
+## Search
+
+All 13 archives had 4,194,304 tokens. We verified every token against the source IDs. Their digests and every baseline rank matched the [earlier retrieval experiment](conversation_search.md). The mixed test deliberately removes history boundaries between simulated users. It can contain ambiguous questions or duplicate sessions.
+
+| All required sessions retrieved | Earlier combination | With reranking | Gained / lost |
+|---|---:|---:|---:|
+| Own history, top 5 | 432/470 | **435/470** (92.6%) | 11 / 8 |
+| Own history, top 10 | 455/470 | **461/470** (98.1%) | 8 / 2 |
+| Mixed 4M, top 5 | 266/470 | **304/470** (64.7%) | 44 / 6 |
+| Mixed 4M, top 10 | 322/470 | **345/470** (73.4%) | 26 / 3 |
+
+- BGE and BM25 shortlist 16 sessions per search scope. The second pass scores excerpts with Qwen3-Reranker-0.6B, then adds reciprocal scores from the initial and second ranks. Each score is `1 / (5 + zero_based_rank)`. The rest of the list stays in place.
+- Excerpts use query words weighted by inverse session frequency across the archive. We favor user statements, select up to 1,550 characters per session and restore message order. The index uses dates, roles and text. No answer labels enter the ranking functions.
+- The [two-scope run](../runs/overnight/public-qa.json) took a median 3.01 s to search both scopes and load excerpts for both. It [peaked at 4.11 GB](../runs/overnight/public-qa.time). The earlier first-pass index alone ranked in about 21 ms. The timings cover different work.
+
+## Reading the top five within the right history
+
+| 4-bit Qwen2.5-1.5B-Instruct | Exact words | Contains reference | Mean token F1 | Abstained correctly | False abstentions |
+|---|---:|---:|---:|---:|---:|
+| Baseline ranks, short excerpts | 34/470 | 139/470 | 26.2% | 1/30 | 5/470 |
+| Reranked, short excerpts | 36/470 | 139/470 | 26.8% | 3/30 | 4/470 |
+| [Reranked, longer user turns and examples](../runs/overnight/focused-qa.json) | **110/470** | 132/470 | **40.1%** | 2/30 | 2/470 |
+
+The last row changes both the selected text and prompt. It keeps up to 2,800 characters of user messages per session and includes excerpts from assistant turns for some questions. It adds short, invented formatting examples. The reader has access to the question, current date and archived passages. Only the original search ranks are reused. We designed this follow-up after inspecting aggregate results on this dataset. It is a paired development comparison.
+
+- All 500 questions ran in each condition. We measure text overlap on the 470 answerable items. We count a reply of “Unknown” as abstention on the 30 missing-answer items.
+- Exact words require the same lowercased sequence of words and numbers, retaining signs and percent symbols. F1 measures overlap with word multiplicities. A longer sentence containing the reference can fail exact match. Conversely, a wrong answer can contain the reference. These scores cannot establish semantic accuracy.
+- In the last row, the reference appeared literally in **213/470** input excerpts. **106/470** replies matched exactly with all required sessions retrieved. Preferences had **0/30** exact answers and temporal reasoning **11/127**. Reference answers can be long or require calculation.
+- Reading and generating from saved ranks took a median **1.02 s** in the [focused reader](../experiments/focused_qa.py). This excludes search and index construction. [Peak process memory was 2.55 GB](../runs/overnight/focused-qa.time). These readers operate on retrieved text and do not use KV replay.
+
+## Reproduce
+
+Use [the dataset](conversation_search.md#reproduce), [the encoder and reader](history.md#reproduce-locally) and [the reranker](role_search.md#reproduce). Keep the raw dataset local. Reports store row indices, ranks, timings and derived scores without conversation or answer text.
+
+```bash
+models="$HOME/models/kv-rebuild"
+data=data/longmemeval_s.json
+mkdir -p results
+python experiments/longmemeval_qa.py --data "$data" --dense "$models/dense" \
+  --reranker "$models/reranker" --reader "$models/instruct" --out results/public-qa.json
+python experiments/focused_qa.py --data "$data" --reader "$models/instruct" \
+  --rankings results/public-qa.json --out results/focused-qa.json
+```
