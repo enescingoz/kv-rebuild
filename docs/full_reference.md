@@ -40,4 +40,8 @@ python experiments/full_reference.py --build "$build" --probe "$probe" --anchor 
   --directory results/segment-smoke --out results/audit-anchored.json
 ```
 
+### Restart a long reference pass
+
+Add `--checkpoint results/reference-state --checkpoint-layers 4` to the reference command. Repeat the command with the same input files after an interruption. The [checkpoint writer](../experiments/reference_checkpoint.py) saves the hidden rows for the active input and the three private continuations. Before resuming it verifies the implementation, input hashes, completed layer digests and saved rows. Use a separate private checkpoint directory for each prefix. A resumed process reports its own elapsed time and the depth it restored.
+
 Run `python3 experiments/test_research_results.py` to check the archived digests without loading the model. The [failure tests](../experiments/test_full_reference.py) cover wrong offsets, corrupted anchors, invalid extrapolation and changed early predictions.
