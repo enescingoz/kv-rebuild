@@ -104,6 +104,22 @@ done
 
 For a live question, use `bounded_citations.read((model, tokenizer), records, date, question)` on the authorized excerpts from `cited_reader.select`. Check the returned status and original message spans before relying on the answer.
 
+## Where do answers still fail?
+
+**On questions spanning conversations, 95 of 121 prompts included marked turns from all required sessions. Only five answers both cited the required turns and matched the reference.** Reading and combining evidence remain problems even when search finds it.
+
+| Question type | Questions | Evidence shown | Evidence cited | Exact answer | Both cited and exact |
+|---|---:|---:|---:|---:|---:|
+| Single session, user | 64 | 64 | 54 | 45 | 37 |
+| Single session, assistant | 56 | 53 | 44 | 28 | 23 |
+| Single session, preference | 30 | 30 | 17 | 0 | 0 |
+| Updated information | 72 | 70 | 25 | 38 | 16 |
+| Multiple sessions | 121 | 95 | 29 | 16 | 5 |
+| Temporal reasoning | 127 | 97 | 59 | 21 | 9 |
+| **All answerable** | **470** | **409** | **228** | **148** | **90** |
+
+[Reader after retry](../runs/research/retry-4b.json) · [Evidence checks](../runs/research/retry-4b-audit.json). Evidence means that each required session contributes an excerpt from a marked turn. Exact answers are counted separately from citations. Open-ended preferences are particularly difficult to score by string equality. A zero here means no normalized text matches.
+
 ## Which messages contain the evidence?
 
 **At the same number of excerpts per question, word overlap covered 20 more questions than the model’s citations.** It gained 59 and lost 39. The more complex rule gained 56 and lost 42. Both rules start with the same five ranked conversations within the user’s own history.
@@ -130,4 +146,29 @@ Use the same private pack and variables as above. The second command creates a s
   --baseline runs/research/reader-4b.json --out results/message-selection.json
 python experiments/shortlist.py --pack "$pack" --rankings "$ranks" --limit 5 \
   --out results/short5.json
+```
+
+## Does a separate model help select messages?
+
+**MiniLM found marked evidence for 33 additional questions at five excerpts each** relative to word overlap. Both started with the same five conversations from BGE and Qwen search. This comparison measures excerpt selection. It tells us nothing about the accuracy of the generated answers.
+
+| How many excerpts per question? | Word overlap | Speaker and nearby turns | MiniLM | MiniLM plus overlap |
+|---|---:|---:|---:|---:|
+| Match Qwen’s citation count | 248 | 242 | **262** | 255 |
+| Five | 336 | 337 | **369** | 354 |
+| Ten | — | 376 | **395** | 393 |
+
+- **Denominator** · 470 answerable questions. At most 409 already had a marked turn from every required session in the input. The matched row keeps even the zero counts. MiniLM gained 62 and lost 28 relative to the 228 questions covered by Qwen’s own citations.
+- **Method** · [MiniLM](../experiments/message_neural.py) scores each question paired with an excerpt and its speaker. Break ties with lexical rank. For the combined score, add the reciprocal ranks, each with a constant of five added to its zero-based rank. The joint score did worse than using MiniLM alone at all three limits.
+- **Cost** · Local inference on the CPU for 15,225 pairs took 357.63 s. The [process peak](../runs/research/message-neural.time) was 0.35 GB. The [report](../runs/research/message-neural.json) contains counts and input fingerprints. No weights were updated.
+- **Scope** · The [standalone word index](contrast_memory.md#search-archived-messages-without-model-weights) can search histories without either neural stage. Full-attention reconstruction is a separate Qwen2.5-1.5B experiment.
+
+Use the [MiniLM checkpoint](history.md#reproduce-locally) and the private pack from above. The scores checkpoint belongs in the private results directory.
+
+```bash
+VECLIB_MAXIMUM_THREADS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  /usr/bin/time -lo results/message-neural.time python experiments/message_neural.py \
+  --data "$data" --pack "$pack" --rankings "$ranks" --trial runs/research/retry-4b.json \
+  --control runs/research/message-selection.json --model "$HOME/models/kv-rebuild/rank" \
+  --progress results/message-neural.progress --out results/message-neural.json
 ```

@@ -1,0 +1,59 @@
+{
+  "sha256": {
+    "pack": "93010b135e58162314f8cf42df14767d813e438dd4d2a2abbdde12cfd55d5963",
+    "rankings": "56c5a77db26297748de816b3600cd4bd920fc3a1d11996e6fa6ea361b3813b91",
+    "minilm": "821d1aa69520101d6e0737f78a042ae25b19e5cb9160701909d10434f4aeb0ae",
+    "tokenizer": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+    "script": "4e6003a47416d3fb232774583fd144193ca5eb8a2367078425670f0dc371e072",
+    "semantic": "eefd354eca03e3c6f2b7dc5b67f13fdf0ae9546a9d90778c304554b472f68c31",
+    "control": "fb2e7ab981992a4977b6e8749297a2306efc7d6e67b66325e8bec032bd8719a8",
+    "data": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+    "trial": "c1f17f9d89832dc394afa2bb7add4bbdaa3b2e44f2ad0a35fc65ecc7eba1a8bb"
+  },
+  "questions": 470,
+  "seconds": 357.6307644579938,
+  "scores": {
+    "minilm": {
+      "count": 2243,
+      "relevant": 618,
+      "complete": 262,
+      "gained": 62,
+      "lost": 28
+    },
+    "fused": {
+      "count": 2243,
+      "relevant": 601,
+      "complete": 255,
+      "gained": 64,
+      "lost": 37
+    },
+    "minilm5": {
+      "count": 2350,
+      "relevant": 767,
+      "complete": 369,
+      "gained": 157,
+      "lost": 16
+    },
+    "fused5": {
+      "count": 2350,
+      "relevant": 743,
+      "complete": 354,
+      "gained": 148,
+      "lost": 22
+    },
+    "minilm10": {
+      "count": 4700,
+      "relevant": 838,
+      "complete": 395,
+      "gained": 171,
+      "lost": 4
+    },
+    "fused10": {
+      "count": 4700,
+      "relevant": 834,
+      "complete": 393,
+      "gained": 169,
+      "lost": 4
+    }
+  }
+}

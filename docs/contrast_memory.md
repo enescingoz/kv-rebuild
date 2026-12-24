@@ -55,3 +55,24 @@ python experiments/contrast_memory_eval.py --data data/longmemeval_s.json --out 
 python experiments/coverage_union.py --data data/longmemeval_s.json --out results/coverage.json
 PYTHONPATH=experiments python -m unittest test_contrast_memory
 ```
+
+## Search archived messages without model weights
+
+The [lexical archive experiment](../experiments/lexical_archive.py) uses Qwen’s tokenizer to encode and decode archived text. It needs no embedding model, neural reranker or language model for retrieval.
+
+1. Verify the 13 original 4M archives by digest. Read only the pool sizes and tape metadata from the layout report.
+2. Build a separate compressed word index for each authorized history from the speaker and text of each turn. Score every conversation in that history. Mixed histories are excluded from this test.
+3. Retrieve excerpts of the five highest-ranked sessions. Validate speaker, date, message and token ranges against the tape. Compare word overlap with the speaker-aware rule at five and ten excerpts.
+4. Save ten word-overlap matches per question, or all available excerpts if fewer, in source order for a separate reader. Score annotated turns only after selecting the excerpts for the pool.
+
+The benchmark harness keeps the underlying structured messages for boundary checks. Index sizes cover the word postings for the evaluated histories. They exclude the archive, source metadata and private prompts. The score measures evidence retrieval. Answer generation needs a reader.
+
+Use the [pinned dataset and tokenizer](conversation_search.md#reproduce). Keep the pack and progress file private. Repeat the same command after an interruption to resume from the last verified archive.
+
+```bash
+mkdir -p results
+RAYON_NUM_THREADS=1 /usr/bin/time -lo results/lexical-archive.time \
+  python experiments/lexical_archive.py --data data/longmemeval_s.json \
+  --pack results/lexical-archive.pack.json --progress results/lexical-archive.progress \
+  --out results/lexical-archive.json
+```

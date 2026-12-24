@@ -179,6 +179,65 @@ class ReaderControl(unittest.TestCase):
             [148, 228, 90, 5, 21, 2337],
         )
 
+    def test_optional_neural_selection(self):
+        ref = DATA / "message-selection.json"
+        old = json.loads(ref.read_bytes())
+        neural = json.loads((DATA / "message-neural.json").read_bytes())
+        hashes = neural["sha256"]
+        self.assertEqual(hashes["control"], sha256(ref.read_bytes()).hexdigest())
+        for k in ("pack", "data", "trial", "rankings"):
+            self.assertEqual(hashes[k], old["sha256"][k])
+        for key, script in (
+            ("script", "message_neural.py"),
+            ("semantic", "semantic.py"),
+        ):
+            self.assertEqual(
+                hashes[key],
+                sha256(Path(__file__).with_name(script).read_bytes()).hexdigest(),
+            )
+        self.assertEqual(neural["questions"], 470)
+        base = old["scores"]["model"]
+        for suffix, count, alone, joint in (
+            ("", 2243, 262, 255),
+            ("5", 2350, 369, 354),
+            ("10", 4700, 395, 393),
+        ):
+            for stem, covered in (("minilm", alone), ("fused", joint)):
+                result = neural["scores"][stem + suffix]
+                self.assertEqual(result["count"], count)
+                self.assertEqual(result["complete"], covered)
+                self.assertEqual(
+                    base["complete"] + result["gained"] - result["lost"], covered
+                )
+                self.assertLessEqual(result["relevant"], count)
+
+    def test_evidence_and_answers_by_question_type(self):
+        groups = {
+            "single-session-user": "Single session, user",
+            "single-session-assistant": "Single session, assistant",
+            "single-session-preference": "Single session, preference",
+            "knowledge-update": "Updated information",
+            "multi-session": "Multiple sessions",
+            "temporal-reasoning": "Temporal reasoning",
+        }
+        page = (ROOT.parent / "docs/cited_reader.md").read_text()
+        trial = json.loads((DATA / "retry-4b.json").read_bytes())["queries"]
+        audit = json.loads((DATA / "retry-4b-audit.json").read_bytes())["queries"]
+        pairs = list(zip(trial, audit, strict=True))
+        self.assertEqual(set(groups), {r["type"] for r in trial})
+        for key, title in groups.items():
+            rows = [
+                (r, a) for r, a in pairs if r["type"] == key and not r["unanswerable"]
+            ]
+            shown = sum(a["stage"] in ("cited_turn", "uncited_turn") for _, a in rows)
+            cited = sum(r["labelled_turns"] for r, _ in rows)
+            exact = sum(r["exact"] for r, _ in rows)
+            both = sum(r["labelled_turns"] and r["exact"] for r, _ in rows)
+            self.assertIn(
+                f"| {title} | {len(rows)} | {shown} | {cited} | {exact} | {both} |",
+                page,
+            )
+
     def test_archived_date_sources(self):
         dated = json.loads((DATA / "dated-trial.json").read_bytes())
         trial = json.loads((DATA / "duration-trial.json").read_bytes())
