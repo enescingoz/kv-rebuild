@@ -202,6 +202,8 @@ def next_segment(args, state, archive, ids, stock, *, max_layers=None):
             for f in Path(temp).iterdir():
                 f.replace(root / f.name)
         current["layers"].append(files)
+        if "producer" in state:
+            record["producer_sha256"] = state["producer"]["sha256"]
         current["results"].append(record)
         checkpoint = i + 1 == stop or (i + 1) % args.checkpoint_layers == 0
         if checkpoint:
@@ -231,6 +233,52 @@ def next_segment(args, state, archive, ids, stock, *, max_layers=None):
     return seal
 
 
+def implementation():
+    """Fingerprint the local numerical path without publishing environment values."""
+    names = (
+        "segmented_dense.py",
+        "dense_heads.py",
+        "dense_reference.py",
+        "staged_dense.py",
+        "unified_head.py",
+        "packed_archive.py",
+        "packed_kv.py",
+        "bf16_codec.c",
+        "native.py",
+        "cone.py",
+    )
+    return {
+        "sources": {name: digest(Path(__file__).with_name(name)) for name in names},
+        "overrides": {
+            k: sha256(v.encode()).hexdigest()
+            for k, v in os.environ.items()
+            if k.startswith("MLX_SDPA_")
+            or k in ("MLX_METAL_GPU_ARCH", "MLX_METAL_RUNTIME_COMPILE")
+        },
+    }
+
+
+def bind_producer(state):
+    """Leave legacy steps unattributed. Never silently change a pinned producer."""
+    source = implementation()
+    tag = sha256(json.dumps(source, sort_keys=True).encode()).hexdigest()
+    layers = [layer for r in state["reports"] for layer in r["layers"]]
+    layers.extend(state.get("current", {}).get("results", []))
+    first = next(
+        (j for j, r in enumerate(layers) if "producer_sha256" in r), len(layers)
+    )
+    expect = {"implementation": source, "sha256": tag, "legacy_layer_steps": first}
+    if (
+        state.get("producer", expect) != expect
+        or ("producer" not in state and first != len(layers))
+        or any(r.get("producer_sha256") != tag for r in layers[first:])
+    ):
+        raise ValueError(
+            "Checkpoint producer changed. Restore its code and MLX settings or start a fresh directory."
+        )
+    state["producer"] = expect
+
+
 def initialize(args, info, tape):
     root = args.directory
     expected = {
@@ -254,6 +302,8 @@ def initialize(args, info, tape):
         root.mkdir(mode=0o700)
         (root / "history.qbc").write_bytes(tape.data)
         state = {**expected, "segments": [], "reports": []}
+    bind_producer(state)
+    if not args.resume or not (root / "progress.json").exists():
         save_progress(root / "progress.json", state)
     return state
 
@@ -314,6 +364,7 @@ def run(args):
         "segment": args.segment,
         "resumed_after": resume_at,
         "segments": state["reports"],
+        "producer": state["producer"],
         "packed_bytes": store.packed_bytes,
         "manifest_sha256": digest(root / "packed.json"),
         "manifest_bytes": (root / "packed.json").stat().st_size,

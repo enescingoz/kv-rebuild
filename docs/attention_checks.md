@@ -91,3 +91,73 @@ done
 ```
 
 For the [262,144-token check](extended_cache.md#independent-check), retain the original full-width audit checkpoint and pass its directory and matching local reports to `hidden_audit.py`. Omit `--require-all` for older builds that lack raw digests.
+
+## Can a chain of checks reproduce a fresh run?
+
+**12/12 predictions and 1,823,232 logits matched stock Qwen at 3,072 tokens.** This is a small control for verifying longer runs a segment at a time. It uses Qwen2.5-1.5B BF16 with the original position settings.
+
+| Step | Result | Process peak |
+|---|---|---:|
+| [Packed build](../runs/research/chain-build.json) | Stop at layer 5 of segment 1, then resume through 3 segments | [0.63 GB](../runs/research/chain-stop.time) and [1.10 GB](../runs/research/chain-build.time) |
+| [Reopened reader](../runs/research/chain-probe.json) | Three prompts, four predictions each | [1.15 GB](../runs/research/chain-probe.time) |
+| [Chained reference](../runs/research/chain-tail.json) | Start with [stock at 1,024](../runs/research/stock-1024.json), verify [through 2,048](../runs/research/budget-anchored.json), then recompute the next 1,024 positions | [0.74 GB](../runs/research/chain-tail.time) on the last link |
+| [Fresh reference](../runs/research/chain-fresh.json) | Start at position zero, both heads together, ordinary cache writes | [0.74 GB](../runs/research/chain-fresh.time) |
+| [Stock MLX-LM](../runs/research/chain-stock.json) | Probe at 3,072 before processing one final reserved 512-token block | [3.81 GB](../runs/research/chain-stock.time) |
+| [Compare the chain](../runs/research/chain-verify.json) | All 56 K and V digests matched the fresh reference, along with 1,638,912 raw final hidden values from 1,024 new and 43 private rows | [0.15 GB](../runs/research/chain-verify.time) |
+
+- [Check the reports](../experiments/reference_chain.py) against a trusted starting digest. Each link must name its exact predecessor, preserve earlier segment fingerprints and account for every newly computed position. The final stock comparison covers three prompts. It cannot establish agreement for arbitrary input.
+- New packed checkpoints record source digests and MLX attention overrides. A change on resume stops the builder. Older steps remain explicitly untracked. The original runtime and weights checks still apply.
+- [Negative controls](../experiments/test_reference_chain.py) reject swapped parents, changed historical KV, incomplete implementation records, changed runtime overrides and a corrupted logit fingerprint even when the chosen token stays the same.
+- The two-link test ran inside Qwen's original window. The largest independent whole-model prediction check remains [262,144](extended_cache.md). Timing includes repeated model and file setup. The small test did not show a speedup.
+
+### Repeat the chain
+
+Use the earlier 2,048-token reports as the first link. To regenerate that link locally, replace all three paths together with the matching outputs from [the budgeted example](#reproduce). The final reference gets one extra block so the stock test probes exactly after 3,072 tokens.
+
+```bash
+mkdir -p results
+dir=results/chain
+build=results/chain-build.json
+probe=results/chain-probe.json
+base=runs/research
+args=(--native "$base/segment-reference.json" --tokens 3072 --segment 1024
+      --checkpoint-layers 4 --resume --directory "$dir" --out "$build")
+python experiments/segmented_dense.py "${args[@]}" --layer-budget 5
+python experiments/segmented_dense.py "${args[@]}"
+python experiments/packed_probe.py --directory "$dir" --build "$build" --after --out "$probe"
+python experiments/streamed_reference.py --build "$build" --probe "$probe" --directory "$dir" \
+  --anchor "$base/budget-anchored.json" --direct --checkpoint results/tail-state --out results/tail.json
+python experiments/streamed_reference.py --build "$build" --probe "$probe" \
+  --checkpoint results/fresh-state --out results/fresh.json
+python experiments/dense_reference.py --tokens 3584 --steps 4 --out results/stock.json
+python experiments/reference_chain.py --root "$base/stock-1024.json" \
+  --root-sha256 480162f1ad1665fba756658e00efbdf4eca56dbf6e33e8fbac361662a93b73f0 \
+  --link "$base/budget-anchored.json" "$base/budget-check.json" "$base/budget-probe.json" \
+  --link results/tail.json "$build" "$probe" \
+  --fresh results/fresh.json results/fresh-state/hidden-28.bf16 \
+  --stock results/stock.json --out results/chain-verify.json
+```
+
+## What survives a full disk read?
+
+The [CPU readback](../runs/research/readback-786432.json) decoded **16.92 GB** of packed KV to **22.55 GB** of BF16 data in chunks. It checked all **336** cumulative K and V fingerprints across 28 layers and six segment ends. The [process](../runs/research/readback-786432.time) peaked at **0.30 GB** and took 54.62 s. No model ran in this step.
+
+| Compared against | What matched |
+|---|---|
+| Packed builder | Every saved cumulative fingerprint through 786,432 |
+| [Stock control](../runs/overnight/native-reference.json) | All 28 KV layers at 131,072 |
+| [Separate extension](../runs/overnight/extension-control.json) | All 117,440,512 appended bytes by digest over the next 4,096 positions |
+| [Wide projection](../runs/overnight/aligned-full.json) | Both KV heads of layer 1 at 131,072 and 524,288 |
+| [Million-token run](../runs/overnight/million-build.json) | Normalized hidden and vocabulary fingerprints at all six block ends |
+
+[The checker](../experiments/history_readback.py) reads each packed file once. It hashes the first head in order and saves a running hash at every boundary. It feeds the second head to each applicable hash. The extension control uses a separate hash over **only the appended rows**. A storage match does not independently verify the builder's attention arithmetic or the longer queries.
+
+Use an unchanged [786,432-token build](scaling.md#extending-to-786432) backed by the full Python tape. The example uses the checked-in reference reports.
+
+```bash
+old=runs/overnight
+python experiments/history_readback.py --directory results/long --build results/seg-786432.json \
+  --native "$old/native-reference.json" --staged "$old/million-build.json" \
+  --first "$old/aligned-full.json" --base "$old/staged-native.json" \
+  --extension "$old/extension-control.json" --out results/readback-786432.json
+```

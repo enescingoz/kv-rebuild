@@ -10,6 +10,8 @@
 
 | Test | Reference | Result | Records |
 |---|---|---|---|
+| [Chained verification](attention_checks.md#can-a-chain-of-checks-reproduce-a-fresh-run) | Fresh full-width replay and stock Qwen at 3,072 | **12/12** predictions and **1,823,232** logits matched stock | [Chain](../runs/research/chain-verify.json) |
+| [CPU readback](attention_checks.md#what-survives-a-full-disk-read) | Six cumulative checkpoints through 786,432 | **336/336** KV digests matched the builder. Storage check only | [Readback](../runs/research/readback-786432.json) |
 | [Known attention outputs at 4M](attention_checks.md) | Two synthetic BF16 paths, 16 cases | 0 differences in **1,694,208** values per path. The mask-off control changed 24 | [Result](../runs/research/mix-4194304.json) · [4.43 GB peak](../runs/research/mix-4194304.time) |
 | [Final hidden rows](attention_checks.md#which-hidden-rows-matched) | 2,048-token budgeted build, older 262,144 audit | All 2,048 raw final rows matched in the small run. 257 normalized blocks matched in the larger run | [Small](../runs/research/final-rows-small.json) · [Larger](../runs/research/final-rows-262144.json) |
 | [Native cache](dense_archive.md) | Stock Qwen, 131,072 tokens | 🟢 **28/28** KV layers and **256/256** prefill blocks matched | [Stock](../runs/overnight/native-reference.json) · [Staged](../runs/overnight/staged-native.json) |

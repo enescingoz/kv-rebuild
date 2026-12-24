@@ -1,0 +1,41 @@
+{
+  "script": "fdc8319fe96044816804d05b923a8e7489235acca4503dfbc634b685dd80f498",
+  "root": "480162f1ad1665fba756658e00efbdf4eca56dbf6e33e8fbac361662a93b73f0",
+  "root_tokens": 1024,
+  "context": {
+    "max_position_embeddings": 131072,
+    "rope_theta": 1000000.0,
+    "rope_scaling": null,
+    "use_sliding_window": false
+  },
+  "links": [
+    {
+      "audit": "219f851a52744d81fbbb77e5557f6a45773a5c4db32dad8224a607366b5c85ca",
+      "build": "1a2a6a49af2d52d29ac4e12ed0ebc2fc4060a33da0beca9d176d12a9f8ffdd28",
+      "probe": "10dc91b49e185c39bfde183239696d47324b7957877b3edc9768b884ad7a3047",
+      "from": 1024,
+      "to": 2048,
+      "layers": 28,
+      "predictions": 12
+    },
+    {
+      "audit": "6cda65237213c5414eead24eea7e1e578afe7d11160dd67fcd7b63863743fc6c",
+      "build": "9a370dab5f9b2942ea13235035d502fbd5733fe42fde661fe97048b2a7fa8b71",
+      "probe": "5912716dc5dc01303a471d69900e84c969f34bbbd29ec8c47dca7718baaafaed",
+      "from": 2048,
+      "to": 3072,
+      "layers": 28,
+      "predictions": 12
+    }
+  ],
+  "fresh": {
+    "audit": "e1fa765c95e2572a23b367a05279ce29389be60a68eb0c1267918100f05ad591",
+    "suffix_and_private_values": 1638912
+  },
+  "stock": {
+    "reference": "f3e4fa7edd29a2036e9f946655a18f3b18f1a06f2ed1d977c406b1a8230a3ff7",
+    "prefix": 3072,
+    "predictions": 12,
+    "logits": 1823232
+  }
+}
