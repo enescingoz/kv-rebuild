@@ -10,6 +10,7 @@
 
 | Test | Reference | Result | Records |
 |---|---|---|---|
+| [Selecting KV pages](page_selection.md) | Three prompts after 262,144 tokens | Replaced **5.90%** of page uses with no BF16 differences on 387,072 attention values. The simulation still read every page | [Gap 8](../runs/research/gap8-262144.json) |
 | [First and last reports](reported_updates.md) | 36 fresh synthetic stories, 26 checks each | Choosing by date recovered **270/576** quotes with the right source. Only **1/36** passed all controls and wording changes | [Scores](../runs/research/report-blind.json) |
 | [Draft from an earlier reply](attention_checks.md#can-a-previous-reply-save-a-scan) | Two new prompts after 917,504 tokens | **8/8** matched a direct decode with the same archive. Four scans, 355 s vs 239 s directly | [Trial](../runs/research/tree-917504.json) · [Peak](../runs/research/tree-917504.time) |
 | [Three prompts sharing one prefix](attention_checks.md#can-three-independent-prompts-share-four-reads) | Three four-token replies at 262,144 tokens | **67.69 → 22.56 GB** read. **12/12** matched the full-width reference in both prompt orders | [Batch](../runs/research/joined-262144.json) · [Peak](../runs/research/joined-262144.time) |

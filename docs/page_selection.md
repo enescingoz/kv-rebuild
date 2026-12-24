@@ -1,0 +1,54 @@
+# Can we skip low-scoring KV pages without changing predictions?
+
+**On three prompts after 262,144 tokens, a score threshold preserved 12/12 prediction records.** Replacing a fixed fraction of pages changed attention values even when we kept 93.75% of the history. Neither result guarantees future predictions.
+
+## First test · keep a fixed fraction
+
+We scored all historical keys against the six queries sharing each KV head. For every 128-row page, we kept the strongest match relative to each query’s best logit, including the private suffix. A page survives if it ranks highly for even one query.
+
+| On the second prediction of prompt 0 | Keep 6.25% | Keep 50% | Keep 93.75% |
+|---|---:|---:|---:|
+| [2,048 positions](../runs/research/effect-2048.json), zero discarded values | 40,980 | 34,144 | 20,707 |
+| 2,048 positions, remove keys and values | 41,863 | 35,885 | 21,020 |
+| [262,144 positions](../runs/research/effect-262144.json), zero discarded values | 35,971 | 12,794 | 1,076 |
+| 262,144 positions, remove keys and values | 35,701 | 12,491 | 1,083 |
+
+Each cell counts **different BF16 attention values out of 43,008** across 28 layers, two KV heads, six queries and 128 channels. The [diagnostic](../experiments/page_effect.py) always passed the original dense result to the next layer. It compared both baseline predictions with an independent full-width audit. Zeroing values preserves the attention dimensions. Removing rows can also change reduction order. The processes peaked at [0.87 GB](../runs/research/effect-2048.time) and [1.74 GB](../runs/research/effect-262144.time).
+
+## Second test · require a gap for all six queries
+
+The [threshold experiment](../experiments/gapped_pages.py) computes per-coordinate minimum and maximum keys for each page. [Quest](https://arxiv.org/abs/2406.10774) also uses page extrema for query-dependent selection. Here we kept the original tensor shape to test numerical agreement with the exact reader.
+
+1. For a positive query coordinate, use the page maximum. For a negative one, use the minimum. Sum the products and apply the attention scale to estimate an upper bound for each query.
+2. Always retain the first and last page and each query’s highest-bound page. Score their actual keys together with the private suffix to obtain a lower estimate of the best score.
+3. Consider a page weak only if **all six** upper estimates fall below their respective best retained scores by more than the specified gap. Keep one weak page, use its first key for all omitted rows and set their values to zero.
+4. Forward the modified result even when it differs. We compare against dense attention at the current inputs and separately check complete predictions against the [independent audit](../runs/research/audit-262144.json).
+
+| Gap | Replaced page uses / 1,032,192 | Groups affected / 504 | BF16 differences / 387,072 | Prediction records matched | Peak process |
+|---|---:|---:|---:|---:|---:|
+| [24](../runs/research/gap24-262144.json) | 21,409 (2.07%) | 30 | 0 | 12/12 | [1.74 GB](../runs/research/gap24-262144.time) |
+| [8](../runs/research/gap8-262144.json) | 60,913 (5.90%) | 76 | 0 | 12/12 | [1.76 GB](../runs/research/gap8-262144.time) |
+
+- A record includes the greedy ID and digests of the hidden state and all 151,936 BF16 logits. Each prompt starts after the full 262,144 positions, extrapolating Qwen's original rotary settings beyond 131,072.
+- Three prompts × three single-token steps × 28 layers × two heads gives 504 groups. The initial prompt pass was dense. Counts include groups that had nothing to replace. The same historical page can occur in nine different decisions.
+- **This simulation still read the entire archive.** Three prompts shared each scan, consuming 22.56 GB across four scans. The selected pages differ across queries. Substitutions in one branch may save no disk traffic in a shared batch.
+- The score estimates use floating point. They do not prove equality of softmax normalization, values or rounded outputs. These are development results on three known prompts. We did not retrain the model.
+
+## Reproduce
+
+Prepare the [2K control](full_reference.md) and [262K archive](extended_cache.md). Run before appending to the latter.
+
+```bash
+python experiments/page_effect.py --directory results/segment-smoke \
+  --build results/segment-smoke.json --audit results/audit-2048.json \
+  --question 0 --out results/effect-2048.json
+args=(--directory results/long --build results/seg-262144.json \
+      --audit results/audit-262144.json --extrapolate)
+/usr/bin/time -lo results/effect-262144.time python experiments/page_effect.py \
+  "${args[@]}" --question 0 --out results/effect-262144.json
+for gap in 24 8; do
+  /usr/bin/time -lo "results/gap$gap-262144.time" python experiments/gapped_pages.py \
+    "${args[@]}" --probe results/probe-262144-after.json --gap "$gap" \
+    --out "results/gap$gap-262144.json"
+done
+```
