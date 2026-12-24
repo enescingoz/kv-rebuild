@@ -78,6 +78,7 @@ We tested three 512-token Python blocks after **262,144 earlier tokens**, twice 
 - **Warm queries at 262,144.** Median **1.61 s** to first prediction and **2.20 tokens/s** afterward on three four-token prompts. Peak process memory was **3.65 GB** with **5.64 GB** of KV on disk. Each prediction still reads the full cache.
 - **At [524,288 tokens](docs/scaling.md)**, all readers matched the same 12 predictions using shared KV. The best median time to first prediction rose to **3.30 s**, with **11.28 GB** of KV on disk.
 - **At [786,432 tokens](docs/scaling.md#extending-to-786432)**, the packed build covered all 28 layers and used **16.92 GB** on disk. Unmodified Qwen scored [4.50%](docs/position_quality.md) on the three Python blocks.
+- **At [917,504 tokens](docs/attention_checks.md#what-survives-a-full-disk-read)**, we decoded **19.74 GB** of packed KV. All **392/392** saved fingerprints matched across 28 layers and seven checkpoints. This checks storage integrity.
 - **Longest build.** An [earlier dense run](docs/staged_attention.md) reached **1,179,648 tokens** using **33.82 GB** of KV files. Its extended checks reused historical KV.
 
 **Which path should I use?**

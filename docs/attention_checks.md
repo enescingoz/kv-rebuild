@@ -142,24 +142,27 @@ python experiments/reference_chain.py --root "$base/stock-1024.json" \
 
 The [CPU readback](../runs/research/readback-786432.json) decoded **16.92 GB** of packed KV to **22.55 GB** of BF16 data in chunks. It checked all **336** cumulative K and V fingerprints across 28 layers and six segment ends. The [process](../runs/research/readback-786432.time) peaked at **0.30 GB** and took 54.62 s. No model ran in this step.
 
+At [917,504 tokens](scaling.md#extending-to-917504), the [same readback](../runs/research/readback-917504.json) decoded **19.74 GB** to **26.31 GB**. It verified **392/392** fingerprints (7 checkpoints × 28 layers × keys and values) in 146.67 s. [Wall time was 149.35 s](../runs/research/readback-917504.time) including setup, with **0.33 GB** peak process memory.
+
 | Compared against | What matched |
 |---|---|
-| Packed builder | Every saved cumulative fingerprint through 786,432 |
+| Packed builder | Every saved cumulative fingerprint through 917,504 |
 | [Stock control](../runs/overnight/native-reference.json) | All 28 KV layers at 131,072 |
 | [Separate extension](../runs/overnight/extension-control.json) | All 117,440,512 appended bytes by digest over the next 4,096 positions |
 | [Wide projection](../runs/overnight/aligned-full.json) | Both KV heads of layer 1 at 131,072 and 524,288 |
-| [Million-token run](../runs/overnight/million-build.json) | Normalized hidden and vocabulary fingerprints at all six block ends |
+| [Million-token run](../runs/overnight/million-build.json) | Normalized hidden and vocabulary fingerprints at all seven block ends |
 
 [The checker](../experiments/history_readback.py) reads each packed file once. It hashes the first head in order and saves a running hash at every boundary. It feeds the second head to each applicable hash. The extension control uses a separate hash over **only the appended rows**. A storage match does not independently verify the builder's attention arithmetic or the longer queries.
 
-Use an unchanged [786,432-token build](scaling.md#extending-to-786432) backed by the full Python tape. The example uses the checked-in reference reports.
+Run this at the current build length before appending any more segments. Both lengths use the full Python tape. Set `n=786432` to check the earlier checkpoint.
 
 ```bash
 old=runs/overnight
-python experiments/history_readback.py --directory results/long --build results/seg-786432.json \
+n=917504
+python experiments/history_readback.py --directory results/long --build "results/seg-$n.json" \
   --native "$old/native-reference.json" --staged "$old/million-build.json" \
   --first "$old/aligned-full.json" --base "$old/staged-native.json" \
-  --extension "$old/extension-control.json" --out results/readback-786432.json
+  --extension "$old/extension-control.json" --out "results/readback-$n.json"
 ```
 
 ## Can we verify the archive and answer in one pass?

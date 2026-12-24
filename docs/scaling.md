@@ -61,6 +61,11 @@ At the same bytes per position, a 4,194,304-token pass would read **90.25 GB**. 
 - The [direct query run](../runs/research/probe-786432-after.json) checked the final 512-row block again before appending each of the three questions independently. The median was **7.41 s** to first prediction and **19.95 s** for four, with [1.94 GB peak process memory](../runs/research/probe-786432-after.time). Each prompt requested 67,686,178,896 packed bytes including the three subsequent predictions. These twelve new predictions still need independent verification. A separate [prediction quality check](position_quality.md) found only 4.50% next-token accuracy on three held-out blocks appended at this length.
 - The [resumed process](../runs/research/seg-786432.time) peaked at **1.50 GB**. It started after 655,360 complete positions plus four layers of the next segment. The interruption left the preceding process without a final peak measurement. We report the resumed process separately.
 
+## Extending to 917,504
+
+- The [seventh checkpoint](../runs/research/seg-917504.json) covers all **28 layers**. The final 512 rows at each of seven boundaries matched the hidden-state and vocabulary digests of the earlier million-token run.
+- We reopened the completed segments and exported the manifest separately while the build continued. The export has no end-to-end build timing. The [independent readback](attention_checks.md#what-survives-a-full-disk-read) checks the stored bytes. A separate decoder still has to verify subsequent predictions.
+
 ## Reproduce
 
 [Finish the 262,144-token experiment](extended_cache.md#reproduce) before extending its directory. Use fresh output filenames. Run in Bash on macOS.
@@ -99,4 +104,9 @@ python experiments/paired_decode.py --directory "$dir" --build "$build" \
   --out results/seg-786432.json
 build=results/seg-786432.json
 run_probe probe-786432-after --uncached
+
+# Check the files at this length before resuming. Then append the seventh segment.
+python experiments/segmented_dense.py --native runs/overnight/native-reference.json \
+  --tokens 4194304 --through 917504 --extrapolate --checkpoint-layers 1 \
+  --reserve-gb 24 --directory "$dir" --resume --out results/seg-917504.json
 ```
