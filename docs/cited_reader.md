@@ -172,3 +172,31 @@ VECLIB_MAXIMUM_THREADS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 \
   --control runs/research/message-selection.json --model "$HOME/models/kv-rebuild/rank" \
   --progress results/message-neural.progress --out results/message-neural.json
 ```
+
+## Can the same reader catch missing facts?
+
+**Four fewer guesses, with a cost.** A second prompt suppressed 15 answers to answerable questions. None of those 15 matched the reference exactly, but some contained matching words. Mean word F1 fell from 41.62% to 41.32%.
+
+| Decision on the same 500 questions | Cited reader with retry | Check after an answer | Check first |
+|---|---:|---:|---:|
+| Exact answers / 470 | 148 | 148 | 148 |
+| Both exact and cited / 470 | 90 | 90 | 90 |
+| False refusals / 470 | 28 | 43 | 46 |
+| Malformed responses to answerable questions | 14 | 14 | 11 |
+| Explicit refusals / 30 missing facts | 5 | 9 | 15 |
+| Attempts / 30 missing facts | 18 | 14 | 14 |
+| Malformed responses to missing facts | 7 | 7 | 1 |
+| Estimated median reader time | 5.69 s | 9.00 s | 8.51 s |
+
+- **Replay** · Pair the [short-answer](../runs/research/reader-4b.json) and [cited](../runs/research/retry-4b.json) reports by dataset, retrieval run, model fingerprint and row. Both use the same Qwen3-4B checkpoint and five sessions. The two prompts present the evidence differently.
+- **Check after an answer** · If the cited reader answers, suppress the reply when the short reader says Unknown. Leave all other statuses untouched. This preserves all malformed replies as failures.
+- **Check first** · If the short reader says Unknown, stop. Otherwise run the cited reader with one formatting retry. Six of the ten additional correct refusals replace cases where the cited reader would have returned malformed output. The other four replace guesses.
+- **Limits** · This is a retrospective comparison on the same questions used during development. The times add the saved reader intervals for the calls each policy would make. We have yet to measure the combined policy on fresh questions. Exact string matching can miss valid answers.
+
+[Optional live function and replay script](../experiments/refusal_gate.py) · [Paired counts and timing estimates](../runs/research/refusal-gate.json). To reproduce the decision comparison, run the following from the project root.
+
+```bash
+python experiments/refusal_gate.py --baseline runs/research/reader-4b.json \
+  --trial runs/research/retry-4b.json --audit runs/research/retry-4b-audit.json \
+  --out results/refusal-gate.json
+```
