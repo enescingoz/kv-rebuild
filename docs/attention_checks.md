@@ -27,6 +27,25 @@ The [paired experiment](../experiments/paired_attention.py) tested one KV head a
 
 Changing only the second half’s values changed all 393,216 second-half outputs and zero first-half outputs. The longer test was slower with one call, so the builder still uses 512 rows. These single-device timings exclude projections, file reads and most of the model.
 
+## Does running both KV heads together help?
+
+**We found no speedup at 1M positions.** The [paired test](../experiments/head_width.py) kept all 512 query rows and the same random BF16 inputs. It compared two sequential calls with six queries per KV head against a single MLX call with both heads. We warmed both paths, then ran three rounds in split, combined, combined, split order.
+
+| Positions including query tile | Split median | Combined median | Different BF16 values per repeat | Peak process |
+|---|---:|---:|---:|---:|
+| [2,048](../runs/research/width-2048.json) | 30.81 ms | 10.07 ms | 0/786,432 | [0.12 GB](../runs/research/width-2048.time) |
+| [1,048,576](../runs/research/width-1048576.json) | 1.292 s | 1.311 s | 0/786,432 | [1.21 GB](../runs/research/width-1048576.time) |
+
+- In the longer test we overwrote the final 256 value rows of head 2. **196,575** outputs changed in that group, zero in the other group or earlier positions. Both orders still agreed exactly.
+- Timing covers attention and synchronization only, excluding file reads, model layers and result assembly. The GPU was shared with a build and reader. The short result is sensitive to scheduling. We retained the split implementation.
+
+```bash
+for n in 2048 1048576; do
+  /usr/bin/time -lo "results/width-$n.time" python experiments/head_width.py \
+    --tokens "$n" --out "results/width-$n.json"
+done
+```
+
 ## Can a build stop between layers?
 
 Use [the builder](../experiments/segmented_dense.py) with `--layer-budget N` to compute at most N more segment layers. The command saves the last completed layer even between regular checkpoints. It exits successfully on a planned stop. Only a finished target produces the requested output report. Reuse the same command with `--resume` and check for the report before starting a reader. Run one writer per directory.

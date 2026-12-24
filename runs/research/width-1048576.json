@@ -1,0 +1,84 @@
+{
+  "context_including_tile": 1048576,
+  "width": 512,
+  "mlx": "0.32.5",
+  "script": "923592b10a129f61189c3fc5b15fce911b7d6b4a3daea1398631081d3094878a",
+  "seed": 940631,
+  "kv_bytes": 1073741824,
+  "values_per_call": 786432,
+  "warmup": {
+    "wide": true,
+    "seconds": 1.2080006250034785,
+    "mismatches": 0
+  },
+  "measurements": [
+    {
+      "wide": false,
+      "seconds": 1.4124927500088234,
+      "mismatches": 0
+    },
+    {
+      "wide": true,
+      "seconds": 1.1602520419983193,
+      "mismatches": 0
+    },
+    {
+      "wide": true,
+      "seconds": 1.4609727500064764,
+      "mismatches": 0
+    },
+    {
+      "wide": false,
+      "seconds": 1.4481423750112299,
+      "mismatches": 0
+    },
+    {
+      "wide": false,
+      "seconds": 1.2986169579962734,
+      "mismatches": 0
+    },
+    {
+      "wide": true,
+      "seconds": 0.8935131670004921,
+      "mismatches": 0
+    },
+    {
+      "wide": true,
+      "seconds": 1.890680041993619,
+      "mismatches": 0
+    },
+    {
+      "wide": false,
+      "seconds": 1.2855380840046564,
+      "mismatches": 0
+    },
+    {
+      "wide": false,
+      "seconds": 1.146999999997206,
+      "mismatches": 0
+    },
+    {
+      "wide": true,
+      "seconds": 1.8675027090066578,
+      "mismatches": 0
+    },
+    {
+      "wide": true,
+      "seconds": 1.1427879580005538,
+      "mismatches": 0
+    },
+    {
+      "wide": false,
+      "seconds": 1.0807017920014914,
+      "mismatches": 0
+    }
+  ],
+  "split_median_s": 1.292077521000465,
+  "wide_median_s": 1.3106123960023979,
+  "ratio": 0.9858578515978731,
+  "changed_outside_target": 0,
+  "changed_inside_target": 196575,
+  "control_mismatches": 0,
+  "peak_mlx_bytes": 1098907744,
+  "passed": true
+}
