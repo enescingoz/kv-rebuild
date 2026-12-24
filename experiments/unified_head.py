@@ -9,6 +9,7 @@ import sys
 import mlx.core as mx
 
 from dense_archive import HEAD_DIM, HEADS, cache_file
+from dense_heads import group_attention
 from dense_reference import raw
 from native import LAYERS
 
@@ -22,6 +23,8 @@ def read_into(stream, target):
 
 
 class UnifiedHead:
+    attention = staticmethod(group_attention)
+
     def __init__(self, capacity):
         if capacity <= 0 or sys.byteorder != "little":
             raise ValueError("Expected a positive capacity and little-endian storage")
@@ -96,13 +99,7 @@ class UnifiedHead:
             src = raw(x[:, self.head : self.head + 1])
             buf[start : end * HEAD_DIM * 2] = src.tobytes()
         k, v = [a[:, :, :end].view(mx.bfloat16) for a in self.arrays]
-        result = mx.fast.scaled_dot_product_attention(
-            q,
-            k,
-            v,
-            scale=scale,
-            mask="causal" if q.shape[2] > 1 else None,
-        )
+        result = self.attention(q, k, v, scale)
         # Complete the GPU read before the CPU can install a sibling branch.
         mx.eval(result)
         mx.synchronize()

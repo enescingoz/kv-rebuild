@@ -391,6 +391,43 @@ class IndependentChecks(unittest.TestCase):
         self.assertEqual(ref["predictions"], 12)
         return ref
 
+    def test_prompt_width_regression(self):
+        report = self.run_data("attention-widths")
+        self.assertTrue(report["passed"])
+        self.assertEqual(report["layers"], 28)
+        self.assertEqual(report["identity"], self.run_data("audit-2048")["identity"])
+        for k, file in (("control", "audit-2048"), ("build", "segment-smoke")):
+            self.assertEqual(
+                report[k + "_sha256"],
+                sha256((DATA / (file + ".json")).read_bytes()).hexdigest(),
+            )
+        widths = [*range(1, 11), 31, 32, 33]
+        cases = report["kernels"]
+        self.assertEqual(
+            [(x["prefix"], x["width"]) for x in cases],
+            [
+                (p, w)
+                for p in (64, 120, 127, 128, 1024, 4096, 8192, 32768, 131072)
+                for w in widths
+            ],
+        )
+        self.assertEqual(sum(r["values"] for r in cases), 2087424)
+        self.assertEqual(sum(r["old_unequal"] for r in cases), 14705)
+        self.assertTrue(all(r["fixed_unequal"] == 0 for r in cases))
+        prompts = report["prompts"]
+        self.assertEqual(
+            [(r["offset"], r["width"]) for r in prompts],
+            [(p, w) for p in (0, 1024) for w in widths],
+        )
+        for row in prompts:
+            self.assertEqual(row["fixed"], row["stock"])
+            self.assertEqual(row["old"]["token"], row["stock"]["token"])
+            for key in ("logits_sha256", "hidden_sha256"):
+                self.assertEqual(
+                    row["old"][key] != row["stock"][key], 6 <= row["width"] <= 8
+                )
+        self.assertEqual(sum(r["stock"]["logits_elements"] for r in prompts), 3950336)
+
     def test_multi_length_audit(self):
         report = self.run_data("prefix-audit-262144")
         control = self.run_data("audit-262144")

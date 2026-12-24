@@ -17,6 +17,29 @@ from staged_dense import decoder
 GROUP = 6
 
 
+def group_attention(q, k, v, scale):
+    """Preserve stock MLX reduction geometry while storing only one Qwen KV head.
+
+    At widths 6-8, six queries per head cross the 32-row threshold for
+    MLX 0.32.5 split attention. Its partition count depends on the number
+    of KV heads. Broadcast this head twice as a view and duplicate only
+    the small query. No output from the second group is needed.
+    """
+    width = q.shape[2]
+    mask = "causal" if width > 1 else None
+    if 6 <= width <= 8 and k.shape[2] >= 128:
+        if q.shape[1] != GROUP or k.shape[1] != 1 or k.shape != v.shape:
+            raise ValueError("Expected one Qwen KV head and six query heads")
+        shape = (k.shape[0], HEADS, *k.shape[2:])
+        k = mx.broadcast_to(k, shape)
+        v = mx.broadcast_to(v, shape)
+        q = mx.concatenate([q, q], axis=1)
+        return mx.fast.scaled_dot_product_attention(q, k, v, scale=scale, mask=mask)[
+            :, :GROUP
+        ]
+    return mx.fast.scaled_dot_product_attention(q, k, v, scale=scale, mask=mask)
+
+
 def read_prefix(path: Path, size, head, prefix, space):
     """Read one contiguous prefix, reserving space for branch-local KV."""
     if not 0 <= head < HEADS or not 0 < prefix <= space <= size:
@@ -129,13 +152,7 @@ def hidden_step(
                     outputs[j].append(scratch.attend(q, a.scale, c.prefix, c.tail))
                     continue
                 keys, values = view.branch(c.prefix, c.tail)
-                result = mx.fast.scaled_dot_product_attention(
-                    q,
-                    keys,
-                    values,
-                    scale=a.scale,
-                    mask="causal" if len(inputs[j]) > 1 else None,
-                )
+                result = group_attention(q, keys, values, a.scale)
                 mx.eval(result)
                 outputs[j].append(result)
                 del keys, values, result

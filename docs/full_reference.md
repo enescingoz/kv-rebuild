@@ -115,3 +115,30 @@ python experiments/prefix_audit.py --directory "$dir" --extrapolate \
   --pair results/seg-262144.json results/probe-262144-after.json \
   --out results/prefix-audit-262144.json
 ```
+
+## Can correct token choices hide numerical errors?
+
+**Yes. All 26 next-token IDs matched even when six complete logit vectors differed.** The mismatches occurred on six-, seven- and eight-token prompts. Earlier tests used different widths and missed this case.
+
+| Qwen2.5-1.5B BF16 on M5 | Previous split reader | Current split reader |
+|---|---:|---:|
+| Attention output scalars differing across 117 shapes | 14,705 / 2,087,424 | **0 / 2,087,424** |
+| Whole-model next-token IDs matching | 26/26 | **26/26** |
+| Whole-model normalized hidden tensors matching | 20/26 | **26/26** |
+| Whole-model next-token logit vectors matching | 20/26 | **26/26** |
+
+- **Why it happened** · Each KV head serves six query heads. At these widths, the [MLX 0.32.5 kernel selector](https://github.com/ml-explore/mlx/blob/v0.32.5/mlx/backend/metal/scaled_dot_product_attention.cpp#L38-L59) can choose split attention. Its [partition calculation](https://github.com/ml-explore/mlx/blob/v0.32.5/mlx/backend/metal/scaled_dot_product_attention.cpp#L950-L987) depends on the number of KV heads. Processing one group at a time can change floating-point rounding.
+- **Fix** · For these widths and at least 128 total key positions, [the reader](../experiments/dense_heads.py) broadcasts the current head as two views and duplicates its six query heads. Keep only the first six outputs. Repeat for the other head. The archived KV format is unchanged.
+- **Attention test** · Random BF16 inputs at nine prefix lengths from 64 to 131,072. Thirteen widths per prefix, covering 1 through 10, 31, 32 and 33. A separate unit test checks 127, 128 and 129 total keys.
+- **Decoder test** · Independently prefill 2,048 tokens from position zero using stock MLX-LM decoder blocks. Verify all 28 layer KV digests. Append each width at two different text offsets as a separate prompt. Compare every normalized hidden value and all 3,950,336 next-token logits by digest. This tests one prediction per prompt. The random attention test has no decoder layers.
+- **Scope** · Run this check again when the hardware or MLX version changes. These results do not establish all prompt widths or full-model equality at 4M.
+
+[Raw comparisons](../runs/research/attention-widths.json) · [Peak process 1.24 GB](../runs/research/attention-widths.time) · [Experiment](../experiments/attention_widths.py)
+
+After the [2,048-token control](#reproduce), run the following command.
+
+```bash
+/usr/bin/time -lo results/attention-widths.time python experiments/attention_widths.py \
+  --directory results/segment-smoke --build results/segment-smoke.json \
+  --control results/audit-2048.json --out results/attention-widths.json
+```
