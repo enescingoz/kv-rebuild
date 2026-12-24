@@ -2,7 +2,7 @@
 
 **4 million tokens on a MacBook Air · 5.57 MB for Python history and active local KV · 3.44 GB peak memory**
 
-KV Rebuild tests **on-demand KV cache reconstruction** for long-context inference with Qwen2.5-1.5B and MLX on Apple Silicon.
+KV Rebuild tests **on-demand KV cache reconstruction** with Qwen2.5-1.5B and MLX on Apple Silicon. The 4M run used local attention. Full attention at 4M remains an open experiment.
 
 - [**Stream**](docs/method.md) Python source through Qwen with local attention. Keep at most 92 positions in the active key–value (KV) cache.
 - **Save** every token ID in a lossless archive as older KV entries leave the cache.
@@ -20,7 +20,34 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 | [Skip full-history inference at a known offset](docs/direct_seek.md) | At most **1,920** input positions replayed. **192/192** predictions matched at six checkpoints | 🟢 Verified |
 | [Integrated search and inference (A+B)](docs/public_qa.md#live-search-rewind-and-inference) | **38/39** evidence hits on single-session questions. **4.12 GB** peak, **1.51 s** median through four predictions | 🟢 Demonstrated |
 | [Reliable general memory](docs/reader_trial.md) | **461/470** evidence sets in the top ten within each history. Reading the top five gave **110/470** exact text matches with Qwen2.5-1.5B and **141/470** with Qwen3-4B. [Citations with retries](docs/cited_reader.md) reached **148/470** but refused only **5/30** unanswerable questions | 🟡 Open |
-| [Full-attention equivalence at 4M](docs/extended_cache.md) | **28/28** layers independently checked at 262,144 extrapolated positions. [**1/28** at 4M with both KV heads, 4.76 GB peak](docs/first_layer.md#can-both-heads-fit-at-4m) | 🔴 Open |
+| [Full-attention equivalence at 4M](docs/extended_cache.md) | **28/28** layers independently verified at 262,144 tokens. At 4M, [layer 1 of 28 with both KV heads](docs/first_layer.md#can-both-heads-fit-at-4m) peaked at **4.76 GB**. Whole-model predictions and latency remain untested at 4M. | 🔴 Open |
+
+## What can we recover from the 4M archive?
+
+A cue is an exact sequence of token IDs from the archive. In this test, [quote search](docs/passage_use.md#if-we-already-have-an-exact-quote) copied up to 32 following tokens that **all occurrences** agreed on. It needed no model weights.
+
+| With a 32-token cue at 1,024 sampled positions | [Result](runs/research/quote-trial.json) |
+|---|---:|
+| Recovered the next token | **1,010/1,024** |
+| Recovered all 32 following tokens | **804/1,024** |
+| Returned tokens matching the original | 🟢 **27,957/27,957** |
+
+- **Speed** · One scan took **2.05 seconds** for 4,096 requests across four cue lengths (4, 8, 16 and 32 tokens). Timing excludes archive verification and sampling.
+- **Limits** · With 32-token cues, 14 positions had no agreed next token. This measures copying stored text. Answering a paraphrased question still requires finding and interpreting the right evidence.
+
+## Can Qwen use a long history?
+
+We tested three 512-token Python blocks after **262,144 earlier tokens**, twice Qwen’s configured window. Each block gave us 511 next-token predictions using the true preceding tokens. We also tested the blocks alone.
+
+| [Attention during prediction](docs/rotary_distance.md) | Correct next tokens | Accuracy |
+|---|---:|---:|
+| Unmodified Qwen, full history | 134/1,533 | 🔴 **8.74%** |
+| Only the latest 16,384 keys visible | 688/1,533 | 🟡 **44.88%** |
+| Adjusted older keys, full history | 1,005/1,533 | 🟢 **65.56%** |
+| Fresh start, no earlier history | 1,183/1,533 | **77.17%** |
+
+- **What changed** · We shortened the apparent distance to keys older than 16,384 tokens on 24 of 64 rotary pairs. Accuracy improved on all three blocks without retraining. This changes predictions, so we test exact agreement with Qwen separately.
+- **Rare identifiers** · In a separate test on the same 262,144-token history, we chose eight unique 32-token cues. [Archive lookup recovered 8/8 identifiers](docs/passage_use.md). Unmodified and adjusted Qwen each predicted **0/8** correctly.
 
 ## Stock Qwen vs KV Rebuild
 
@@ -40,10 +67,9 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 - **How we measured memory.** Stock ran prefill and 15 prompts in one process. KV Rebuild [built the packed cache and reopened it](docs/segmented_dense.md) in separate processes. These peaks exclude the OS file cache.
 - **What it costs.** The packed batch took **14.99 s** after opening. For single prompts at 130,560 tokens, four predictions took a median **0.80 s** with stock Qwen and **2.03 s** with our [uncompressed direct reader](docs/packed_attention.md).
 - **Beyond the configured window.** At [262,144 tokens](docs/extended_cache.md), an independent full-width run matched **28/28 KV layers, 12/12 predictions and 1,823,232 logits** by digest. We kept Qwen’s original rotary settings and extrapolated positions.
-- **[Prediction quality](docs/position_quality.md)** · On the same three Python blocks, next-token accuracy was **77.17%** with fresh starts, **8.74%** after 262,144 prior tokens and **4.50%** after 786,432. Exact agreement can preserve a degraded model output beyond the configured window.
-- **[Experimental position adjustment](docs/rotary_distance.md)** · Changing how Qwen reads older keys raised accuracy from **8.74% to 65.56%** on those three blocks after 262,144 tokens. It changes predictions. Both methods missed [all eight rare identifiers](docs/passage_use.md).
 - **Warm queries at 262,144.** Median **1.61 s** to first prediction and **2.20 tokens/s** afterward on three four-token prompts. Peak process memory was **3.65 GB** with **5.64 GB** of KV on disk. Each prediction still reads the full cache.
 - **At [524,288 tokens](docs/scaling.md)**, all readers matched the same 12 predictions using shared KV. The best median time to first prediction rose to **3.30 s**, with **11.28 GB** of KV on disk.
+- **At [786,432 tokens](docs/scaling.md#extending-to-786432)**, the packed build covered all 28 layers and used **16.92 GB** on disk. Unmodified Qwen scored [4.50%](docs/position_quality.md) on the three Python blocks.
 - **Longest build.** An [earlier dense run](docs/staged_attention.md) reached **1,179,648 tokens** using **33.82 GB** of KV files. Its extended checks reused historical KV.
 
 **Which path should I use?**
@@ -60,7 +86,6 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 | Task | Result |
 |---|---|
 | [Exact IDs](docs/indexed_lookup.md) | **1,024/1,024** answer fields correct. Median 397 ms. |
-| [Exact quotes](docs/passage_use.md#if-we-already-have-an-exact-quote) | Given a 32-token cue, archive search recovered all 32 following tokens at **804/1,024** sampled positions. It stops when matching passages disagree. |
 | [Changed facts](docs/event_memory.md) | **32/32** timeline and **32/32** two-hop questions correct with evidence on both 4M archives. |
 | [Descriptions sharing no words with the evidence](docs/role_search.md) | **61/64** on a fresh set with two-way ranking, **56/64** one-way. Median 535 ms for two-way. |
 | [LongMemEval-S retrieval](docs/conversation_search.md) | All required sessions in the top five for **432/470** questions within their histories and **266/470** in mixed 4M archives. |
@@ -125,6 +150,7 @@ The [uninterrupted run](runs/dev/continuous-full.json) peaked at **3.48 GB**. It
 
 ## Try it yourself
 
+- [Exact quote lookup](docs/passage_use.md#reproduce-the-scan) · Try the 4M scan or supply your own token cues.
 - [8K demo](docs/method.md#reproduce) · Two different access codes leave [identical cached states](runs/distinguish.json). Replay recovers both.
 - [4M benchmark](docs/method.md#continuous-audit-and-restart) · Verify every token, compare states and measure peak memory.
 
