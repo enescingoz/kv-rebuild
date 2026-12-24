@@ -262,3 +262,31 @@ Run before extending each [packed build](scaling.md). Supply the independent aud
 python experiments/proposal_coverage.py runs/research/{probe-2048-after,probe-131072-after,tree-262144,probe-524288-after,probe-786432-after,tree-917504}.json \
   --out results/proposal-coverage.json
 ```
+
+## Can the prompt choose a better draft?
+
+**The 2,048-token control used six archive scans for twelve predictions.** Each of three requests ran separately. The [guided decoder](../experiments/guided_draft.py) read 264,413,592 bytes of packed KV. A separate full scan per prediction would require twice that. These are logical reads, excluding model weights. Operating system caching can reduce physical disk traffic.
+
+| [Short control](../runs/research/guided-smoke.json) | Result |
+|---|---:|
+| Rows retained per KV head for drafting | 256 of 2,048 |
+| Draft proposals accepted | 6/6 |
+| Full hidden and logit records matching the [independent control](../runs/research/audit-2048.json) | 12/12 |
+| Logit values covered by matching digests | 1,823,232 |
+| Time per four-token request, shared machine | 70–93 s |
+| [Peak process memory](../runs/research/guided-smoke.time) | 0.83 GB |
+
+- **First scan** · Compute the first prediction using all historical rows. For each layer and KV head, average the six final prompt query vectors, rank historical keys by their dot product and copy the highest-ranked K and V rows in position order. They keep their original rotary phases.
+- **Draft** · Use those rows plus the exact prompt tail to suggest two more tokens. The verifier always starts from the full decoder’s last accepted token.
+- **Verify** · Read each complete KV head once. Run each candidate with the normal single-token attention shape. Keep matching predictions through the first correction, then discard all KV states computed from rejected inputs. Repeat until four predictions are ready.
+- **Limit** · This is a read count result. Weight loads, proposal work and verification still take time. All three requests accepted every draft. Unit tests separately force a failed first or second guess.
+
+Sparse KV drafts have prior work in [MagicDec](https://arxiv.org/abs/2408.11049) and [Vegas](https://arxiv.org/abs/2602.07223). Our implementation scores each KV head separately during the initial prompt and freezes those rows for the request. It does an extra matrix product and uses stock MLX attention for verification.
+
+After [building and auditing the short archive](full_reference.md#reproduce), run the following.
+
+```bash
+/usr/bin/time -lo results/guided-smoke.time python experiments/guided_draft.py \
+  --directory results/segment-smoke --build results/segment-smoke.json \
+  --audit results/audit-2048.json --rows 256 --out results/guided-smoke.json
+```
