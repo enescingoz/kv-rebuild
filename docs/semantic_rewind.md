@@ -36,7 +36,7 @@ The archive took 2,939,943 bytes, the event index 142,802 bytes and the maximum 
 
 ## Does it help answer questions?
 
-**121/128 from full restored KV and 120/128 from rereading the same visible tokens.** The difference is one question. Rereading was faster. These two previously used synthetic fixtures give no compelling evidence of a QA advantage. For a precise branch, the test is stricter. The bare reread matched **zero** of the 61 reference logit sequences on the replication set.
+**121/128 from full restored KV and 120/128 from rereading the same visible tokens.** Both paths got the same 120 right and both missed seven. One additional question was correct only with the restored KV. Rereading was faster. These two previously used synthetic fixtures give no compelling evidence of a QA advantage. For a precise branch, the test is stricter. The bare reread matched **zero** of the 61 reference logit sequences on the replication set.
 
 | Same question and decoder, different context | Replication | Original challenge | Median time on replication |
 |---|---:|---:|---:|

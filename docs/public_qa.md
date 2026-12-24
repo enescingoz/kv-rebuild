@@ -19,6 +19,18 @@ All 13 archives had 4,194,304 tokens. We verified every token against the source
 - Excerpts use query words weighted by inverse session frequency across the archive. We favor user statements, select up to 1,550 characters per session and restore message order. The index uses dates, roles and text. No answer labels enter the ranking functions.
 - The [two-scope run](../runs/overnight/public-qa.json) took a median 3.01 s to search both scopes and load excerpts for both. It [peaked at 4.11 GB](../runs/overnight/public-qa.time). The earlier first-pass index alone ranked in about 21 ms. The timings cover different work.
 
+## What does a conversation archive cost?
+
+Across 13 inputs of 4,194,304 tokens each, the **token archive alone** was 4.93–4.96 MB. The optional search index was 6.18–6.39 MB. With 2.64 MB of logical local KV, their combined median was **13.82 MB**. Without an index, archive plus active KV ranged from **7.57–7.60 MB**. These are stored and logical sizes, excluding models and runtime memory. The 5.57 MB result on Python source does not transfer to these inputs.
+
+## Can the model resume where search points?
+
+The [session replay test](../runs/overnight/conversation-rewind.json) took each of the 500 top-ranked sessions from the saved search run. We reset Qwen's local attention at the start of each user's history. At the end of the selected session we restored the local state, appended the question and generated four tokens. Only **156/470** answerable questions had all required evidence in a single top result. This is a state check, separate from grading answers.
+
+- All 500 branches ran, 494 inside a block. With ranks, model and tape ready, median rewind was **568 ms** and median through four predictions was **719 ms**. The [benchmark process](../runs/overnight/conversation-rewind.time) peaked at **5.17 GB**, including the full dataset in memory.
+- We independently replayed the first case in each of the 13 pools from the start of its history. The 13 references covered a combined 826,386 original positions through the requested endpoints. **13/13** matched by digest, including start KV, hidden states, 52 greedy token IDs and 7,900,672 BF16 logits. The other 487 branches have no independent reference.
+- Rereading the same visible IDs without the evicted history matched 10/13 greedy four-token sequences, **0/13** starting KV states and **0/13** complete score sequences. The scoped [resume routine](../experiments/rewind.py) receives explicit boundaries. It does not authenticate users.
+
 ## Reading the top five within the right history
 
 | 4-bit Qwen2.5-1.5B-Instruct | Exact words | Contains reference | Mean token F1 | Abstained correctly | False abstentions |
@@ -33,6 +45,10 @@ The last row changes both the selected text and prompt. It keeps up to 2,800 cha
 - Exact words require the same lowercased sequence of words and numbers, retaining signs and percent symbols. F1 measures overlap with word multiplicities. A longer sentence containing the reference can fail exact match. Conversely, a wrong answer can contain the reference. These scores cannot establish semantic accuracy.
 - In the last row, the reference appeared literally in **213/470** input excerpts. **106/470** replies matched exactly with all required sessions retrieved. Preferences had **0/30** exact answers and temporal reasoning **11/127**. Reference answers can be long or require calculation.
 - Reading and generating from saved ranks took a median **1.02 s** in the [focused reader](../experiments/focused_qa.py). This excludes search and index construction. [Peak process memory was 2.55 GB](../runs/overnight/focused-qa.time). These readers operate on retrieved text and do not use KV replay.
+
+## Where does the reader lose exact matches?
+
+Of the **360** answers without an exact match, **329** already had all labeled sessions in the top five. Of those, 111 even contained the reference words in the selected excerpts. The remaining 218 may need reasoning or different excerpt selection. These counts cannot distinguish a wrong answer from a semantically valid paraphrase. Three of the 470 questions require six distinct sessions, so five results can never cover every case.
 
 ## Can we avoid unsupported answers?
 
@@ -57,6 +73,8 @@ data=data/longmemeval_s.json
 mkdir -p results
 python experiments/longmemeval_qa.py --data "$data" --dense "$models/dense" \
   --reranker "$models/reranker" --reader "$models/instruct" --out results/public-qa.json
+python experiments/conversation_rewind.py --data "$data" --rankings results/public-qa.json \
+  --out results/conversation-rewind.json
 python experiments/focused_qa.py --data "$data" --reader "$models/instruct" \
   --rankings results/public-qa.json --out results/focused-qa.json
 python experiments/answer_support.py --data "$data" --reader "$models/instruct" \

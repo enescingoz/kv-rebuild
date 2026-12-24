@@ -171,3 +171,44 @@ class Roles:
 
     def locate(self, query):
         return self.reader.ask(query).evidence
+
+
+@dataclass(frozen=True)
+class History:
+    """Treat just one range of the tape as an independent local-attention history.
+
+    Offsets, including the sink positions and 64-token boundaries, are relative
+    to the start of the history. Only the caller can establish the right scope.
+    """
+
+    tape: Tape
+    start: int
+    stop: int
+
+    def __post_init__(self):
+        if (
+            type(self.start) is not int
+            or type(self.stop) is not int
+            or not 0 <= self.start < self.stop <= self.tape.size
+        ):
+            raise ValueError("History outside the archive")
+
+    @property
+    def size(self):
+        return self.stop - self.start
+
+    def read(self, start, stop):
+        if not 0 <= start < stop <= self.size:
+            raise ValueError("Range outside this history")
+        return self.tape.read(self.start + start, self.start + stop)
+
+
+def resume_session(model, tape, spans, lo, hi, session):
+    """Rewind to the end of a relative session rank inside an explicit scope."""
+    if not 0 <= lo < hi <= len(spans) or not 0 <= session < hi - lo:
+        raise ValueError("Session outside this history")
+    scope = History(tape, spans[lo][0], spans[hi - 1][1])
+    start, stop = spans[lo + session]
+    if not scope.start <= start < stop <= scope.stop:
+        raise ValueError("Invalid session range")
+    return rewind(model, scope, stop - scope.start)
