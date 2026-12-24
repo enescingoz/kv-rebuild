@@ -1,0 +1,75 @@
+{
+  "input": "79d3dd02028381bc0580a3572d8bcbcff61f56c090e495d57d5c5335f4562fb9",
+  "baseline": "a0b85cde604e46052021f2c8b7f0c6e2fab52498c68a6d670f3bdfd126ea4933",
+  "scripts": {
+    "claim_check": "72c434f5f4c12d5ec69dbc318efe80be43cc5ca2cf1066a8b220c15ea0a505bf",
+    "claim_audit": "8502d863930ea6409052977eaa800f9100f1c7c055d3e7b5af586b7c5ec931c6",
+    "notes_twins": "e770ef9858a6b10f77b229e33675f05018d489c56b90a3025077d842924ff604",
+    "quantity_plan": "a0d3d433fafcaf524eccdf98c3d113a878a8ea00e071cd9c9d57f1ba0d92b63d",
+    "operands": "3643a285c5e5f6b33edef6abc28401384e33d296e60c766e977b4a1511ca3759",
+    "operand_trial": "289b94a2e404afdb2bc08122df9f874e4f81044184628ad8758233897d73be7c",
+    "quantity_trial": "a5765d502ad1b960891d088054052410807e2b5dfea42a3ae97dacef34f8e7f3",
+    "elapsed_time": "9194683abf7b01f169dcd8f4fbcd426da061854b8e4ebf9507d38160866e4b9e",
+    "contrast_memory": "833840ba7934fa956a6b68a93c7dfc763fb5d2d84990a60431610205e19159dc"
+  },
+  "results": {
+    "direct": {
+      "decisions": "7495464157d86ef44f6584727848cb291a89012d9f2232d44ef015079dadfbb7",
+      "counts": {
+        "update": {
+          "stories": 4,
+          "attempts": 4,
+          "correct": 4,
+          "grounded": 4,
+          "withheld": 4,
+          "pairs": 4
+        },
+        "total": {
+          "stories": 4,
+          "attempts": 4,
+          "correct": 4,
+          "grounded": 4,
+          "withheld": 4,
+          "pairs": 4
+        },
+        "interval": {
+          "stories": 4,
+          "attempts": 4,
+          "correct": 4,
+          "grounded": 4,
+          "withheld": 4,
+          "pairs": 4
+        }
+      }
+    },
+    "notes": {
+      "decisions": "6d9d06003590ef4111c7c82085c7b1a7866cd58e74cdc5fea011d0723d97461c",
+      "counts": {
+        "update": {
+          "stories": 4,
+          "attempts": 4,
+          "correct": 4,
+          "grounded": 4,
+          "withheld": 3,
+          "pairs": 3
+        },
+        "total": {
+          "stories": 4,
+          "attempts": 4,
+          "correct": 4,
+          "grounded": 4,
+          "withheld": 4,
+          "pairs": 4
+        },
+        "interval": {
+          "stories": 4,
+          "attempts": 4,
+          "correct": 4,
+          "grounded": 4,
+          "withheld": 4,
+          "pairs": 4
+        }
+      }
+    }
+  }
+}

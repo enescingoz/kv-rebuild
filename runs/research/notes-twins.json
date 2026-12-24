@@ -1,0 +1,69 @@
+{
+  "inputs": {
+    "model": {
+      "added_tokens.json": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680",
+      "chat_template.jinja": "40c21f34cf67d8c760ef72f8ad3ae5afad514299d4b06e91dd9a8d705af7b541",
+      "config.json": "574349e5a343236546fda55e4744a76e181f534182d7dc60ff1bad7e7a502849",
+      "generation_config.json": "835fffe355c9438e7a25be099b3fccaa98350b83451f9fd2d99512e74f1ade48",
+      "model.safetensors": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+      "model.safetensors.index.json": "388d811b8b7c2608dd04cce1bcb04a8bf715d19b42790894e6d3427ff429a777",
+      "special_tokens_map.json": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_config.json": "4397cc477eb6d79715ccd2000accd6b3531928f30029665832fa1b255f24d2b9",
+      "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    },
+    "data": "79d3dd02028381bc0580a3572d8bcbcff61f56c090e495d57d5c5335f4562fb9",
+    "runtime": {
+      "mlx": "0.32.5",
+      "mlx-lm": "0.32.2",
+      "transformers": "5.25.0",
+      "tokenizers": "0.23.3"
+    },
+    "scripts": {
+      "notes_twins": "e770ef9858a6b10f77b229e33675f05018d489c56b90a3025077d842924ff604",
+      "evidence_notes": "e5e4df859f0b74cf605529b6ca6b68754f676d523e45de5637d1bb5e795829ed",
+      "memory_qa": "abd069e5117207fe00b252e9ce893f05a31c7449798abd8984bd3be1eb438e54",
+      "cited_reader": "0211781227b1e3b7fdeb3dc358eee079192c442134827fe547dd016c4490381d",
+      "turn_calendar": "b9601be7240d2c7c940150452a1f1e62bb59ca0eaf093e9b9c6844a703724c7f"
+    }
+  },
+  "prompts": 48,
+  "outputs": "612d14bf2717312fe77a513a22bd2753b9ccb3d94dca3dca6e046b424c37cb8e",
+  "peak_mlx_bytes": 3020410980,
+  "scores": {
+    "direct": {
+      "cases": 12,
+      "answer": 7,
+      "grounded": 7,
+      "unknown_when_missing": 0,
+      "pairs": 0,
+      "invalid": 3,
+      "truncated": 0,
+      "guesses": 10,
+      "example_copies": 0,
+      "passed_by_kind": {
+        "update": 0,
+        "total": 0,
+        "interval": 0
+      },
+      "median_s": 12.919461083496572
+    },
+    "notes": {
+      "cases": 12,
+      "answer": 8,
+      "grounded": 8,
+      "unknown_when_missing": 0,
+      "pairs": 0,
+      "invalid": 5,
+      "truncated": 0,
+      "guesses": 7,
+      "example_copies": 0,
+      "passed_by_kind": {
+        "update": 0,
+        "total": 0,
+        "interval": 0
+      },
+      "median_s": 21.023795104498276
+    }
+  }
+}

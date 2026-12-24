@@ -249,3 +249,36 @@ python experiments/evidence_notes.py "${args[@]}" --out results/notes-trial.json
 python experiments/evidence_notes.py "${args[@]}" --examples --preflight --out results/notes-examples-plan.json
 python experiments/evidence_notes.py "${args[@]}" --examples --out results/notes-examples.json
 ```
+
+### What happens when one fact disappears?
+
+**Zero of twelve pairs passed with either prompt.** An independent author provided [twelve short histories](../experiments/fixtures/notes-twins.json). Both versions have the same questions, timestamps, message count and speakers. Only one essential message changes. The [48 generations](../runs/research/notes-twins.json) used a separate prompt for every version in hash order. The [process peak](../runs/research/notes-twins.time) was 3.36 GB.
+
+| Worked examples | Correct answer and exact source IDs / 12 | Explicit Unknown / 12 missing | Guesses / 12 missing | Malformed / 24 | Passed both / 12 |
+|---|---:|---:|---:|---:|---:|
+| Direct | 7 | 0 | 10 | 3 | 0 |
+| Dated notes | 8 | 0 | 7 | 5 | 0 |
+
+**Rejected approach.** The [experimental checker](../experiments/claim_check.py) requires a normalized fact in a cited user statement or tries a sum or date difference over all eligible user statements. It can suppress guesses even when the model would answer. A system withholding an answer differs from the model explicitly refusing.
+
+| [Paired replay](../experiments/claim_audit.py) | Correct with exact evidence | Withheld on missing | Both |
+|---|---:|---:|---:|
+| [Direct plus checker, development](../runs/research/claim-paired.json) | 12/12 | 12/12 | 12/12 |
+| Dated notes plus checker, development | 12/12 | 11/12 | 11/12 |
+| [Arithmetic alone, fresh totals](../runs/research/claim-unseen.json) | 0/8 | 8/8 | 0/8 |
+| Arithmetic alone, fresh intervals | 4/8 | 6/8 | 3/8 |
+
+- We tuned these rules on the twelve development stories. We froze them before testing the sixteen math pairs in [a separate set](../experiments/fixtures/notes-unseen.json). The standalone calculation has no reader output for the eight fact updates. We exclude them from those math rows.
+- On [163 LongMemEval questions](../runs/research/claim-real.json) with the [same selection of up to 16 excerpts](operand_memory.md), it attempted only one of 89 eligible counts and none of 55 eligible durations. The single attempt was wrong. Withholding every answer on the eleven missing and eight late cases does little good here.
+- The rules can confuse a third party with the user, ignore punctuation in identifiers and count the wrong activity. These are negative controls. Keep them out of the default reader.
+- Timing logs cover the [development replay](../runs/research/claim-paired.time), [fresh arithmetic](../runs/research/claim-unseen.time) and [LongMemEval arithmetic](../runs/research/claim-real.time). Keep the reader's private progress file alongside its output.
+
+```bash
+python experiments/notes_twins.py --reader "$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit" \
+  --fixtures experiments/fixtures/notes-twins.json --out results/notes-twins.json
+python experiments/claim_audit.py --fixtures experiments/fixtures/notes-twins.json \
+  --baseline results/notes-twins.json --out results/claim-paired.json
+python experiments/claim_audit.py --fixtures experiments/fixtures/notes-unseen.json \
+  --out results/claim-unseen.json
+python experiments/claim_audit.py --data data/longmemeval_s.json --out results/claim-real.json
+```

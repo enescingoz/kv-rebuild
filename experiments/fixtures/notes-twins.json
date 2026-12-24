@@ -1,0 +1,582 @@
+[
+  {
+    "kind": "update",
+    "question": "What is the name of my chess team after the renaming?",
+    "date": "2024/06/08 (Sat) 15:00",
+    "records": [
+      {
+        "date": "2024/04/01 (Mon) 10:00",
+        "role": "user",
+        "text": "My chess team is called the Red Pawns. We play in the county league."
+      },
+      {
+        "date": "2024/04/03 (Wed) 10:00",
+        "role": "user",
+        "text": "Our chess club runs a junior team called the Wooden Knights."
+      },
+      {
+        "date": "2024/04/06 (Sat) 10:00",
+        "role": "assistant",
+        "text": "You could put a small chessboard on the team shirts."
+      },
+      {
+        "date": "2024/04/07 (Sun) 10:00",
+        "role": "user",
+        "text": "The junior team changed its name to the Lucky Bishops."
+      },
+      {
+        "date": "2024/04/11 (Thu) 10:00",
+        "role": "user",
+        "text": "I keep the score sheets for my chess team in a bright folder."
+      },
+      {
+        "date": "2024/04/15 (Mon) 10:00",
+        "role": "user",
+        "text": "We renamed my chess team Copper Rooks and redesigned the crest."
+      },
+      {
+        "date": "2024/04/17 (Wed) 10:00",
+        "role": "user",
+        "text": "I like how our new team shirts look under the hall lights."
+      }
+    ],
+    "remove": 6,
+    "replacement": "We renamed my chess team and redesigned the crest with a checkered border.",
+    "sources": [
+      6
+    ],
+    "answer": "Copper Rooks"
+  },
+  {
+    "kind": "update",
+    "question": "Which counter is my replacement train pass waiting at after the pickup location changed?",
+    "date": "2024/06/09 (Sun) 15:00",
+    "records": [
+      {
+        "date": "2024/04/03 (Wed) 10:00",
+        "role": "user",
+        "text": "My replacement train pass is ready for pickup at counter B18."
+      },
+      {
+        "date": "2024/04/05 (Fri) 10:00",
+        "role": "user",
+        "text": "They changed the pickup counter for my replacement train pass to G12 and sent me a receipt."
+      },
+      {
+        "date": "2024/04/08 (Mon) 10:00",
+        "role": "user",
+        "text": "I asked about the counter for collecting lost property."
+      },
+      {
+        "date": "2024/04/09 (Tue) 10:00",
+        "role": "user",
+        "text": "My lost umbrella is waiting at counter K31."
+      },
+      {
+        "date": "2024/04/13 (Sat) 10:00",
+        "role": "assistant",
+        "text": "Keep your receipt handy when you go to the station."
+      },
+      {
+        "date": "2024/04/17 (Wed) 10:00",
+        "role": "user",
+        "text": "My sister collects her train pass at counter F20."
+      }
+    ],
+    "remove": 2,
+    "replacement": "They changed the pickup counter for my replacement train pass and sent me a collection receipt.",
+    "sources": [
+      2
+    ],
+    "answer": "G12"
+  },
+  {
+    "kind": "update",
+    "question": "Which grain is the flour I switched to for my sourdough starter made from?",
+    "date": "2024/06/10 (Mon) 15:00",
+    "records": [
+      {
+        "date": "2024/04/05 (Fri) 10:00",
+        "role": "user",
+        "text": "I feed my sourdough starter with rye flour."
+      },
+      {
+        "date": "2024/04/07 (Sun) 10:00",
+        "role": "user",
+        "text": "My flatbread recipe uses whole wheat flour."
+      },
+      {
+        "date": "2024/04/10 (Wed) 10:00",
+        "role": "user",
+        "text": "I switched my flatbread dough to oat flour."
+      },
+      {
+        "date": "2024/04/11 (Thu) 10:00",
+        "role": "assistant",
+        "text": "For a mild taste in bread, you could try white flour."
+      },
+      {
+        "date": "2024/04/15 (Mon) 10:00",
+        "role": "user",
+        "text": "My neighbor feeds her sourdough starter with buckwheat flour."
+      },
+      {
+        "date": "2024/04/19 (Fri) 10:00",
+        "role": "user",
+        "text": "I put my starter in a glass jar with a wide mouth."
+      },
+      {
+        "date": "2024/04/21 (Sun) 10:00",
+        "role": "user",
+        "text": "I switched to flour made from spelt for my sourdough starter and kept the same feeding schedule."
+      },
+      {
+        "date": "2024/04/27 (Sat) 10:00",
+        "role": "user",
+        "text": "I mark the level on the starter jar with a rubber band."
+      }
+    ],
+    "remove": 7,
+    "replacement": "I switched the flour I use for my sourdough starter and kept the feeding schedule the same.",
+    "sources": [
+      7
+    ],
+    "answer": "spelt"
+  },
+  {
+    "kind": "update",
+    "question": "What is the new title of my radio drama after the title change?",
+    "date": "2024/06/11 (Tue) 15:00",
+    "records": [
+      {
+        "date": "2024/04/07 (Sun) 10:00",
+        "role": "user",
+        "text": "My radio drama is called Lantern Bay. I'm recording it in short episodes."
+      },
+      {
+        "date": "2024/04/09 (Tue) 10:00",
+        "role": "user",
+        "text": "My radio documentary has the working title Open Water."
+      },
+      {
+        "date": "2024/04/12 (Fri) 10:00",
+        "role": "assistant",
+        "text": "For the drama, you could try the title Fog Bell."
+      },
+      {
+        "date": "2024/04/13 (Sat) 10:00",
+        "role": "user",
+        "text": "I changed the title of my radio drama to Low Tide and sent the cast a fresh script."
+      },
+      {
+        "date": "2024/04/17 (Wed) 10:00",
+        "role": "user",
+        "text": "I renamed my radio documentary Quiet Harbour."
+      },
+      {
+        "date": "2024/04/21 (Sun) 10:00",
+        "role": "user",
+        "text": "I made a new recording of the drama's opening scene."
+      },
+      {
+        "date": "2024/04/23 (Tue) 10:00",
+        "role": "user",
+        "text": "The cast likes the new title of the drama."
+      }
+    ],
+    "remove": 4,
+    "replacement": "I changed the title of my radio drama and sent the cast a fresh copy of the script.",
+    "sources": [
+      4
+    ],
+    "answer": "Low Tide"
+  },
+  {
+    "kind": "total",
+    "question": "How many seed packets did I seal across both of my packing shifts combined? Give the number only.",
+    "date": "2024/06/12 (Wed) 15:00",
+    "records": [
+      {
+        "date": "2024/04/09 (Tue) 10:00",
+        "role": "user",
+        "text": "On my first packing shift I sealed 17 seed packets."
+      },
+      {
+        "date": "2024/04/11 (Thu) 10:00",
+        "role": "user",
+        "text": "I sorted 8 empty seed envelopes into a spare tray."
+      },
+      {
+        "date": "2024/04/14 (Sun) 10:00",
+        "role": "user",
+        "text": "My partner sealed 32 seed packets on her shift."
+      },
+      {
+        "date": "2024/04/15 (Mon) 10:00",
+        "role": "assistant",
+        "text": "You could aim for 30 packets per shift with a wider work table."
+      },
+      {
+        "date": "2024/04/19 (Fri) 10:00",
+        "role": "user",
+        "text": "I sealed 26 seed packets on my second packing shift and filed the tally."
+      },
+      {
+        "date": "2024/04/23 (Tue) 10:00",
+        "role": "user",
+        "text": "I labeled 14 jars on the sorting bench."
+      }
+    ],
+    "remove": 5,
+    "replacement": "I finished sealing another batch of seed packets on my second packing shift and filed the tally.",
+    "sources": [
+      1,
+      5
+    ],
+    "answer": "43"
+  },
+  {
+    "kind": "total",
+    "question": "How many seats did I book in all for the matinee and evening performances together? Give the number only.",
+    "date": "2024/06/13 (Thu) 15:00",
+    "records": [
+      {
+        "date": "2024/04/11 (Thu) 10:00",
+        "role": "user",
+        "text": "There are 80 seats in the small theater."
+      },
+      {
+        "date": "2024/04/13 (Sat) 10:00",
+        "role": "assistant",
+        "text": "If you're organizing a group, ask about the discount for 12 seats."
+      },
+      {
+        "date": "2024/04/16 (Tue) 10:00",
+        "role": "user",
+        "text": "I booked 8 seats for the matinee and picked up the printed tickets."
+      },
+      {
+        "date": "2024/04/17 (Wed) 10:00",
+        "role": "user",
+        "text": "My brother booked 5 seats for the matinee on his own account."
+      },
+      {
+        "date": "2024/04/21 (Sun) 10:00",
+        "role": "user",
+        "text": "I reserved 6 parking spaces near the theater."
+      },
+      {
+        "date": "2024/04/25 (Thu) 10:00",
+        "role": "user",
+        "text": "I'm thinking about booking 4 seats for a separate rehearsal."
+      },
+      {
+        "date": "2024/04/27 (Sat) 10:00",
+        "role": "user",
+        "text": "I booked 11 seats for the evening performance."
+      },
+      {
+        "date": "2024/05/03 (Fri) 10:00",
+        "role": "user",
+        "text": "My parking reservation includes 2 spaces near the exit."
+      }
+    ],
+    "remove": 3,
+    "replacement": "I paid for my matinee seats and picked up the printed tickets at the box office.",
+    "sources": [
+      3,
+      7
+    ],
+    "answer": "19"
+  },
+  {
+    "kind": "total",
+    "question": "How many clay tiles did I glaze altogether in the red, blue and white batches? Give the number only.",
+    "date": "2024/06/14 (Fri) 15:00",
+    "records": [
+      {
+        "date": "2024/04/13 (Sat) 10:00",
+        "role": "user",
+        "text": "I glazed 24 clay tiles in the red batch and stacked them on a board."
+      },
+      {
+        "date": "2024/04/15 (Mon) 10:00",
+        "role": "user",
+        "text": "I cut 9 sample tiles out of leftover clay."
+      },
+      {
+        "date": "2024/04/18 (Thu) 10:00",
+        "role": "assistant",
+        "text": "Two thin coats can give the tiles a smooth surface."
+      },
+      {
+        "date": "2024/04/19 (Fri) 10:00",
+        "role": "user",
+        "text": "I glazed 18 clay tiles in the blue batch."
+      },
+      {
+        "date": "2024/04/23 (Tue) 10:00",
+        "role": "user",
+        "text": "My classmate glazed 21 red tiles for her own project."
+      },
+      {
+        "date": "2024/04/27 (Sat) 10:00",
+        "role": "user",
+        "text": "I glazed 15 clay tiles in the white batch."
+      },
+      {
+        "date": "2024/04/29 (Mon) 10:00",
+        "role": "user",
+        "text": "I plan to glaze 12 green tiles for a different wall."
+      }
+    ],
+    "remove": 1,
+    "replacement": "I finished glazing the red batch of clay tiles and stacked the whole batch on a board.",
+    "sources": [
+      1,
+      4,
+      6
+    ],
+    "answer": "57"
+  },
+  {
+    "kind": "total",
+    "question": "How many minutes did I spend recording my audiobook across the morning and afternoon sessions combined? Give the number only.",
+    "date": "2024/06/15 (Sat) 15:00",
+    "records": [
+      {
+        "date": "2024/04/15 (Mon) 10:00",
+        "role": "user",
+        "text": "I spent 10 minutes warming up my voice before recording."
+      },
+      {
+        "date": "2024/04/17 (Wed) 10:00",
+        "role": "user",
+        "text": "My morning recording session for my audiobook lasted 34 minutes."
+      },
+      {
+        "date": "2024/04/20 (Sat) 10:00",
+        "role": "user",
+        "text": "The sound engineer spent 28 minutes editing the morning track."
+      },
+      {
+        "date": "2024/04/21 (Sun) 10:00",
+        "role": "assistant",
+        "text": "A short break every 20 minutes might help with pacing."
+      },
+      {
+        "date": "2024/04/25 (Thu) 10:00",
+        "role": "user",
+        "text": "I practiced the opening chapter for 16 minutes before the afternoon recording."
+      },
+      {
+        "date": "2024/04/29 (Mon) 10:00",
+        "role": "user",
+        "text": "My afternoon recording session for the audiobook lasted 45 minutes. I saved the audio track."
+      }
+    ],
+    "remove": 6,
+    "replacement": "I finished the afternoon recording session for my audiobook and saved the audio track.",
+    "sources": [
+      2,
+      6
+    ],
+    "answer": "79"
+  },
+  {
+    "kind": "interval",
+    "question": "How many days elapsed between the day I filed my market stall application and the day I received the permit? Give the number only.",
+    "date": "2024/06/16 (Sun) 15:00",
+    "records": [
+      {
+        "date": "2024/04/17 (Wed) 10:00",
+        "role": "user",
+        "text": "I sketched a layout for my market stall today."
+      },
+      {
+        "date": "2024/04/19 (Fri) 10:00",
+        "role": "user",
+        "text": "I filed my market stall application today at the town office."
+      },
+      {
+        "date": "2024/04/22 (Mon) 10:00",
+        "role": "user",
+        "text": "My friend received a permit for her market stall today."
+      },
+      {
+        "date": "2024/04/23 (Tue) 10:00",
+        "role": "assistant",
+        "text": "You can keep a folder for the application paperwork."
+      },
+      {
+        "date": "2024/04/27 (Sat) 10:00",
+        "role": "user",
+        "text": "I filed an application for a parking space today."
+      },
+      {
+        "date": "2024/05/01 (Wed) 10:00",
+        "role": "user",
+        "text": "I received my parking permit today in the mail."
+      },
+      {
+        "date": "2024/05/05 (Sun) 10:00",
+        "role": "user",
+        "text": "I received my market stall permit in the mail today."
+      }
+    ],
+    "remove": 7,
+    "replacement": "I received a paper copy of the market rules in the mail today.",
+    "sources": [
+      2,
+      7
+    ],
+    "answer": "16"
+  },
+  {
+    "kind": "interval",
+    "question": "How many days passed from the day I planted my sunflower seeds to the day I saw their first sprouts? Give the number only.",
+    "date": "2024/06/17 (Mon) 15:00",
+    "records": [
+      {
+        "date": "2024/04/19 (Fri) 10:00",
+        "role": "user",
+        "text": "I planted my sunflower seeds in a tray today."
+      },
+      {
+        "date": "2024/04/21 (Sun) 10:00",
+        "role": "user",
+        "text": "I planted my radish seeds in a separate tray today."
+      },
+      {
+        "date": "2024/04/22 (Mon) 10:00",
+        "role": "user",
+        "text": "The first radish sprouts appeared today."
+      },
+      {
+        "date": "2024/04/23 (Tue) 10:00",
+        "role": "assistant",
+        "text": "Make sure the seedlings have plenty of light."
+      },
+      {
+        "date": "2024/04/28 (Sun) 10:00",
+        "role": "user",
+        "text": "I saw the first sprouts from my sunflower seeds today."
+      },
+      {
+        "date": "2024/05/01 (Wed) 10:00",
+        "role": "user",
+        "text": "I moved the sunflower tray to a sunny spot today."
+      }
+    ],
+    "remove": 1,
+    "replacement": "I filled a tray with compost for my sunflower seeds today.",
+    "sources": [
+      1,
+      5
+    ],
+    "answer": "9"
+  },
+  {
+    "kind": "interval",
+    "question": "How many days elapsed from when I mailed my violin bow for repair to when it arrived back home? Give the number only.",
+    "date": "2024/06/18 (Tue) 15:00",
+    "records": [
+      {
+        "date": "2024/04/21 (Sun) 10:00",
+        "role": "user",
+        "text": "I mailed my cello bow to the repair shop today."
+      },
+      {
+        "date": "2024/04/24 (Wed) 10:00",
+        "role": "assistant",
+        "text": "Keep the tracking receipt with your instrument papers."
+      },
+      {
+        "date": "2024/04/25 (Thu) 10:00",
+        "role": "user",
+        "text": "I mailed my violin bow to the repair shop today."
+      },
+      {
+        "date": "2024/04/28 (Sun) 10:00",
+        "role": "user",
+        "text": "I got an estimate for the violin bow repair today."
+      },
+      {
+        "date": "2024/05/01 (Wed) 10:00",
+        "role": "user",
+        "text": "The repaired cello bow arrived back home today."
+      },
+      {
+        "date": "2024/05/06 (Mon) 10:00",
+        "role": "user",
+        "text": "I paid the invoice for my violin bow repair today."
+      },
+      {
+        "date": "2024/05/12 (Sun) 10:00",
+        "role": "user",
+        "text": "The shop sent me a photo of the repaired violin bow today."
+      },
+      {
+        "date": "2024/05/18 (Sat) 10:00",
+        "role": "user",
+        "text": "My repaired violin bow arrived back home today."
+      }
+    ],
+    "remove": 8,
+    "replacement": "The repair shop's printed care guide for my violin bow arrived at home today.",
+    "sources": [
+      3,
+      8
+    ],
+    "answer": "23"
+  },
+  {
+    "kind": "interval",
+    "question": "How many days went by between my first rehearsal with the puppet troupe and my first public show with them? Give the number only.",
+    "date": "2024/06/19 (Wed) 15:00",
+    "records": [
+      {
+        "date": "2024/04/23 (Tue) 10:00",
+        "role": "user",
+        "text": "My first rehearsal with the mime troupe was today."
+      },
+      {
+        "date": "2024/04/27 (Sat) 10:00",
+        "role": "user",
+        "text": "I had my first rehearsal with the puppet troupe today."
+      },
+      {
+        "date": "2024/04/30 (Tue) 10:00",
+        "role": "user",
+        "text": "I went to a puppet show as a spectator today."
+      },
+      {
+        "date": "2024/05/05 (Sun) 10:00",
+        "role": "user",
+        "text": "My first public show with the mime troupe was today."
+      },
+      {
+        "date": "2024/05/12 (Sun) 10:00",
+        "role": "assistant",
+        "text": "You might want to bring a spare costume to the show."
+      },
+      {
+        "date": "2024/05/25 (Sat) 10:00",
+        "role": "user",
+        "text": "I performed in my first public show with the puppet troupe today."
+      },
+      {
+        "date": "2024/05/26 (Sun) 10:00",
+        "role": "user",
+        "text": "The puppet troupe shared photos of our performance today."
+      }
+    ],
+    "remove": 2,
+    "replacement": "I picked up the rehearsal script for the puppet troupe today.",
+    "sources": [
+      2,
+      6
+    ],
+    "answer": "28"
+  }
+]
