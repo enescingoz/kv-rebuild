@@ -8,6 +8,7 @@ import argparse
 import gc
 import json
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path
 from time import perf_counter
 
@@ -29,6 +30,7 @@ from packed_archive import (
     ParallelArchive,
     UncachedArchive,
 )
+from prefetch_head import PrefetchHead
 from staged_dense import decoder, head
 from unified_head import UnifiedHead
 
@@ -79,36 +81,45 @@ def wide_step(model, archive, caches, ids):
     return measure(output, output.norm(h))
 
 
-def predict(model, archive, prefix, ids, steps, wide, resident=None):
+def predict(model, archive, prefix, ids, steps, wide, resident=None, *, prefetch=False):
     if not ids or not 0 < prefix <= archive.size or not 0 < steps <= 64:
         raise ValueError("Invalid prefix or continuation")
     before = archive.bytes_read, archive.packed_read
     start = perf_counter()
+    workspace = nullcontext()
     if wide:
+        if prefetch:
+            raise ValueError("Prefetch requires the split reader")
         caches = [FullWidth(prefix) for _ in range(LAYERS)]
     else:
         output = head(model) if resident is None else resident
         view = LayerView(archive, prefix)
         caches = [ForkLayer(view, i, prefix) for i in range(LAYERS)]
-        scratch = UnifiedHead(prefix + len(ids) + steps - 1)
+        capacity = prefix + len(ids) + steps - 1
+        workspace = (
+            PrefetchHead(capacity, keys_only=prefetch == "keys")
+            if prefetch
+            else nullcontext(UnifiedHead(capacity))
+        )
     scores = []
     times = []
-    for _ in range(steps):
-        if wide:
-            item = wide_step(model, archive, caches, ids)
-        else:
-            item = split_step(
-                model,
-                output,
-                view,
-                [caches],
-                [ids],
-                scratch=scratch,
-                layers=None if resident is None else resident.layers,
-            )[0]
-        scores.append(item)
-        times.append(perf_counter() - start)
-        ids = [item["token"]]
+    with workspace as scratch:
+        for _ in range(steps):
+            if wide:
+                item = wide_step(model, archive, caches, ids)
+            else:
+                item = split_step(
+                    model,
+                    output,
+                    view,
+                    [caches],
+                    [ids],
+                    scratch=scratch,
+                    layers=None if resident is None else resident.layers,
+                )[0]
+            scores.append(item)
+            times.append(perf_counter() - start)
+            ids = [item["token"]]
     count = archive.bytes_read - before[0]
     if count != prefix * steps * BYTES_PER_POSITION:
         raise ValueError("Unexpected prefix read volume")
@@ -122,7 +133,7 @@ def predict(model, archive, prefix, ids, steps, wide, resident=None):
     }
 
 
-def query(args, pool=None):
+def open_archive(args, pool=None):
     mx.set_cache_limit(8 << 20)
     start = perf_counter()
     tape = Tape((args.directory / "history.qbc").read_bytes())
@@ -144,6 +155,8 @@ def query(args, pool=None):
     tok = Tokenizer.from_file(str(args.model / "tokenizer.json"))
     if digest(args.directory / "packed.json") != report["manifest_sha256"]:
         raise ValueError("Manifest differs from build")
+    if args.prefetch and args.prefetch != "keys" and tape.size > 16 * CONTEXT:
+        raise ValueError("Prefetch uses two full heads. Limit this experiment to 2M.")
     if args.resident and tape.size > 4 * CONTEXT:
         raise ValueError("Stage decoder weights beyond the tested resident range")
     resident = load_model(args.model)[0] if args.resident else None
@@ -156,16 +169,28 @@ def query(args, pool=None):
         else loader(args.directory, info, pool)
     )
     opened = perf_counter() - start
-    end = tape.size - BLOCK
+    return report, tokens, tok, info, archive, resident, opened
+
+
+def query(args, pool=None):
+    report, tokens, tok, info, archive, resident, opened = open_archive(args, pool)
+    end = archive.size - BLOCK
     if end <= 0:
         raise ValueError("Need at least two full blocks")
     suffix = predict(
-        args.model, archive, end, tokens[end:].tolist(), 1, args.wide, resident
+        args.model,
+        archive,
+        end,
+        tokens[end:].tolist(),
+        1,
+        args.wide,
+        resident,
+        prefetch=args.prefetch,
     )
     if suffix["scores"][0] != report["segments"][-1]["last"]:
         raise ValueError("Last block differs after reopening")
     if args.after:
-        end = tape.size
+        end = archive.size
     prompts = [args.prompt] if args.prompt is not None else QUESTIONS
     rows = []
     for j, text in enumerate(prompts):
@@ -179,7 +204,16 @@ def query(args, pool=None):
             raise ValueError(
                 "Appending beyond the configured limit needs --extrapolate"
             )
-        row = predict(args.model, archive, end, ids, args.steps, args.wide, resident)
+        row = predict(
+            args.model,
+            archive,
+            end,
+            ids,
+            args.steps,
+            args.wide,
+            resident,
+            prefetch=args.prefetch,
+        )
         row.update(question=j, input_tokens=len(ids))
         rows.append(row)
         print(j, round(row["first_s"], 2), round(row["seconds"], 2), flush=True)
@@ -192,6 +226,9 @@ def query(args, pool=None):
         "branches": rows,
         "peak_mlx_bytes": mx.get_peak_memory(),
     }
+    if args.prefetch:
+        output["prefetch"] = True
+        output["prefetch_keys_only"] = args.prefetch == "keys"
     if args.resident:
         output["resident"] = True
     if pool is not None:
@@ -233,6 +270,20 @@ if __name__ == "__main__":
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--reference", type=Path)
     p.add_argument("--wide", action="store_true")
+    ahead = p.add_mutually_exclusive_group()
+    ahead.add_argument(
+        "--prefetch-keys",
+        dest="prefetch",
+        action="store_const",
+        const="keys",
+        help="Read ahead one K buffer and reuse the current V buffer after attention",
+    )
+    ahead.add_argument(
+        "--prefetch",
+        action="store_const",
+        const="pair",
+        help="Read the next head during attention using two scratch buffers",
+    )
     p.add_argument(
         "--uncached",
         action="store_true",
@@ -266,8 +317,10 @@ if __name__ == "__main__":
         p.error("Choose one file reader")
     if a.mapped or a.uncached:
         a.parallel = True
-    if a.wide and (a.resident or a.parallel):
-        p.error("Resident weights and parallel loading require the split reader")
+    if a.wide and (a.resident or a.parallel or a.prefetch):
+        p.error(
+            "Resident weights, prefetch and parallel loading require the split reader"
+        )
     if a.parallel:
         with ThreadPoolExecutor(4 if a.mapped or a.uncached else 1) as pool:
             result = query(a, pool)

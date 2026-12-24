@@ -96,9 +96,21 @@ def project(block, h, cache):
 
 
 def split_step(path, output, slab, caches, inputs, *, scratch=None, layers=None):
+    h = hidden_step(
+        path, output, slab, caches, inputs, LAYERS, scratch=scratch, layers=layers
+    )
+    return [measure(output, output.norm(x)) for x in h]
+
+
+def hidden_step(
+    path, output, slab, caches, inputs, depth, *, scratch=None, layers=None
+):
+    """Return unnormalized hidden states. A partial depth never produces logits."""
+    if not 0 < depth <= LAYERS:
+        raise ValueError("Invalid decoder depth")
     h = [output.embed_tokens(mx.array(x, dtype=mx.int32)[None]) for x in inputs]
     order = sorted(range(len(caches)), key=lambda j: -caches[j][0].prefix)
-    for i in range(LAYERS):
+    for i in range(depth):
         block = decoder(path, i) if layers is None else layers[i]
         a = block.self_attn
         queries = [project(block, x, c[i]) for x, c in zip(h, caches, strict=True)]
@@ -137,4 +149,4 @@ def split_step(path, output, slab, caches, inputs, *, scratch=None, layers=None)
             h[j] = h[j] + block.mlp(block.post_attention_layernorm(h[j]))
             mx.eval(h[j])
         del block, a
-    return [measure(output, output.norm(x)) for x in h]
+    return h

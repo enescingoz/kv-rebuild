@@ -177,6 +177,16 @@ class PackedKVTests(unittest.TestCase):
                 np.testing.assert_array_equal(mv, v)
                 self.assertEqual(mapped.packed_read, parallel.packed_read)
                 self.assertEqual(mapped.bytes_read, parallel.bytes_read)
+                mk.fill(0)
+                mv.fill(0)
+                mapped.read_head_into(17, 1, "k", mk)
+                mapped.read_head_into(17, 1, "v", mv)
+                np.testing.assert_array_equal(mk, k)
+                np.testing.assert_array_equal(mv, v)
+                self.assertEqual(mapped.packed_read, 2 * parallel.packed_read)
+                self.assertEqual(mapped.bytes_read, 2 * parallel.bytes_read)
+                with self.assertRaises(ValueError):
+                    mapped.read_head_into(17, 1, "bad", mv)
                 if hasattr(fcntl, "F_NOCACHE"):
                     direct = UncachedArchive(root, identity, pool)
                     mk.fill(0)

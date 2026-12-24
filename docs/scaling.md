@@ -1,6 +1,6 @@
 # Querying 524,288 tokens with full attention
 
-**The fastest first prediction took 5.92 s by median.** The fastest four predictions took 15.27 s with weights kept in memory. Both used the same 11.28 GB of KV files. Neither met our warm single-query target of under 2 s to start and at least one more token per second.
+**The fastest run reached the first prediction in a median 3.30 s and four predictions in 9.05 s.** It used 11.28 GB of KV files. We still missed our warm single-query target of under 2 s to start and at least one more token per second.
 
 [Benchmarks](benchmarks.md) · [Independent check at 262,144](extended_cache.md#independent-check) · [Reproduce](#reproduce)
 
@@ -9,7 +9,7 @@
 - **Input** · We recovered the first 524,288 token IDs from the 4,194,304-token Python archive and ran all 28 layers over those 524,288 positions. Qwen2.5-1.5B BF16 on an M5 MacBook Air, 512 rows per call, no retraining.
 - **Position settings** · Full causal attention, RoPE base 1,000,000, no scaling or sliding window. Positions beyond 131,072 extrapolate past Qwen’s configuration.
 - **Prefill** · The final 512-row block at each of four segment boundaries matched the [separate million-token run](../runs/overnight/million-build.json) by hidden-state and logit digest.
-- **Queries** · We appended three different prompts after position 524,288 and generated four greedy predictions each. All seven readers agreed on **12/12 token IDs** and the digests of **1,823,232 logits** and **66,048 hidden values**.
+- **Queries** · We appended three different prompts after position 524,288 and generated four greedy predictions each. All readers agreed on **12/12 token IDs** and the digests of **1,823,232 logits** and **66,048 hidden values**.
 - **Scope** · The readers shared the same historical KV files. This checks reopening and decoding. The [independent reference from zero](extended_cache.md#independent-check) reached 262,144. Neither test measures answer quality.
 
 ## What did it cost?
@@ -35,8 +35,24 @@ Each row below reports query medians across the same three prompts. Opening incl
 | [No-cache hint, staged](../runs/research/stream-524288.json) | 7.55 s | 5.92 s | 17.36 s | 0.26 | [1.46 GB](../runs/research/stream-524288.time) |
 | [No-cache hint, resident](../runs/research/stream-resident-524288.json) | 8.04 s | 6.05 s | 15.27 s | 0.33 | [3.86 GB](../runs/research/stream-resident-524288.time) |
 
+### Reading ahead
+
+A later [read-ahead test](../experiments/prefetch_head.py) used the same files, no-cache hint, prompts and timing boundaries. While the GPU processes one head, the CPU loads and unpacks the next head into separate buffers. Each GPU read finishes before its buffers can be reused.
+
+| Reader and weights | Open | First | Four | Later tokens/s | Peak process |
+|---|---:|---:|---:|---:|---:|
+| [Next head, staged](../runs/research/prefetch-524288.json) | 6.58 s | 3.30 s | 9.05 s | 0.52 | [1.68 GB](../runs/research/prefetch-524288.time) |
+| [Next head, resident](../runs/research/prefetch-resident-524288.json) | 7.11 s | 3.31 s | 9.63 s | 0.49 | [4.11 GB](../runs/research/prefetch-resident-524288.time) |
+
+- **Buffer size** · Reading the next full head while processing the current one holds two K and two V buffers. The optional `--prefetch-keys` mode rotates two K buffers and reuses one V buffer after the GPU finishes. At 4M tokens the three buffers alone would occupy about 3.22 GB. This is a shape calculation before weights and runtime overhead.
+- **Comparability** · Available RAM and background load changed between runs. These observations alone cannot isolate the effect of reading ahead.
 - **Why latency matters** · Each query skipped full-history model replay but still read **45.12 GB** of packed data across four steps. These are logical bytes. OS caching can change physical disk traffic.
-- **Reader choice** · Mapping was fastest [at 262,144](extended_cache.md#query-latency) and slowest here. Four workers using the macOS `F_NOCACHE` hint gave the lowest medians here. These small sequential trials cannot isolate the cause of the slowdown. We use staged weights for longer runs to leave room for attention buffers.
+- **Reader choice** · Mapping was fastest [at 262,144](extended_cache.md#query-latency) and slowest here. Four workers using the macOS `F_NOCACHE` hint gave the lowest medians in the initial comparison. We use staged weights for longer runs to leave room for attention buffers.
+
+## Extending to 786,432
+
+- [All 28 layers](../runs/research/seg-786432.json) reached 786,432 input tokens. The final 512-row block matched the earlier million-token run at all **six** segment boundaries. Packed KV occupied **16,921,544,724 bytes**, compared with 22,548,578,304 bytes raw.
+- The [resumed process](../runs/research/seg-786432.time) peaked at **1.50 GB**. It started after 655,360 complete positions plus four layers of the next segment. The interruption left the preceding process without a final peak measurement. We report the resumed process separately.
 
 ## Reproduce
 
@@ -62,4 +78,16 @@ run_probe parallel-524288 --parallel --reference "$probe"
 run_probe fast-524288 --parallel --resident --reference "$probe"
 run_probe stream-524288 --uncached --reference "$probe"
 run_probe stream-resident-524288 --uncached --resident --reference "$probe"
+run_probe prefetch-524288 --uncached --prefetch --reference "$probe"
+run_probe prefetch-resident-524288 --uncached --resident --prefetch --reference "$probe"
+
+# Optional paired timing. Reverse the prompt and reader order on the second pass.
+python experiments/paired_decode.py --directory "$dir" --build "$build" \
+  --reference "$probe" --extrapolate --out results/paired-524288.json
+
+# Extend only after all the comparisons at the current length.
+/usr/bin/time -lo results/seg-786432.time python experiments/segmented_dense.py \
+  --native runs/overnight/native-reference.json --tokens 4194304 --through 786432 \
+  --extrapolate --checkpoint-layers 4 --reserve-gb 24 --directory "$dir" --resume \
+  --out results/seg-786432.json
 ```

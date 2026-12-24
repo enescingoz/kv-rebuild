@@ -41,7 +41,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 - **What it costs.** The packed batch took **14.99 s** after opening. For single prompts at 130,560 tokens, four predictions took a median **0.80 s** with stock Qwen and **2.03 s** with our [uncompressed direct reader](docs/packed_attention.md).
 - **Beyond the configured window.** At [262,144 tokens](docs/extended_cache.md), an independent full-width run matched **28/28 KV layers, 12/12 predictions and 1,823,232 logits** by digest. We kept Qwen’s original rotary settings and extrapolated positions.
 - **Warm queries at 262,144.** Median **1.61 s** to first prediction and **2.20 tokens/s** afterward on three four-token prompts. Peak process memory was **3.65 GB** with **5.64 GB** of KV on disk. Each prediction still reads the full cache.
-- **At [524,288 tokens](docs/scaling.md)**, seven readers matched all 12 predictions using shared KV. The best median time to first prediction rose to **5.92 s**, with **11.28 GB** of KV on disk.
+- **At [524,288 tokens](docs/scaling.md)**, all readers matched the same 12 predictions using shared KV. The best median time to first prediction rose to **3.30 s**, with **11.28 GB** of KV on disk.
 - **Longest build.** An [earlier dense run](docs/staged_attention.md) reached **1,179,648 tokens** using **33.82 GB** of KV files. Its extended checks reused historical KV.
 
 **Which path should I use?**

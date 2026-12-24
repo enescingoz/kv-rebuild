@@ -139,11 +139,19 @@ class MappedArchive(ParallelArchive):
     read_file = staticmethod(map_head)
 
     def read_pair(self, layer, head, keys, values):
-        n = memoryview(keys).nbytes
+        self._read(layer, head, (("k", keys), ("v", values)))
+
+    def read_head_into(self, layer, head, key, target):
+        if key not in ("k", "v"):
+            raise ValueError("Expected a key or value component")
+        self._read(layer, head, ((key, target),))
+
+    def _read(self, layer, head, components):
+        n = memoryview(components[0][1]).nbytes
         if (
             not 0 < n <= self.size * HEAD_ROW
             or n % HEAD_ROW
-            or n != memoryview(values).nbytes
+            or any(n != memoryview(buf).nbytes for _, buf in components)
             or not 0 <= layer < LAYERS
             or head not in (0, 1)
         ):
@@ -155,14 +163,14 @@ class MappedArchive(ParallelArchive):
                 size = segment["rows"] * HEAD_ROW
                 if start >= n:
                     break
-                for key, buf in (("k", keys), ("v", values)):
+                for key, buf in components:
                     path = segment_path(self.root, segment["start"], layer, head, key)
                     target = memoryview(buf).cast("B")[start : start + size]
                     tasks.append(self.pool.submit(self.read_file, path, size, target))
         finally:
             wait(tasks)
         self.packed_read += sum(t.result() for t in tasks)
-        self.bytes_read += 2 * n
+        self.bytes_read += len(components) * n
 
 
 class UncachedArchive(MappedArchive):

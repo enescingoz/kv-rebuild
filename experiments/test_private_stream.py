@@ -88,6 +88,7 @@ class PrivateStreamTests(unittest.TestCase):
                 wide=False,
                 mapped=False,
                 uncached=False,
+                prefetch=False,
                 resident=False,
                 after=True,
                 prompt=None,
@@ -110,6 +111,13 @@ class PrivateStreamTests(unittest.TestCase):
             ):
                 self.assertEqual(candidate["prefix"], 2048)
                 self.assertEqual(candidate["scores"], stock["scores"])
+            for args.prefetch in ("pair", "keys"):
+                both = packed_probe.query(args)
+                self.assertTrue(both["prefetch"])
+                self.assertEqual(both["prefetch_keys_only"], args.prefetch == "keys")
+                for a, b in zip(result["branches"], both["branches"], strict=True):
+                    for key in ("scores", "packed_bytes_read", "read_bytes"):
+                        self.assertEqual(a[key], b[key])
             values[800] += 1
             values.tofile(path)
             with self.assertRaisesRegex(ValueError, "mismatch"):

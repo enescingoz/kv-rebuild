@@ -296,6 +296,8 @@ class IndependentChecks(unittest.TestCase):
             "mapped-524288",
             "stream-524288",
             "stream-resident-524288",
+            "prefetch-524288",
+            "prefetch-resident-524288",
         ):
             with self.subTest(reader=name):
                 run = self.run_data(name)
@@ -307,7 +309,10 @@ class IndependentChecks(unittest.TestCase):
                 )
                 if name != primary:
                     self.assertEqual(run["reference_sha256"], ref_hash)
-                if name.startswith("stream"):
+                if name.startswith("prefetch"):
+                    self.assertTrue(run["prefetch"])
+                    self.assertFalse(run["prefetch_keys_only"])
+                if name.startswith(("stream", "prefetch")):
                     self.assertEqual(run["uncached_workers"], 4)
                 branches = run["branches"]
                 self.assertEqual(len(branches), 3)
@@ -330,6 +335,27 @@ class IndependentChecks(unittest.TestCase):
                     + f" | {speed:.2f} | [{peak(name)}]",
                     row,
                 )
+
+    def test_interrupted_append(self):
+        build = self.run_data("seg-786432")
+        base = self.run_data("seg-524288")
+        reference = json.loads((ROOT / "overnight/million-build.json").read_bytes())
+        self.assertEqual(build["segments"][:4], base["segments"])
+        self.assertEqual(build["tokens_verified"], 786432)
+        self.assertEqual(build["resumed_after"], 655360)
+        self.assertEqual(build["packed_bytes"], 16_921_544_724)
+        self.assertEqual(build["identity"]["kv_bytes"], 22_548_578_304)
+        self.assertEqual(len(build["segments"]), 6)
+        for i, s in enumerate(build["segments"], 1):
+            self.assertEqual(s["end"], i * 131072)
+            self.assertEqual(len(s["layers"]), 28)
+            self.assertEqual(s["last"], reference["suffix_blocks"][str(s["end"])])
+        (peak,) = (
+            int(row.split()[0])
+            for row in (DATA / "seg-786432.time").read_text().splitlines()
+            if row.endswith("peak memory footprint")
+        )
+        self.assertEqual(round(peak / 1e9, 2), 1.50)
 
     def test_stock_after_all_ids(self):
         expected = self.run_data("stock-2560")
