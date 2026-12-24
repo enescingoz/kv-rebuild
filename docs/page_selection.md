@@ -52,3 +52,29 @@ for gap in 24 8; do
     --out "results/gap$gap-262144.json"
 done
 ```
+
+## Can we avoid reading those pages?
+
+**Yes, for a small fraction of the payload.** The [selective reader](../experiments/selective_read.py) requested **2.94 GB less** over 12 separate prediction steps. The extra layout cost 1.21 GB on disk, plus a 13.76 MB in-memory index. The results do not establish faster inference.
+
+| Three separate four-token requests at 262,144 tokens | [Original layout](../runs/research/probe-262144-after.json) | [Selective reads](../runs/research/selective-262144.json) |
+|---|---:|---:|
+| Compressed payload requested | 67.69 GB | 64.75 GB |
+| Original KV files | 5.64 GB | 5.64 GB |
+| Additional temporary files | — | 1.21 GB |
+| Unread pages in indexed layers | — | 59,677 / 221,184 |
+| Greedy IDs, hidden and logit digests matching the independent audit | 12/12 | 12/12 |
+
+- **Costs** · 56.80 GB came from the original files and 7.94 GB from smaller pages. That saves **4.34%** of read payload across the three requests, or **5.79%** across just the nine continuation steps. The [process](../runs/research/selective-262144.time) peaked at 1.57 GB. Building the temporary layout took 6.58 s of the 193.94 s trial on a shared machine.
+- **Baseline** · We compare logical compressed payloads for the same 12 calls, excluding separate setup and verification. These counts exclude writes, in-memory index access and OS read amplification. When three requests arrive together, the [shared reader](attention_checks.md#can-three-independent-prompts-share-four-reads) already needs only 22.56 GB including verification. We have not combined the two methods.
+- **Selection** · We chose zero-based layers 0, 3, 9, 13, 18 and 19 after the simulation, and reused the same prompts. The reader verifies each original file on the first full pass, then saves smaller 128-row page pairs for these layers. It retains each page's position, lengths, digest and BF16 key extrema in RAM. Every prompt pass reads the whole original payload. Only single-token continuations use the secondary layout and gap 8.
+- **Integrity** · The reader checks every page it requests. A [corruption test](../experiments/test_selective_read.py) shows that a damaged skipped page stays undetected until a later read. Each file is temporary. Original packed files and the input tape are unchanged.
+- **Interpretation** · The preceding simulation counted all 387,072 values. Among groups whose inputs actually changed, **23,040/23,040** values at gap 24 and **58,368/58,368** at gap 8 matched their dense controls. Neither test proves exactness on new queries.
+
+Run after setting the 262K arguments above, before extending the archive. Leave space for the temporary files under the output directory.
+
+```bash
+/usr/bin/time -lo results/selective-262144.time python experiments/selective_read.py \
+  "${args[@]}" --probe results/probe-262144-after.json --gap 8 \
+  --out results/selective-262144.json
+```
