@@ -290,3 +290,23 @@ After [building and auditing the short archive](full_reference.md#reproduce), ru
   --directory results/segment-smoke --build results/segment-smoke.json \
   --audit results/audit-2048.json --rows 256 --out results/guided-smoke.json
 ```
+
+### Does the saving survive at 262,144 tokens?
+
+**Eight complete scans instead of twelve** for three separate questions. All 12 hidden and logit records matched the [independent full-width run](../runs/research/audit-262144.json), including after both first guesses failed on questions 1 and 2. Peak process memory was [1.71 GB](../runs/research/guided-262144.time). This configuration extrapolates positions past Qwen's native limit.
+
+| [Request](../runs/research/guided-262144.json) | Accepted / proposed | Scans | Selection included in first step | First prediction | Four predictions |
+|---|---:|---:|---:|---:|---:|
+| 1 | 1/3 | 3 | 2.25 s | 17.35 s | 57.93 s |
+| 2 | 1/3 | 3 | 2.27 s | 17.53 s | 63.06 s |
+| 3 | 2/2 | 2 | 1.68 s | 25.20 s | 49.89 s |
+
+- Each draft held 8,192 rows per KV head, 234.88 MB total besides the prompt tail. The candidate read 45.12 GB of packed KV across the three requests. One scan per prediction would read 67.69 GB. The [batched control](#can-three-independent-prompts-share-four-reads) needs just 22.56 GB when all three prompts arrive together.
+- The first two greedy continuations were identical. Time varied under concurrent model workloads. The table covers a completed process after an earlier attempt yielded to memory pressure. It shows no established wall-clock speedup.
+- To reproduce, keep the segmented archive at 262,144 and its independent audit. Use the same immutable files for every prompt.
+
+```bash
+/usr/bin/time -lo results/guided-262144.time python experiments/guided_draft.py \
+  --directory results/long --build results/seg-262144.json --extrapolate \
+  --audit results/audit-262144.json --rows 8192 --out results/guided-262144.json
+```
