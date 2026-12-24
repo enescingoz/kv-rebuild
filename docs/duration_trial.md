@@ -73,6 +73,8 @@ python experiments/dated_trial.py --data "$data" --rankings runs/overnight/publi
 
 ## Calendar with verified user turns
 
+The table below records the earlier version at commit `05c7c79`. The current [actor and date checks](time_memory.md#who-performed-the-action) answered 11 questions with 10 correct quantities and full marked evidence. Use the same commands with fresh output paths.
+
 **13 correct durations from 14 attempts.** The [CPU reader](../experiments/turn_calendar.py) checks the original role, turn, timestamp and quotation in one authorized history. It uses Qwen’s tokenizer without model weights. It can decline a question without running a language model.
 
 | Same 65 time questions | [Measured result](../runs/research/turn-calendar.json) |

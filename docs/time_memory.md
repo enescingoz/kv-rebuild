@@ -1,0 +1,86 @@
+# What did the reader know at the time?
+
+**Six correct decisions on a synthetic 4M archive.** Two facts, three cutoffs, one local Qwen3-4B-Instruct reader. The archive stores token IDs. A CPU search supplies five sessions to the reader.
+
+| Question | Before the first record | At the first record | After the update |
+|---|---|---|---|
+| What color is the Cedar team badge now? | Unknown | Amber | Violet |
+| Which city hosts the Juniper workshop now? | Unknown | Lisbon | Kyoto |
+
+- **Evidence** · The [live run](../runs/research/time-stream.json) recovered all 4,194,304 input IDs, declined both missing facts and cited the correct session on all four answers. The four records started at offsets 3,944, 1,125,699, 2,262,362 and 3,399,030.
+- **Cost** · [3.49 GB peak process footprint](../runs/research/time-stream.time). Median **3.49 s** for ranking and answering with the model loaded. This includes rebuilding a lexical index for each cutoff. Preparing the synthetic archive took 5.56 s.
+- **Scope** · [30,152 complete sessions](../experiments/time_stream.py) with repetitive background text. The last 128 tokens were stored but formed an incomplete record and were excluded from search. The 440,615-byte tape alone cannot reproduce the search without trusted session metadata and the message text used for indexing.
+- **Limits** · The correct record ranked first on all four answerable questions. This test uses distinctive names and explicit changes. It cannot establish general memory or 4M full attention.
+
+## Could the reader just pick the first result?
+
+[Swap only the timestamps](../experiments/time_swap.py) of two equally worded statements. Keep the question, session IDs, contents, retrieval order and presentation order fixed within each pair. Repeat in reverse presentation order.
+
+| Separate five-session control | Result |
+|---|---:|
+| Answer changed correctly on both sides of the swap | **4/4 pairs** |
+| Correct answer including a citation to the latest session | **8/8** |
+| Cited both old and new sessions | 3/8 |
+
+The [predictions](../runs/research/time-swap.json) are from the cited reader alone on two questions. The [process peak](../runs/research/time-swap.time) was 3.09 GB. Neither a fixed session number nor fixed prompt order solves both sides.
+
+## What changed on real benchmark histories?
+
+We treated the question timestamp as an inclusive cutoff to the minute. This is an additional control for LongMemEval-S. The original benchmark provides whole histories. In 76 of 500 histories, 1,475 sessions were dated later on the same day. In **41 of 470** answerable items the dataset required at least one of those sessions. An application with a strict cutoff cannot retrieve that evidence at question time.
+
+| [Paired CPU retrieval](../runs/research/time-paired.json) | All required sessions in top 5 | In top 10 |
+|---|---:|---:|
+| All dates, all 470 | 415 | 439 |
+| Remove later hits after ranking, no backfill | 378 | 400 |
+| Exclude later sessions before indexing | 378 | 400 |
+| Before and after, only 429 with available evidence | 378/429 | 400/429 |
+
+- The [restricted search](../experiments/time_scope.py) reduced later-dated hits from **161 to 0** across the CPU top-five lists. It preserved exactly the same successes at both limits on the eligible 429 questions. It can return fewer than five sessions. Six histories had fewer than five eligible records, including one empty history.
+- The earlier neural search returned **164** later-dated hits in **57** questions. This shows exposure to those messages. The effect on individual answers is unknown. The [paired audit](../runs/research/time-paired.time) measured retrieval separately from answer generation.
+- **Live use** · Pass `hits=None` to [reader_choices.answer](../experiments/reader_choices.py) for a new search restricted to one authorized history. With fewer than five eligible sessions it returns `insufficient_history`. If supplying hits, select them using only eligible data. Trusted dates and turns must correspond to the token ranges. Supply dates in a common time zone.
+
+## Do alternative answers help?
+
+We replayed the [existing short and cited predictions](cited_reader.md#can-the-same-reader-catch-missing-facts). The two prompts use the same frozen reader. An explicit short-answer refusal stops all four policies. The other choices use only reply status, retry status and optionally excerpt relevance.
+
+| [500-question replay](../runs/research/reader-choices.json) | Exact / 470 | Exact with marked sources | Guesses / 30 missing | Withheld / 30 missing |
+|---|---:|---:|---:|---:|
+| Check short answer first | 148 | 90 | 14 | 0 |
+| Also offer uncited fallback | **151** | 90 | 14 | 0 |
+| Fallback and withhold every retry answer | 147 | 86 | 9 | 5 |
+| Fallback and check retry relevance | 150 | 89 | 10 | 4 |
+
+- A fallback is allowed only when the cited prompt voluntarily says Unknown on its first attempt. Eight short answers were surfaced without citations. Three matched the reference. Their source support remains unverified.
+- The optional MiniLM check requires a positive raw relevance score on at least one cited excerpt after a formatting retry. Only 13 attempted answers reached this decision. Relevance alone cannot verify the answer. Withholding a reply is counted separately from a correct refusal. All four policies explicitly declined 15 missing facts and failed formatting once on missing facts.
+- Dropping questions with later-dated excerpts left 420 answerable and 23 missing. The first policy scored 133 exact with 11 guesses, the relevance check 134 with 8 guesses. The original retrieval still used full histories. This subset cannot establish the effect of rerunning the reader with time-restricted search.
+- These policies were explored on the same results. The replay uses saved text scores and citation coverage. It does not measure a fresh inference run or use the official benchmark judge.
+
+## Who performed the action?
+
+The [calendar reader](../experiments/turn_calendar.py) now checks who performed an action before comparing competing dates. It keeps pronouns on both sides of a two-event question and checks whether the subject, topic and date belong together.
+
+| Check | Earlier reader | Revised reader |
+|---|---:|---:|
+| [36 synthetic cases](../experiments/fixtures/calendar_actors.json) | 21 correct | 36 correct after development |
+| Calendar answers with a correct quantity and marked evidence | [13/14 attempts](../runs/research/turn-calendar.json) | [10/11 attempts](../runs/research/turn-bound.json) |
+| Same 62 answerable time questions, using earlier reader on deferral | 21 correct | 19 correct |
+
+A separate agent wrote the synthetic cases before seeing the fix. The first revision got 35/36. After inspecting a missed case we split clauses more carefully, so 36/36 is a regression result. All 16 quotes reopened in the [revised run](../runs/research/turn-bound.time). The stricter English rules reduced coverage on the broader test. They can still misread indirect speech and complex sentences.
+
+## Reproduce
+
+Use [the model and dataset setup](reader_trial.md#repeat-locally). The first two experiments generate local synthetic records. They need no external dataset. Keep private packs and progress files out of Git.
+
+```bash
+mkdir -p results
+reader="$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit"
+python experiments/time_stream.py --reader "$reader" --out results/time-stream.json
+python experiments/time_swap.py --reader "$reader" --out results/time-swap.json
+
+python experiments/time_scope.py --data data/longmemeval_s.json \
+  --rankings runs/overnight/public-qa.json --out results/time-paired.json
+python experiments/reader_choices.py --out results/reader-choices.json
+PYTHONPATH=experiments python -m unittest test_reader_choices
+```
+
+For the fourth replay policy, add `--pack results/citations.reader-pack.json --progress results/message-neural.progress` from the [MiniLM experiment](cited_reader.md). Use the matching original inputs. The [calendar commands](duration_trial.md#calendar-with-verified-user-turns) reproduce the new reader. The earlier version is available at commit `05c7c79`.

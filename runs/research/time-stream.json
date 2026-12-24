@@ -1,0 +1,138 @@
+{
+  "sha256": {
+    "reader": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+    "tokenizer": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "tape": "633bf5b3151539d77992deca7911426647c0eb8e09b8203be4ee5577169acc9b"
+  },
+  "scripts": {
+    "time_stream": "500b0bd9bf042d6ee1003f0a370bf801aac645b227cc4cccdec4750fdeb9fe05",
+    "time_scope": "d44ed8ee9518d7a9ae8fbe3ea71acbaa98d532202fa64079cfe4ae290e719101",
+    "reader_choices": "5513da552acce3879e0508e8a0f630794e6306098c175ba092bcb42385238495",
+    "cited_reader": "0211781227b1e3b7fdeb3dc358eee079192c442134827fe547dd016c4490381d",
+    "bounded_citations": "969dbc01877858afe74fe1f0360f026a973b5a46a7a0c784a0fec60f04877799",
+    "focused_qa": "f56453bf8560e42e5a9a65270c03f7f2a1ee4b8b9fedd95c19d21c5d4a6a3c7a",
+    "contrast_memory": "833840ba7934fa956a6b68a93c7dfc763fb5d2d84990a60431610205e19159dc"
+  },
+  "tokens": 4194304,
+  "tape_bytes": 440615,
+  "sessions": 30152,
+  "partial_tail": 128,
+  "target_offsets": [
+    3944,
+    1125699,
+    2262362,
+    3399030
+  ],
+  "preparation_s": 5.562029000007897,
+  "peak_mlx_bytes": 2991671876,
+  "results": [
+    {
+      "date": "2024/03/02 (Sat) 10:59",
+      "hits": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "status": "unknown",
+      "sources": [],
+      "rank_s": 0.8421829159924528,
+      "reader_s": 1.8294002920010826,
+      "correct": true
+    },
+    {
+      "date": "2024/03/02 (Sat) 10:59",
+      "hits": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "status": "unknown",
+      "sources": [],
+      "rank_s": 0.8517657499905908,
+      "reader_s": 1.5246664169972064,
+      "correct": true
+    },
+    {
+      "date": "2024/03/02 (Sat) 11:00",
+      "hits": [
+        31,
+        0,
+        1,
+        2,
+        3
+      ],
+      "status": "cited",
+      "sources": [
+        31
+      ],
+      "rank_s": 0.8565832080057589,
+      "reader_s": 3.1988314170012018,
+      "correct": true,
+      "retrieved": true,
+      "cited": true
+    },
+    {
+      "date": "2024/03/02 (Sat) 11:00",
+      "hits": [
+        8191,
+        0,
+        1,
+        2,
+        3
+      ],
+      "status": "cited",
+      "sources": [
+        8191
+      ],
+      "rank_s": 0.8878245840023737,
+      "reader_s": 3.5420417499990435,
+      "correct": true,
+      "retrieved": true,
+      "cited": true
+    },
+    {
+      "date": "2024/03/02 (Sat) 13:00",
+      "hits": [
+        16381,
+        31,
+        24571,
+        0,
+        1
+      ],
+      "status": "cited",
+      "sources": [
+        31,
+        16381
+      ],
+      "rank_s": 0.8553640419995645,
+      "reader_s": 2.6579719580040546,
+      "correct": true,
+      "retrieved": true,
+      "cited": true
+    },
+    {
+      "date": "2024/03/02 (Sat) 13:00",
+      "hits": [
+        24571,
+        8191,
+        16381,
+        0,
+        1
+      ],
+      "status": "cited",
+      "sources": [
+        8191,
+        24571
+      ],
+      "rank_s": 0.8454431249992922,
+      "reader_s": 2.6194998340070015,
+      "correct": true,
+      "retrieved": true,
+      "cited": true
+    }
+  ]
+}

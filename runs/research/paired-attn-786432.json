@@ -1,0 +1,79 @@
+{
+  "prefix": 786432,
+  "mlx": "0.32.5",
+  "seed": 96531,
+  "script": "026eaa11311087c1b5bb1e76029da33343c84d9abd51779aee9025d60b2510db",
+  "values_per_call": 786432,
+  "warmup": {
+    "paired": true,
+    "seconds": 0.6991642079956364,
+    "mismatches": 0
+  },
+  "measurements": [
+    {
+      "paired": false,
+      "seconds": 0.557281083005364,
+      "mismatches": 0
+    },
+    {
+      "paired": true,
+      "seconds": 0.8412045419972856,
+      "mismatches": 0
+    },
+    {
+      "paired": true,
+      "seconds": 0.7587918750068638,
+      "mismatches": 0
+    },
+    {
+      "paired": false,
+      "seconds": 0.5918745840026531,
+      "mismatches": 0
+    },
+    {
+      "paired": false,
+      "seconds": 0.5664171660027932,
+      "mismatches": 0
+    },
+    {
+      "paired": true,
+      "seconds": 0.7821920420101378,
+      "mismatches": 0
+    },
+    {
+      "paired": true,
+      "seconds": 0.6814381670119474,
+      "mismatches": 0
+    },
+    {
+      "paired": false,
+      "seconds": 0.6476547909987858,
+      "mismatches": 0
+    },
+    {
+      "paired": false,
+      "seconds": 0.5736980410001706,
+      "mismatches": 0
+    },
+    {
+      "paired": true,
+      "seconds": 0.6527257499983534,
+      "mismatches": 0
+    },
+    {
+      "paired": true,
+      "seconds": 0.7382103339914465,
+      "mismatches": 0
+    },
+    {
+      "paired": false,
+      "seconds": 0.5331121659983182,
+      "mismatches": 0
+    }
+  ],
+  "serial_median_s": 0.5700576035014819,
+  "paired_median_s": 0.7485011044991552,
+  "changed_first": 0,
+  "changed_second": 393216,
+  "control_mismatch": 0
+}

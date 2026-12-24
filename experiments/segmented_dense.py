@@ -145,6 +145,7 @@ def layer_checkpoint(root, state, chunks, previous):
     tmp = root / "intermediate.bf16"
     tmp.unlink(missing_ok=True)
     part["hidden_sha256"] = save_rows(tmp, chunks)
+    part["results"][-1]["hidden_sha256"] = part["hidden_sha256"]
     tmp.replace(dest)
     # A force-terminated process may never produce its external time report.
     # Attach a high-water mark only to the layer this process just saved.
@@ -156,7 +157,10 @@ def layer_checkpoint(root, state, chunks, previous):
         hidden_file(root, start, previous).unlink(missing_ok=True)
 
 
-def next_segment(args, state, archive, ids, stock):
+def next_segment(args, state, archive, ids, stock, *, max_layers=None):
+    """Return a sealed segment, or None after a requested mid-segment stop."""
+    if max_layers is not None and max_layers <= 0:
+        raise ValueError("Expected a positive layer budget")
     root = args.directory
     start = archive.size
     end = min(start + args.segment, len(ids))
@@ -182,7 +186,8 @@ def next_segment(args, state, archive, ids, stock):
         chunks = embed_all(args.model, ids[start:end])
     scratch = UnifiedHead(end)
     n = stock["identity"]["tokens"]
-    for i in range(depth, LAYERS):
+    stop = LAYERS if max_layers is None else min(LAYERS, depth + max_layers)
+    for i in range(depth, stop):
         if (
             shutil.disk_usage(root).free
             < args.reserve_gb * 10**9 + rows * (HIDDEN * 2 + 1024) + 2**22
@@ -198,7 +203,7 @@ def next_segment(args, state, archive, ids, stock):
                 f.replace(root / f.name)
         current["layers"].append(files)
         current["results"].append(record)
-        checkpoint = i + 1 == LAYERS or (i + 1) % args.checkpoint_layers == 0
+        checkpoint = i + 1 == stop or (i + 1) % args.checkpoint_layers == 0
         if checkpoint:
             layer_checkpoint(root, state, chunks, depth)
             depth = i + 1
@@ -212,6 +217,8 @@ def next_segment(args, state, archive, ids, stock):
         )
     del scratch
     mx.clear_cache()
+    if stop < LAYERS:
+        return None
     last, count = final_outputs(args.model, chunks, start, stock)
     seal = {k: current[k] for k in ("start", "rows", "layers")}
     state["segments"].append(seal)
@@ -269,10 +276,18 @@ def run(args):
         raise ValueError("Invalid length")
     resume_at = store.size
     started = perf_counter()
+    remaining = getattr(args, "layer_budget", None)
     while store.size < args.through:
+        if remaining == 0:
+            return None
         gc.collect()
         mx.clear_cache()
-        part = next_segment(args, state, store, ids, stock)
+        previous = len(state.get("current", {}).get("layers", []))
+        part = next_segment(args, state, store, ids, stock, max_layers=remaining)
+        if part is None:
+            return None
+        if remaining is not None:
+            remaining -= LAYERS - previous
         store.segments.append(part)
         store.size += part["rows"]
         store.packed_bytes += sum(
@@ -334,13 +349,20 @@ def main():
         default=1,
         help="Save hidden rows every N layers and at segment boundaries",
     )
+    p.add_argument(
+        "--layer-budget",
+        type=int,
+        help="Compute up to this many new segment layers, checkpoint and exit. "
+        "Only write the final report once --through is reached.",
+    )
     p.add_argument("--resume", action="store_true")
     p.add_argument("--extrapolate", action="store_true")
     a = p.parse_args()
     if a.through is None:
         a.through = a.tokens
     if (
-        a.segment < BLOCK
+        (a.layer_budget is not None and a.layer_budget <= 0)
+        or a.segment < BLOCK
         or not 1 <= a.checkpoint_layers <= LAYERS
         or not 0 < a.through <= a.tokens
         or (a.through != a.tokens and a.through % a.segment)
@@ -360,6 +382,11 @@ def main():
     if a.out.exists() or not a.out.parent.is_dir():
         p.error("Choose a fresh output path")
     report = run(a)
+    if report is None:
+        print(
+            "Layer budget reached. Checkpoint saved. Repeat with --resume to continue."
+        )
+        return
     with a.out.open("x") as f:
         json.dump(report, f, indent=2)
         f.write("\n")

@@ -22,6 +22,9 @@ KV Rebuild tests **on-demand KV cache reconstruction** with Qwen2.5-1.5B and MLX
 | [Reliable general memory](docs/reader_trial.md) | **461/470** evidence sets in the top ten within each history. Reading the top five gave **110/470** exact text matches with Qwen2.5-1.5B and **141/470** with Qwen3-4B. [Citations with retries](docs/cited_reader.md) reached **148/470** but refused only **5/30** unanswerable questions | 🟡 Open |
 | [Full-attention equivalence at 4M](docs/extended_cache.md) | **28/28** layers independently verified at 262,144 tokens. At 4M, [layer 1 of 28 with both KV heads](docs/first_layer.md#can-both-heads-fit-at-4m) peaked at **4.76 GB**. Whole-model predictions and latency remain untested at 4M. | 🔴 Open |
 
+- [**When facts change**](docs/time_memory.md) · On two synthetic facts in a 4M archive, the reader declined both questions before the facts appeared and answered all four later questions with citations. A separate test swapped timestamps and got **8/8** correct.
+- [**Checking attention at 4M**](docs/attention_checks.md) · Both attention implementations passed 16 synthetic cases at **4.43 GB** peak. This isolates one operation. The full model remains unverified at 4M.
+
 ## What can we recover from the 4M archive?
 
 A cue is an exact sequence of token IDs from the archive. In this test, [quote search](docs/passage_use.md#if-we-already-have-an-exact-quote) copied up to 32 following tokens that **all occurrences** agreed on. It needed no model weights.

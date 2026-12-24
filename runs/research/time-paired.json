@@ -1,0 +1,40 @@
+{
+  "dataset": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+  "rankings": "56c5a77db26297748de816b3600cd4bd920fc3a1d11996e6fa6ea361b3813b91",
+  "scripts": {
+    "time_scope": "d44ed8ee9518d7a9ae8fbe3ea71acbaa98d532202fa64079cfe4ae290e719101",
+    "turn_calendar": "b9601be7240d2c7c940150452a1f1e62bb59ca0eaf093e9b9c6844a703724c7f",
+    "contrast_memory": "833840ba7934fa956a6b68a93c7dfc763fb5d2d84990a60431610205e19159dc",
+    "lexical_archive": "d0fef26c853adaf74e290624a33b3ac31443cfd0066cdb3b7df3400706ff6907"
+  },
+  "totals": {
+    "questions": 500,
+    "sessions": 23867,
+    "with_later": 76,
+    "later_sessions": 1475,
+    "later_day": 0,
+    "empty": 1,
+    "fewer_than_five": 6,
+    "previous_with_later": 57,
+    "previous_later_hits": 164,
+    "same_time": 3,
+    "original_later_hits": 161,
+    "original_with_later": 57,
+    "filtered_later_hits": 0,
+    "answerable": 470,
+    "required_later": 41,
+    "original5": 415,
+    "masked5": 378,
+    "complete5": 378,
+    "eligible_before5": 378,
+    "eligible_gained5": 0,
+    "eligible_lost5": 0,
+    "original10": 439,
+    "masked10": 400,
+    "complete10": 400,
+    "eligible_before10": 400,
+    "eligible_gained10": 0,
+    "eligible_lost10": 0
+  },
+  "seconds": 21.313526583995554
+}

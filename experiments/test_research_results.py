@@ -13,7 +13,23 @@ DATA = ROOT / "research"
 
 class ReaderControl(unittest.TestCase):
     def test_verified_utterance_calendar(self):
-        trial = json.loads((DATA / "turn-calendar.json").read_bytes())
+        # Pin the historical result from 05c7c79 and validate current source
+        # against a separate rerun of the same questions.
+        previous = (DATA / "turn-calendar.json").read_bytes()
+        self.assertEqual(
+            sha256(previous).hexdigest(),
+            "21ab5c2ca9543382bb8cd94475fc648c70afe1025d622d7723c0e9fc01281146",
+        )
+        self.verify_calendar(json.loads(previous), 14, 13)
+        current = json.loads((DATA / "turn-bound.json").read_bytes())
+        self.verify_calendar(current, 11, 10)
+        for stem, h in current["scripts"].items():
+            self.assertEqual(
+                sha256(Path(__file__).with_name(stem + ".py").read_bytes()).hexdigest(),
+                h,
+            )
+
+    def verify_calendar(self, trial, attempts, correct):
         old = DATA / "duration-trial.json"
         ref = json.loads(old.read_bytes())
         self.assertEqual(
@@ -24,14 +40,9 @@ class ReaderControl(unittest.TestCase):
             trial["sha256"]["layout"],
             sha256((ROOT / "overnight/public-qa.json").read_bytes()).hexdigest(),
         )
-        for stem, h in trial["scripts"].items():
-            self.assertEqual(
-                sha256(Path(__file__).with_name(stem + ".py").read_bytes()).hexdigest(),
-                h,
-            )
         rows = trial["queries"]
         answered = [r for r in rows if r["used"]]
-        self.assertEqual((len(rows), len(answered)), (65, 14))
+        self.assertEqual((len(rows), len(answered)), (65, attempts))
         for r, base in zip(rows, ref["queries"], strict=True):
             for key in ("row", "split", "before", "unanswerable"):
                 self.assertEqual(r[key], base[key])
@@ -45,7 +56,7 @@ class ReaderControl(unittest.TestCase):
                 a, b = quote["span"]
                 self.assertTrue(0 <= h < j <= a < b <= r["tokens"])
         self.assertFalse(any(r["unanswerable"] for r in answered))
-        self.assertEqual(sum(r["after"] and r["marked"] for r in answered), 13)
+        self.assertEqual(sum(r["after"] and r["marked"] for r in answered), correct)
         self.assertEqual(trial["routed_correct"], sum(r["after"] for r in answered))
         self.assertEqual(trial["routed_marked"], sum(r["marked"] for r in answered))
         self.assertEqual(trial["routed_complete"], sum(r["complete"] for r in answered))
@@ -325,9 +336,9 @@ class ReaderControl(unittest.TestCase):
             self.assertEqual(timed[key], exact["sha256"][key])
         self.assertEqual(
             timed["tool"],
-            sha256(
-                (ROOT.parent / "experiments/elapsed_time.py").read_bytes()
-            ).hexdigest(),
+            json.loads((DATA / "turn-calendar.json").read_bytes())["scripts"][
+                "elapsed_time"
+            ],
         )
         self.assertEqual(len(timed["queries"]), 65)
         for x, y in zip(exact["queries"], timed["queries"], strict=True):

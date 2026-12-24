@@ -63,6 +63,42 @@ def stock(inputs):
 
 
 class BuildTests(unittest.TestCase):
+    def test_budget_forces_checkpoint_before_interval(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(build, "LAYERS", 2),
+            patch.object(build, "decoder", return_value=block()),
+            patch.object(
+                build,
+                "embed_all",
+                return_value=[mx.zeros((1, BLOCK, HIDDEN), dtype=mx.bfloat16)],
+            ),
+            patch.object(build, "final_outputs", return_value=({}, 0)) as finish,
+        ):
+            root = Path(directory)
+            state = {"segments": [], "reports": []}
+            archive = PackedArchive(root, None, [])
+            args = SimpleNamespace(
+                directory=root,
+                segment=BLOCK,
+                model=None,
+                reserve_gb=0,
+                checkpoint_layers=2,
+            )
+            inputs = (archive, np.arange(BLOCK), {"identity": {"tokens": 0}})
+            with self.assertRaises(ValueError):
+                build.next_segment(args, state, *inputs, max_layers=0)
+            self.assertIsNone(build.next_segment(args, state, *inputs, max_layers=1))
+            finish.assert_not_called()
+            saved = json.loads((root / "progress.json").read_bytes())
+            self.assertEqual(saved["segments"], [])
+            self.assertEqual(len(saved["current"]["layers"]), 1)
+            expected = build.digest(build.hidden_file(root, 0, 1))
+            self.assertEqual(saved["current"]["results"][0]["hidden_sha256"], expected)
+            self.assertIsNotNone(build.next_segment(args, saved, *inputs, max_layers=1))
+            self.assertEqual(len(saved["reports"][0]["layers"]), 2)
+            self.assertNotIn("current", saved)
+
     def test_two_segments_and_mid_build_restart(self):
         mx.random.seed(7189)
         inputs = [

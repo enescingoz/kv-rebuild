@@ -10,7 +10,7 @@ from datetime import datetime
 from unicodedata import normalize
 
 from dated_evidence import token_span
-from elapsed_time import HEADER, answer, endpoints, terms
+from elapsed_time import HEADER, STAMP, VERBS, answer, endpoints, terms
 
 CONFLICT = re.compile(
     r"\b(?:correction|mistaken|never|didn['’]t|did not|no longer|cancelled|canceled|wrong date|incorrect)\b",
@@ -127,6 +127,84 @@ def conflict(description, selected, turns):
     return False
 
 
+PERSONAL = re.compile(r"\b(?:i|we|my|our)\b", re.IGNORECASE)
+SUBJECT = re.compile(r"\b(?:i|we)\b", re.IGNORECASE)
+INDIRECT = re.compile(
+    r"\b(?:heard|hear|told|said|says?|asked|read that|noticed|learned|"
+    r"found out|think|thought|wonder|wondered|suspect|believe|dreamt|dreamed|"
+    r"reported|mentioned|wrote|quoted|texted|helped|let|made|had someone|"
+    r"remember(?:ed)? (?:when|that)|someone|somebody)\b",
+    re.IGNORECASE,
+)
+NON_EVENT = re.compile(
+    r"\b(?:want|plan|hope|intend|expect|would like|going|meant|wanted|planned|tried) to\b"
+    r"|\b(?:example|imagine|hypothetically|could|should|may|might|unless|almost)\b",
+    re.IGNORECASE,
+)
+
+
+CLAUSE = re.compile(
+    r"[;:,]|\b(?:but|while|when|because|whereas)\b|"
+    r"\band\s+(?=(?:I|i|we|my|our|his|her|their|they|she|he|a|an|the)\b|[A-Z][a-z]+\s+\w+)",
+)
+THIRD = re.compile(r"\b(?:he|she|they|someone|somebody)\b", re.IGNORECASE)
+
+
+def eligible_event(desc, event, anchors):
+    """Check the subject of each candidate before resolving competing dates."""
+    turn, start = anchors[event.anchor]
+    left, right = max(0, event.start - start), event.end - start
+    if not 0 <= left < right <= len(turn.body):
+        raise ValueError("Event outside original turn")
+    begin = max(turn.body.rfind(c, 0, left) for c in ".?!") + 1
+    sentence = re.match(r"[^.?!]*[.?!]?", turn.body[begin:])[0]
+    if sentence.endswith("?") or NON_EVENT.search(STAMP.sub(" ", sentence)):
+        return False
+    if not PERSONAL.search(desc):
+        return True
+    quote = turn.body[left:right]
+    if not SUBJECT.search(quote) or re.search(r'["“”‘]', sentence):
+        return False
+    if INDIRECT.search(sentence) or re.search(
+        r"\b(?:according to|as (?:an? )?example)\b", sentence, re.IGNORECASE
+    ):
+        return False
+    # Match the topic and the subject together. A second clause may mention
+    # a similar event involving somebody else on the same day.
+    wanted = terms(desc)
+    actions = wanted & set(VERBS.values())
+    hit = wanted & event.words
+    # events() clips each candidate between the adjacent dates. Bind this
+    # particular date to its own clause, allowing "Yesterday, I ..." as well.
+    if len(list(STAMP.finditer(quote))) != 1 or "@" in quote:
+        return False
+    timed = STAMP.sub(" @ ", quote)
+    timed = re.sub(r"^([ ]*(?:on )?@)\s*,\s*", r"\1 ", timed, flags=re.IGNORECASE)
+    timed = re.sub(r",\s*(?:on )?@\s*$", " @", timed, flags=re.IGNORECASE)
+    for clause in CLAUSE.split(timed):
+        if "@" not in clause:
+            continue
+        owner = SUBJECT.search(clause)
+        if not owner:
+            continue
+        tail = clause[owner.end() :]
+        local = terms(tail)
+        if THIRD.search(tail) or not hit <= local:
+            continue
+        if re.search(
+            r"\b(?:wish|wished|hope|dream|imagine|think)\b", tail, re.IGNORECASE
+        ):
+            continue
+        # Watching someone perform an action differs from performing it.
+        if re.search(r"\b(?:saw|watched)\b", tail, re.IGNORECASE) and not actions & {
+            "see",
+            "watch",
+        }:
+            continue
+        return True
+    return False
+
+
 def ask(tape, tok, bounds, dates, sessions, question, current):
     """Scan explicit events in the permitted history and return cited spans or None."""
     spec = endpoints(question)
@@ -134,7 +212,12 @@ def ask(tape, tok, bounds, dates, sessions, question, current):
         return None
     docs, turns = verified(tape, tok, bounds, dates, sessions, current)
     text, anchors = evidence(turns)
-    result = answer(question, current, text)
+    result = answer(
+        question,
+        current,
+        text,
+        eligible=lambda desc, event: eligible_event(desc, event, anchors),
+    )
     if not result or not directional(question, [e["date"] for e in result["events"]]):
         return None
     sources = []
@@ -146,24 +229,9 @@ def ask(tape, tok, bounds, dates, sessions, question, current):
         right = event["end"] - start
         if not 0 <= left < right <= len(turn.body):
             raise ValueError("Event outside original turn")
-        sentence_start = max(turn.body.rfind(c, 0, left) for c in ".?!") + 1
-        segment = turn.body[sentence_start:]
-        sentence = re.match(r"[^.?!]*[.?!]?", segment)[0]
-        if sentence.endswith("?") or re.search(
-            r"\b(?:want|plan|hope|intend|expect|would like|going) to\b|\b(?:example|imagine|hypothetically)\b",
-            sentence,
-            re.IGNORECASE,
-        ):
-            return None
         fragment = turn.body[left:right]
         quote = fragment.strip()
         if not quote:
-            return None
-        # User authorship alone does not establish who performed the action.
-        if re.search(r"\b(?:i|my|we|our)\b", desc, re.IGNORECASE) and (
-            not re.search(r"\b(?:i|we)\b", quote, re.IGNORECASE)
-            or re.search(r'["“”]', sentence)
-        ):
             return None
         left += len(fragment) - len(fragment.lstrip())
         session = turn.session

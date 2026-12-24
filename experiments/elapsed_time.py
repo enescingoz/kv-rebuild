@@ -172,13 +172,13 @@ def endpoints(question):
         return match[1].lower(), [rest[4:]]
     if "between " in rest:
         desc = rest.split("between ", 1)[1]
-        parts = re.split(r" and (?:the (?:day|time) |when |my |i )", desc, maxsplit=1)
+        parts = re.split(r" and (?=the (?:day|time) |when |my |i )", desc, maxsplit=1)
         if len(parts) != 2:
             parts = desc.split(" and ", 1)
     elif "since " in rest:
         parts = rest.split("since ", 1)[1].split(" when ", 1)
     elif rest.startswith("before "):
-        parts = rest[7:].split(" did i ", 1)
+        parts = re.split(r" did (?=i )", rest[7:], maxsplit=1)
     elif " after " in rest:
         parts = rest.split(" after ", 1)
     else:
@@ -209,17 +209,22 @@ def select(description, candidates, counts):
     return top[0][1]
 
 
-def answer(question, current, evidence):
+def answer(question, current, evidence, *, eligible=None):
     spec = endpoints(question)
     if not spec:
         return None
     unit, descriptions = spec
     now = date.fromisoformat(current[:10].replace("/", "-"))
     candidates = [x for x in events(evidence) if x.when <= now]
-    counts = Counter(w for x in candidates for w in x.words)
     picked = []
     for desc in descriptions:
-        x = select(desc, candidates, counts)
+        pool = (
+            candidates
+            if eligible is None
+            else [x for x in candidates if eligible(desc, x)]
+        )
+        counts = Counter(w for x in pool for w in x.words)
+        x = select(desc, pool, counts)
         if not x:
             return None
         picked.append(x)
