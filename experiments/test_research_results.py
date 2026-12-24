@@ -12,6 +12,43 @@ DATA = ROOT / "research"
 
 
 class ReaderControl(unittest.TestCase):
+    def test_calendar_paired_results(self):
+        timed = json.loads((DATA / "duration-trial.json").read_bytes())
+        exact = json.loads((DATA / "elapsed-trial.json").read_bytes())
+        reader = sha256((DATA / "reader-4b.json").read_bytes()).hexdigest()
+        self.assertEqual(exact["sha256"]["reader"], reader)
+        self.assertEqual(timed["baseline"], reader)
+        for key in ("pack", "tool", "dataset"):
+            self.assertEqual(timed[key], exact["sha256"][key])
+        self.assertEqual(
+            timed["tool"],
+            sha256(
+                (ROOT.parent / "experiments/elapsed_time.py").read_bytes()
+            ).hexdigest(),
+        )
+        self.assertEqual(len(timed["queries"]), 65)
+        for x, y in zip(exact["queries"], timed["queries"], strict=True):
+            for key in ("row", "split", "used", "unanswerable"):
+                self.assertEqual(x[key], y[key])
+            if not x["used"]:
+                self.assertEqual(y["before"], y["after"])
+                self.assertEqual(x["before"], x["after"])
+        for trial, expected in ((timed, (10, 24, 7, 14)), (exact, (2, 3, 1, 1))):
+            pos = [x for x in trial["queries"] if not x["unanswerable"]]
+            held = [x for x in pos if x["split"] == "evaluation"]
+            self.assertEqual((len(pos), len(held)), (62, 38))
+            self.assertEqual(
+                tuple(
+                    sum(x[k] for x in group)
+                    for group in (pos, held)
+                    for k in ("before", "after")
+                ),
+                expected,
+            )
+        chosen = [x for x in timed["queries"] if x["used"]]
+        self.assertEqual((len(chosen), sum(x["after"] for x in chosen)), (19, 18))
+        self.assertEqual(sum(x["accepted_values"] == 2 for x in timed["queries"]), 34)
+
     def test_same_questions_and_evidence(self):
         prior = json.loads((ROOT / "overnight/focused-qa.json").read_bytes())
         current = json.loads((DATA / "reader-4b.json").read_bytes())

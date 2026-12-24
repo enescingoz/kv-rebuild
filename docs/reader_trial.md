@@ -25,6 +25,8 @@ LongMemEval-S has 500 questions, including 30 with no answer in the supplied his
 
 **How to interpret these numbers.** Search found all required sessions in the first five for [435/470](public_qa.md#search) questions. In both reader tests, the literal reference phrase occurred in the excerpts for 213 questions. Answers can require combining facts, arithmetic or recommendations. A valid paraphrase can also fail exact matching. This is a development comparison on previously evaluated questions. The official benchmark uses a different judging protocol.
 
+For “how many days” questions a [calendar tool](duration_trial.md) improved date arithmetic. We report the original exact-text score and a separate duration check for both methods.
+
 ## What changed?
 
 - The [reader experiment](../experiments/reader_trial.py) keeps the original question, date, session ranks and [prompt construction](../experiments/focused_qa.py) fixed. Only the reader checkpoint, its tokenizer and its chat template change. Neither model is retrained.
