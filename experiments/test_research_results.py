@@ -173,7 +173,26 @@ class IndependentChecks(unittest.TestCase):
                 y["packed_bytes_read"], x["packed_bytes_read"] + y["sparse_bytes_read"]
             )
         doc = (ROOT.parent / "docs/extended_cache.md").read_text().replace("**", "")
-        for run in (serial, draft):
+        fast = self.run_data("fast-262144")
+        self.assertTrue(fast["parallel"] and fast["resident"])
+        self.assertEqual(fast["reference_sha256"], draft["reference_sha256"])
+        for x, y in zip(serial["branches"], fast["branches"], strict=True):
+            for key in ("scores", "prefix", "question", "packed_bytes_read"):
+                self.assertEqual(x[key], y[key])
+        throughput = median(3 / (b["seconds"] - b["first_s"]) for b in fast["branches"])
+        self.assertIn(f"{throughput:.2f} tokens/s", doc)
+        mapped = self.run_data("mapped-262144")
+        self.assertEqual(mapped["mapped_workers"], 4)
+        self.assertTrue(mapped["resident"])
+        self.assertEqual(mapped["reference_sha256"], fast["reference_sha256"])
+        for x, y in zip(serial["branches"], mapped["branches"], strict=True):
+            for key in ("scores", "prefix", "question", "packed_bytes_read"):
+                self.assertEqual(x[key], y[key])
+        throughput = median(
+            3 / (b["seconds"] - b["first_s"]) for b in mapped["branches"]
+        )
+        self.assertIn(f"{throughput:.2f} tokens/s", doc)
+        for run in (serial, draft, fast, mapped):
             cells = [
                 f"{median(b[key] for b in run['branches']):.2f} s"
                 for key in ("first_s", "seconds")

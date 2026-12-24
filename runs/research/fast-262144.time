@@ -1,0 +1,18 @@
+       20.04 real        10.90 user         7.87 sys
+          3537600512  maximum resident set size
+                   0  average shared memory size
+                   0  average unshared data size
+                   0  average unshared stack size
+              262805  page reclaims
+                 951  page faults
+                   0  swaps
+                   0  block input operations
+                   0  block output operations
+                   0  messages sent
+                   0  messages received
+                   0  signals received
+                3853  voluntary context switches
+               35389  involuntary context switches
+        186835349635  instructions retired
+         78315710216  cycles elapsed
+          3622849800  peak memory footprint

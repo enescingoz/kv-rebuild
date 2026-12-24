@@ -23,7 +23,13 @@ Median of three different prompts. Timings start with the verified archive open,
 | Reader | First prediction | Four predictions | File bytes per query | Peak process |
 |---|---:|---:|---:|---:|
 | [Direct, staged weights](../runs/research/probe-262144-after.json) | 2.85 s | 8.32 s | 22.56 GB | [1.39 GB](../runs/research/probe-262144-after.time) |
+| [Two workers, resident weights](../runs/research/fast-262144.json) | **1.82 s** | **3.89 s** | 22.56 GB | [3.62 GB](../runs/research/fast-262144.time) |
+| [Four workers, mapped files and resident weights](../runs/research/mapped-262144.json) | **1.61 s** | **2.95 s** | 22.56 GB | [3.65 GB](../runs/research/mapped-262144.time) |
 | [Sparse draft, staged weights](../runs/research/draft-262144.json) | 3.56 s | 8.27 s | 23.27 GB | [1.24 GB](../runs/research/draft-262144.time) |
+
+**Warm latency.** Both resident readers matched all 12 direct predictions and score digests. The two-worker run reached a median **1.44 tokens/s** after the first prediction, the mapped run **2.20 tokens/s**. We measured the last three predictions per prompt. Opening and verification took 4.46 s and 4.48 s respectively. One earlier two-worker attempt stopped under memory pressure and was retried.
+
+**What the comparison shows.** Four predictions were 2.82× faster with the mapped reader than with the staged reader. It keeps model weights loaded, uses more CPU workers and changes how the files are read. Three prompts are a pilot. The timing does not predict sustained generation speed or 4M performance.
 
 **The draft failed to save reads.** The [draft reader](../experiments/packed_draft.py) took the first 8 and last 2,048 historical rows at every layer with their original rotary positions. It proposed three tokens per prompt. The full verifier rejected the first proposal in each case. It discarded the affected state and continued from the correction. All 12 final predictions and all hidden and score digests agreed with direct decoding. None of the nine proposals could be used. Timing differences include shared-machine variation.
 
@@ -57,6 +63,10 @@ python experiments/segmented_dense.py --native runs/overnight/native-reference.j
   --directory "$dir" --resume --out "$build"
 python experiments/packed_probe.py --directory "$dir" --build "$build" \
   --after --extrapolate --out "$probe"
+python experiments/packed_probe.py --directory "$dir" --build "$build" \
+  --after --extrapolate --resident --parallel --reference "$probe" --out results/fast-262144.json
+python experiments/packed_probe.py --directory "$dir" --build "$build" \
+  --after --extrapolate --resident --mapped --reference "$probe" --out results/mapped-262144.json
 python experiments/packed_draft.py --directory "$dir" --build "$build" \
   --extrapolate --reference "$probe" --out results/draft-262144.json
 python experiments/packed_bandwidth.py --build "$build" --directory "$dir" \
