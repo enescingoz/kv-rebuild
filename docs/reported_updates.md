@@ -121,3 +121,15 @@ python experiments/quote_filter.py --fixtures experiments/fixtures/reports2.json
   --ranker "$HOME/models/kv-rebuild/reranker" --baseline results/quoted-gpu-second.json \
   --out results/filter-second.json
 ```
+
+## Does the threshold transfer to fresh stories?
+
+**It improved quote selection by 40 answers, but only four stories passed all checks.** A separate agent provided [36 new stories](../experiments/fixtures/reports3.json). Before seeing the questions we chose the margin above 2 and recorded the code fingerprints. The [reader](../runs/research/quoted-gpu-third.json) produced 224 checkable quotes from 288 calls.
+
+| [Result](../runs/research/filter-third.json) | Exact / 576 | Wrong subject | Wrong version | Missing declined / 72 | Earlier cutoff correct / 144 | All checks / 36 |
+|---|---:|---:|---:|---:|---:|---:|
+| Unfiltered | 266 | 212 | **14** | 22 | **104** | 3 |
+| Margin above 2 | **306** | **136** | 30 | **39** | 98 | **4** |
+
+- Correct answers rose from 144 to 166 in the original wording and from 122 to 140 after rewording. Each count is out of 288 correlated trials. Stale answers more than doubled. The rule remains experimental.
+- Peak footprints were [3.02 GB for generation](../runs/research/quoted-gpu-third.time) and [2.06 GB for verification](../runs/research/filter-third.time) in separate processes. Repeat the two commands above with `reports3.json` and replace `second` with `third` in each result path.
