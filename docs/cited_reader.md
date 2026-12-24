@@ -103,3 +103,31 @@ done
 ```
 
 For a live question, use `bounded_citations.read((model, tokenizer), records, date, question)` on the authorized excerpts from `cited_reader.select`. Check the returned status and original message spans before relying on the answer.
+
+## Which messages contain the evidence?
+
+**At the same number of excerpts per question, word overlap covered 20 more questions than the model’s citations.** It gained 59 and lost 39. The more complex rule gained 56 and lost 42. Both rules start with the same five ranked conversations within the user’s own history.
+
+| Selection rule | Excerpts across 470 questions | Excerpts from marked turns in required sessions | All required sessions covered by marked turns |
+|---|---:|---:|---:|
+| Qwen3-4B after retry | 2,243 | 552 | 228/470 |
+| Word overlap, matched count | 2,243 | 578 | **248/470** |
+| Speaker and neighboring turns, matched count | 2,243 | 566 | 242/470 |
+| Word overlap, five per question | 2,350 | 713 | 336/470 |
+| Speaker and neighboring turns, five | 2,350 | 686 | 337/470 |
+| Speaker and neighboring turns, ten | 4,700 | 789 | 376/470 |
+
+- **Matched count** · Take as many excerpts as Qwen cited on that question, including zero for refusals or malformed replies. This diagnostic depends on knowing the citation count. A fixed limit changes the distribution across questions.
+- **Ordering** · [Word overlap](../experiments/message_rank.py) counts distinct stemmed query terms. Ties use conversation rank and source order. The second rule weights uncommon terms, speaker, immediately adjacent turns and conversation rank. It downweights repeated selections from the same conversation or turn.
+- **Scoring** · Order all 15,225 excerpts across 500 prompts before consulting the labels or model replies. Exclude 30 unanswerable questions from coverage. A marked turn can be split across excerpts. Neither coverage nor a valid citation proves that the text supports a correct answer.
+- **Cost** · Both orderings together took 1.05 s on already retrieved excerpts. Including source verification, the [CPU process](../runs/research/message-selection.time) took 4.68 s and peaked at 0.32 GB. [Raw counts](../runs/research/message-selection.json) · [Scorer](../experiments/message_trial.py).
+
+Use the same private pack and variables as above. The second command creates a shorter private pack for a fresh reader run, preserving the original order, speakers and token offsets. Pass that file as `--pack` to the cited reader and retry commands with new output paths.
+
+```bash
+/usr/bin/time -lo results/message-selection.time python experiments/message_trial.py \
+  --data "$data" --rankings "$ranks" --pack "$pack" --trial runs/research/retry-4b.json \
+  --baseline runs/research/reader-4b.json --out results/message-selection.json
+python experiments/shortlist.py --pack "$pack" --rankings "$ranks" --limit 5 \
+  --out results/short5.json
+```
