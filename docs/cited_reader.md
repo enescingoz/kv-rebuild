@@ -39,3 +39,27 @@ reader="$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit"
   --data "$data" --rankings "$ranks" --pack "$pack" --reader "$reader" \
   --out results/citation-4b.json
 ```
+
+## Retry a malformed reply
+
+The [retry](../experiments/bounded_citations.py) uses the same model, question, excerpts and prompt. It permits either `Unknown` or unique record numbers from the current question. After the source line and the word `Answer`, the model chooses the answer text freely. We take the first complete answer line. A reply that reaches the 80-token limit without completing that line fails.
+
+- The [paired trial](../experiments/retry_trial.py) retries only rows whose first reply failed validation. It preserves every valid reply and every explicit abstention. The model receives no scores or labels.
+- The combined report adds the retry time to the original time on each repeated row. Measurements come from separate processes. Each process has its own peak.
+- The [audit](../experiments/citation_audit.py) checks that every returned source belongs to the private prompt and the selected history. It separates missing sessions, missing marked turns, available but uncited turns, and citations covering a marked turn in every required session. Multiple excerpts of one marked turn can contain different information. The audit cannot certify that an excerpt entails a reply.
+
+Use the same variables and input files as above. On interruption, repeat the retry command unchanged. Exclude private files and checkpoints from version control.
+
+```bash
+/usr/bin/time -lo results/retry-4b.time python experiments/retry_trial.py \
+  --data "$data" --rankings "$ranks" --pack "$pack" --reader "$reader" \
+  --trial results/citation-4b.json --out results/retry-4b.json
+for name in citation-4b retry-4b
+do
+  python experiments/citation_audit.py --data "$data" --rankings "$ranks" \
+    --pack "$pack" --trial "results/$name.json" --baseline runs/research/reader-4b.json \
+    --out "results/$name-audit.json"
+done
+```
+
+For a live question, use `bounded_citations.read((model, tokenizer), records, date, question)` on the authorized excerpts from `cited_reader.select`. Check the returned status and original message spans before relying on the answer.
