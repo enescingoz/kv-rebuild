@@ -8,7 +8,15 @@ from pathlib import Path
 import mlx.core as mx
 import numpy as np
 
-from dense_archive import FORMAT, DenseArchive, ForkLayer, cache_file, verify_scores
+from dense_archive import (
+    FORMAT,
+    DenseArchive,
+    ForkLayer,
+    MappedArchive,
+    cache_file,
+    verify_scores,
+)
+from dense_heads import Head, read_prefix
 from dense_reference import digest, probe_sizes, raw
 from native import LAYERS
 
@@ -40,6 +48,20 @@ class DiskTests(unittest.TestCase):
             for length in [-1, 0, 8]:
                 with self.assertRaises(ValueError):
                     archive.load(1, length)
+
+    def test_mapped_slices_match_both_heads(self):
+        with tempfile.TemporaryDirectory() as d:
+            plain = self.create(Path(d))
+            mapped = MappedArchive(Path(d), {"tokens": 7})
+            for prefix in (1, 3, 7):
+                for a, b in zip(
+                    plain.load(5, prefix), mapped.load(5, prefix), strict=True
+                ):
+                    np.testing.assert_array_equal(raw(a), raw(b))
+            self.assertEqual(plain.bytes_read, mapped.bytes_read)
+            cache_file(Path(d), 5, "v").write_bytes(b"")
+            with self.assertRaises(ValueError):
+                mapped.load(5, 3)
 
     def test_two_branches_do_not_modify_the_prefix(self):
         with tempfile.TemporaryDirectory() as d:
@@ -84,3 +106,33 @@ class DiskTests(unittest.TestCase):
             verify_scores([1, 2, 3], [1, 3, 3]),
             {"compared": 3, "matches": 2, "first_mismatch": 1},
         )
+
+    def test_shared_head_serves_only_descending_prefixes(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            store = self.create(root)
+            slab = Head(store, 1, 1, 5, 7)
+            self.assertEqual(store.bytes_read, 2 * 5 * 128 * 2)
+            a = mx.full((1, 2, 2, 128), 14, dtype=mx.bfloat16)
+            b = mx.full((1, 2, 2, 128), 23, dtype=mx.bfloat16)
+            old = slab.branch(5, (a, b))
+            same = slab.branch(5, (b, a))
+            short = slab.branch(3, (b, b))
+            expected = store.load(1, 5)
+            for pos, x in enumerate(old):
+                np.testing.assert_array_equal(
+                    raw(x)[:, :, :5], raw(expected[pos])[:, 1:2]
+                )
+                np.testing.assert_array_equal(
+                    raw(short[pos])[:, :, :3], raw(x)[:, :, :3]
+                )
+                self.assertTrue(mx.all(x[:, :, 5:] == (14, 23)[pos]).item())
+                self.assertTrue(mx.all(same[pos][:, :, 5:] == (23, 14)[pos]).item())
+                self.assertTrue(mx.all(short[pos][:, :, 3:] == 23).item())
+            with self.assertRaises(ValueError):
+                slab.branch(5, (a, b))
+            with self.assertRaises(ValueError):
+                read_prefix(cache_file(root, 1, "k"), 7, 2, 5, 7)
+            cache_file(root, 1, "k").write_bytes(b"")
+            with self.assertRaises(ValueError):
+                read_prefix(cache_file(root, 1, "k"), 7, 1, 5, 7)

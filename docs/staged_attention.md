@@ -1,0 +1,122 @@
+# Dense Qwen beyond a RAM-only cache
+
+**1,048,576 tokens · 28 layers · 4.94 GB peak process footprint during prefill.** This is dense attention extended beyond the [configured 131,072 positions](https://huggingface.co/Qwen/Qwen2.5-1.5B/blob/main/config.json). The model still needed **30.06 GB of KV files**. The run took **4 h 35 min** on an M5 MacBook Air. No weights or rotary settings changed.
+
+## What was verified?
+
+| Evidence | Result |
+|---|---|
+| Independent stock reference up to 131,072 | Every layer's K and V matched, along with 256 blocks of normalized hidden states and their last-position vocabulary scores |
+| [Staged build through 1,048,576](../runs/overnight/million-build.json) | Same 28/28 layers and 256/256 checks in the native prefix |
+| [Read the original last 512 tokens again at eight lengths](../runs/overnight/million-fork.json) | 8/8 matched the corresponding block's hidden states and logits from the staged build |
+| Three new prompts at prefix 130,560 | All 12 greedy predictions and logits matched the stock reference |
+| Three new prompts at prefix 1,048,064 | Measured from the archived prefix. Independent stock results are unavailable at this length |
+
+We use the same BF16 tensor fingerprints as the [native control](dense_archive.md). Repeating the suffix checks an independent execution order and archive access. Both paths share the same historical K and V. The longer checks cannot establish accuracy on million-token tasks or equality to a native 4M model.
+
+## Can we extend the archive?
+
+**1,179,648 tokens · 33.82 GB of KV on disk.** The [append experiment](../runs/overnight/million-extension.json) added 131,072 new positions to the 1,048,576-token build. This covers **28.125%** of the target length. The independent stock comparison still stops at 131,072.
+
+- Recompute the last 8,192 positions as an overlap check. All 28 layers produced the stored K and V again. The previous final block's normalized hidden states and last logits also matched.
+- Append just the 3.76 GB of new KV. Reopen both segments, replay the last 512 tokens and compare the final block. Its hidden and score fingerprints matched the append run.
+- Appending took 76.4 minutes. Checking the reopened suffix took another 64.1 s after opening. The [append process](../runs/overnight/million-extension.time) peaked at **3.44 GB**. The earlier build peaked higher.
+- A [short control](../runs/overnight/extension-control.json) extended the 131,072-token cache by 4,096 tokens. The same checks passed with 1,024 positions of overlap. We also compared all 117,440,512 appended bytes with the corresponding slices from the independent million-token build. All 56 arrays matched.
+
+## What occupies memory?
+
+| Peak process footprint | 131,072 positions | 1,048,576 positions |
+|---|---:|---:|
+| Build, resident weights and one KV layer | [4.26 GB](../runs/overnight/native-build.time) | — |
+| Build, one decoder layer at a time | [1.27 GB](../runs/overnight/staged-native.time) | [4.94 GB](../runs/overnight/million-build.time) |
+| Reopen, separate branches and suffix checks | [1.65 GB](../runs/overnight/staged-native-fork.time) | [5.58 GB](../runs/overnight/million-fork.time) |
+| Full KV on disk | 3.76 GB | 30.06 GB |
+| Last restart checkpoint | 0.40 GB | 3.22 GB |
+| Temporary hidden states on disk | — | 0.81 GB |
+
+- **Build.** Embed the prompt in blocks of 512. Load one decoder layer at a time. That layer visits every block in order with stock causal attention. Save its KV to disk, retain the output hidden vectors and release the layer. The million-token run kept 262,144 positions of intermediate vectors in a scratch file. A restart checkpoint every seven layers can briefly require space for two checkpoints.
+- **Reopen.** Load only the required prefix at each layer, then append the question. New branches retain their own suffix KV and cannot modify the archived prompt. This skips historical model processing. Each generated token still reads the entire archived prefix.
+- **Accounting.** Decimal GB from macOS `/usr/bin/time -l` peak footprint. This is per process. MLX peak allocation alone would undercount memory, particularly on the separate-branch test. The machine also caches files outside the process.
+
+## What helps with latency?
+
+Batch requests for different positions on the same history. Keep each branch's original matrix shape, RoPE offset and private suffix. At each layer and step, load through the longest requested prefix once and expose only the appropriate slice to each branch. Every query still performs dense attention over its own prefix.
+
+| Four predicted tokens each | [15 native branches](../runs/overnight/native-batch.json) | [6 branches, including three near 1M](../runs/overnight/million-batch.json) |
+|---|---:|---:|
+| [Separate](../runs/overnight/native-serial.json) / [batched](../experiments/dense_batch.py) time | 55.45 / 18.25 s | 168.51 / 80.97 s |
+| Total speedup | 3.04× | 2.08× |
+| Logical KV reads, separate / batched | 115.39 / 14.97 GB | 405.52 / 120.20 GB |
+| [Batch peak](../runs/overnight/native-batch.time) | 1.36 GB | [4.89 GB](../runs/overnight/million-batch.time) |
+| Predictions and score fingerprints matched | 60/60 against stock | 24/24 against separate branches |
+
+These are total times, including the decoder weight reads, excluding model setup and archive validation. First-token latency can get worse. The mixed batch returned its first predictions after 28.89 s. Near 1M, individual requests took a median 14.94 s for one prediction and 50.31 s for four. Logical read volume can exceed physical disk traffic when the OS caches pages. Run-to-run timings on a shared laptop vary.
+
+## Does mapping the KV files help?
+
+The [memory-mapped reader](../runs/overnight/million-mapped.json) maps one contiguous head at a time. All eight suffix checks and all 24 predicted tokens, hidden and vocabulary-score fingerprints agreed with the separate buffered run. An earlier strided version was stopped early because even a short branch took over 100 seconds.
+
+| Same six branches, one at a time | Buffered | Mapped |
+|---|---:|---:|
+| Peak process footprint | 5.58 GB | [3.19 GB](../runs/overnight/million-mapped.time) |
+| Median first prediction near 1M | 14.94 s | 49.47 s |
+| Median four predictions near 1M | 50.30 s | 182.58 s |
+| All six, excluding setup and suffix checks | 168.51 s | 578.46 s |
+
+Both used the same 2.76 GB of peak MLX allocations. This is why we report process footprint separately. These measurements do not include system-wide disk cache usage.
+
+## Can a small draft save reads?
+
+We tried one round of [speculative decoding](https://proceedings.mlr.press/v202/leviathan23a.html) with the same model restricted to the last 512 tokens as the draft. It proposes three tokens. The [verifier](../experiments/dense_draft.py) reads each layer once for the four scores and keeps the original matrix shapes. At the first error, it truncates the speculative KV and continues from the dense correction.
+
+| Four predictions per prompt | [15 native prompts](../runs/overnight/native-draft.json) | [6 prompts including three near 1M](../runs/overnight/million-draft.json) |
+|---|---:|---:|
+| Draft tokens accepted | 22/45 | 5/18 |
+| Verified score vectors matching the reference | 60/60 | 24/24 |
+| Logical KV reads | 67.54 GB | 386.81 GB |
+| Total time, separate / with draft | 55.45 / 48.02 s | 168.51 / 193.61 s |
+| Peak process footprint with draft | [3.68 GB](../runs/overnight/native-draft.time) | [5.33 GB](../runs/overnight/million-draft.time) |
+
+No proposed tokens survived at the three near-million prefixes. This version missed both the latency and the memory target there. Timers include proposing and verifying, exclude setup and use a single run per setting.
+
+## Reproduce
+
+First make the [native reference](dense_archive.md#reproduce). Use the pinned software and model. The full million-token experiment needs about 40 GB of free disk space plus room for other runs and 3.76 GB for the append. Choose a fresh output name and keep the generated files private.
+
+```bash
+ref=results/native-reference.json
+/usr/bin/time -l python experiments/staged_dense.py --native "$ref" \
+  --directory results/staged-native --resume --out results/staged-native.json
+/usr/bin/time -l python experiments/staged_fork.py --native "$ref" \
+  --build results/staged-native.json --directory results/staged-native \
+  --out results/staged-native-fork.json
+/usr/bin/time -l python experiments/staged_dense.py --native "$ref" \
+  --tokens 1048576 --spill 262144 --extrapolate --resume \
+  --directory results/million --out results/million-build.json
+/usr/bin/time -l python experiments/staged_fork.py --native "$ref" \
+  --build results/million-build.json --directory results/million \
+  --out results/million-fork.json
+/usr/bin/time -l python experiments/dense_batch.py --reference results/million-fork.json \
+  --directory results/million --out results/million-batch.json
+python experiments/dense_batch.py --reference "$ref" --directory results/dense-cache \
+  --serial --out results/native-serial.json
+python experiments/dense_batch.py --reference "$ref" --directory results/dense-cache \
+  --out results/native-batch.json
+```
+
+For the follow-ups, keep those archives and use new output directories for the two incremental writes.
+
+```bash
+/usr/bin/time -l python experiments/staged_fork.py --native "$ref" --mapped \
+  --build results/million-build.json --directory results/million --out results/million-mapped.json
+python experiments/dense_extend.py --base results/staged-native --build results/staged-native.json \
+  --directory results/control --add 4096 --recheck 1024 --out results/extension-control.json
+/usr/bin/time -l python experiments/dense_extend.py --base results/million --build results/million-build.json \
+  --directory results/extension --out results/million-extension.json
+python experiments/dense_draft.py --reference "$ref" --directory results/dense-cache \
+  --out results/native-draft.json
+python experiments/dense_draft.py --reference results/million-fork.json --directory results/million \
+  --out results/million-draft.json
+```
+
+Reissue an interrupted build command with `--resume` to continue from the last checked layer checkpoint. The build checks input, model, runtime and intermediate tensor digests before reusing work.

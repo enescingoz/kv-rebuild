@@ -35,17 +35,13 @@ def cache_file(root, layer, name):
     return root / f"{layer:02d}.{name}.bf16"
 
 
-def prefill(model, ids, root, info):
+def prefill(model, ids, root, info, *, progress=True):
     """Preserve the reference's 512-token matmuls, masks and RoPE offsets.
 
     Token order and layer order can interchange because the only dependencies
     of a block are its lower layer and the earlier blocks at its current layer.
     """
-    if (
-        len(ids) != info["tokens"]
-        or len(ids) % BLOCK
-        or not BLOCK <= len(ids) <= CONTEXT
-    ):
+    if len(ids) != info["tokens"] or not 0 < len(ids) <= CONTEXT:
         raise ValueError("Invalid length for native Qwen")
     if root.exists():
         raise FileExistsError(root)
@@ -56,8 +52,8 @@ def prefill(model, ids, root, info):
         raise OSError("Not enough space for the dense KV files")
     root.mkdir(mode=0o700)
     chunks = [
-        model.embed_tokens(mx.array(x, dtype=mx.int32)[None])
-        for x in ids.reshape(-1, BLOCK)
+        model.embed_tokens(mx.array(ids[j : j + BLOCK], dtype=mx.int32)[None])
+        for j in range(0, len(ids), BLOCK)
     ]
     mx.eval(chunks)
     signatures = []
@@ -76,7 +72,8 @@ def prefill(model, ids, root, info):
             pair.append(digest(path))
         signatures.append(pair)
         del cache, values
-        print("layer", i + 1, "peak MLX", mx.get_peak_memory(), flush=True)
+        if progress:
+            print("layer", i + 1, "peak MLX", mx.get_peak_memory(), flush=True)
     blocks = [measure(model, model.norm(x)) for x in chunks]
     metadata = {"format": FORMAT, "identity": info, "layer_sha256": signatures}
     (root / "manifest.json").write_text(json.dumps(metadata, sort_keys=True))
@@ -123,6 +120,44 @@ class DenseArchive:
         return tuple(result)
 
 
+class MappedArchive(DenseArchive):
+    """Read the same logical prefix without a second, writable NumPy buffer.
+
+    bytes_read counts bytes referenced. The OS can fault entire pages, serve
+    from cache or read ahead beyond the requested prefix.
+    """
+
+    def load(self, layer, prefix):
+        if not 0 < prefix <= self.size or not 0 <= layer < LAYERS:
+            raise ValueError("Invalid layer or prefix length")
+        tensors = []
+        for key in ("k", "v"):
+            path = cache_file(self.root, layer, key)
+            if path.stat().st_size != self.size * ROW:
+                raise ValueError("Invalid dense layer size")
+            # A single strided mmap of two truncated heads was extremely
+            # slow. Expose only contiguous, read-only slices to MLX.
+            heads = []
+            for h in range(HEADS):
+                data = np.memmap(
+                    path,
+                    mode="r",
+                    dtype="<u2",
+                    offset=h * self.size * HEAD_DIM * 2,
+                    shape=(1, 1, prefix, HEAD_DIM),
+                )
+                part = mx.array(np.asarray(data)).view(mx.bfloat16)
+                mx.eval(part)
+                heads.append(part)
+                del data, part
+            sliced = mx.concatenate(heads, axis=1)
+            mx.eval(sliced)
+            self.bytes_read += sliced.nbytes
+            tensors.append(sliced)
+            del heads, sliced
+        return tuple(tensors)
+
+
 class ForkLayer:
     """Keep only new suffix KV resident across decoder calls."""
 
@@ -133,7 +168,7 @@ class ForkLayer:
         self.tail = None
 
     def update_and_fetch(self, k, v):
-        base = self.archive.load(self.layer, self.prefix)
+        base = self.archive.load(self.layer, self.prefix) if self.prefix else None
         current = (k, v)
         if self.tail is not None:
             current = tuple(
@@ -142,6 +177,8 @@ class ForkLayer:
             )
         self.tail = current
         self.offset += k.shape[2]
+        if base is None:
+            return current
         return tuple(
             mx.concatenate([b, x], axis=2) for b, x in zip(base, current, strict=True)
         )
@@ -149,7 +186,7 @@ class ForkLayer:
 
 class Fork:
     def __init__(self, model, archive, prefix):
-        if not 0 < prefix <= archive.size:
+        if not 0 <= prefix <= archive.size:
             raise ValueError("Invalid prefix")
         self.model = model
         self.layers = [ForkLayer(archive, i, prefix) for i in range(len(model.layers))]
