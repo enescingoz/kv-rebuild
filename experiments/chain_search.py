@@ -118,6 +118,12 @@ def seek(timeline, reader, question, now, limit=24):
     records = [timeline.entry(i, now) for i in rows]
     first = subject(records, question)
 
+    return property_of(timeline, reader, question, now, rows, records, first, limit)
+
+
+def property_of(timeline, reader, question, now, rows, records, first, limit):
+    """Reopen any selected entity on the same authorized timeline."""
+
     def reject(outcome):
         return Response(outcome, "", (), tuple(rows))
 

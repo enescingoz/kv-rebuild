@@ -26,3 +26,31 @@ PYTHONPATH=experiments python -m unittest test_turn_archive
 /usr/bin/time -lo results/timeline-4m.time python experiments/chain_trial.py \
   --reader "$SPAN_MODEL" --save results/timeline.tln --out results/timeline-4m.json
 ```
+
+## What changes when we search for the relationship?
+
+**17 of 32 new stories passed all five checks, up from 9.** The new method made four stale guesses, up from two. These results use a second, larger set of stories. Both methods saw the same 4M tokens.
+
+| [32 fresh stories](../runs/research/relations-4m.json) | Word search | Masked relationship search |
+|---|---:|---:|
+| Previous answer with both quotes | 15/32 | **21/32** |
+| Current answer with both quotes | 16/32 | **22/32** |
+| Paraphrase with both quotes | 13/32 | **19/32** |
+| Correct refusal before the detail arrived from the user | **31/32** | 30/32 |
+| Correct refusal after withdrawal | **31/32** | 30/32 |
+| Passed all five | 9/32 | **17/32** |
+
+- **Method** · The [index](../experiments/relation_index.py) identifies candidate names in first-person messages. To compare jobs across name changes, it replaces a name with “someone” before embedding the message with BGE-small. Names and response quotes come from the original token ranges. No model was retrained.
+- **Dates** · Search excludes future messages and assistant statements before comparing vectors. Among relationships similar to the best match, it uses the most recent. Tied conflicting names trigger a refusal. The second step uses the same word search and MiniLM reader in both methods.
+- **Development** · We chose a similarity threshold of 0.86 after checking 16 thresholds on 64 earlier stories. At that setting 181 of 192 subject choices were correct on the earlier timeline. On the expanded archive, 43 of those 64 families passed every check with the new method, compared with 13 using words.
+- **Holdout** · We froze the method before inspecting the [32 new stories](../experiments/fixtures/bridges3.json). The [trial](../experiments/relation_trial.py) froze decisions before scoring. Two missed lowercase names caused the four stale answers. Shortened phrases and missing articles also cost exact matches. The synthetic writing patterns and repeated distractors limit what this says about real histories.
+- **Storage** · The archive contained 70,428 messages, including 69,755 checklist distractors and one 81-token padding message. All 4,194,304 message token IDs matched. The archive with its word index took 5,413,981 bytes. The additional 198 name vectors and source references took 154,540 bytes. **5,568,521 bytes total**, excluding all models and runtime memory.
+- **CPU** · [Peak process footprint](../runs/research/relations-4m.time) was 0.48 GB. Building and reopening took 50.57 s plus 23.02 s for the relationship index. Across 480 questions and refusals per method, median times were 110 ms for word search and 70 ms for the relationship index. The methods alternated order and shared the page cache. All 394 and 558 cited spans respectively reopened successfully.
+
+Use the [pinned BGE-small files](history.md#reproduce-locally) and MiniLM setup above.
+
+```bash
+/usr/bin/time -lo results/relations-4m.time python experiments/relation_trial.py \
+  --encoder "$HOME/models/kv-rebuild/dense" --reader "$SPAN_MODEL" \
+  --out results/relations-4m.json
+```
