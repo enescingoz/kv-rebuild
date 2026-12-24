@@ -1,0 +1,581 @@
+[
+  {
+    "question": "How many tea towels do I have now?",
+    "events": [
+      [
+        "2024/03/01 (Fri) 12:00",
+        "user",
+        "I have 6 tea towels."
+      ],
+      [
+        "2024/03/04 (Mon) 12:00",
+        "user",
+        "I bought 3 more tea towels."
+      ]
+    ],
+    "expected": 9,
+    "reason": "add_stock"
+  },
+  {
+    "question": "How many hikes did I finish in total?",
+    "events": [
+      [
+        "2024/03/03 (Sun) 12:00",
+        "user",
+        "I finished two hikes on the coast."
+      ],
+      [
+        "2024/03/10 (Sun) 12:00",
+        "user",
+        "I finished three hikes in the hills."
+      ]
+    ],
+    "expected": 5,
+    "reason": "completed"
+  },
+  {
+    "question": "How many rolls of film do I have left?",
+    "events": [
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "I have 8 rolls of film."
+      ],
+      [
+        "2024/03/08 (Fri) 12:00",
+        "user",
+        "I used a few rolls of film this weekend."
+      ]
+    ],
+    "expected": null,
+    "reason": "missing_delta"
+  },
+  {
+    "question": "How many bagels do I have left?",
+    "events": [
+      [
+        "2024/03/01 (Fri) 12:00",
+        "user",
+        "I have 7 bagels."
+      ],
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "I ate 3 of my bagels."
+      ]
+    ],
+    "expected": 4,
+    "reason": "subtract"
+  },
+  {
+    "question": "How many puzzles did I solve in total?",
+    "events": [
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "I solved 2 puzzles on the train."
+      ],
+      [
+        "2024/03/05 (Tue) 12:00",
+        "user",
+        "I solved 4 more puzzles at home."
+      ],
+      [
+        "2024/03/06 (Wed) 12:00",
+        "user",
+        "So I solved 6 puzzles in total."
+      ]
+    ],
+    "expected": 6,
+    "reason": "restated_total"
+  },
+  {
+    "question": "How many driving lessons did I finish?",
+    "events": [
+      [
+        "2024/03/01 (Fri) 12:00",
+        "user",
+        "I booked 5 driving lessons."
+      ],
+      [
+        "2024/03/05 (Tue) 12:00",
+        "user",
+        "I still need to check how many driving lessons I actually finished."
+      ]
+    ],
+    "expected": null,
+    "reason": "pending"
+  },
+  {
+    "question": "How many houseplants do I own now?",
+    "events": [
+      [
+        "2024/03/08 (Fri) 12:00",
+        "user",
+        "I now own five houseplants."
+      ],
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "I own 9 houseplants."
+      ],
+      [
+        "2024/03/04 (Mon) 12:00",
+        "user",
+        "I gave away 2 houseplants."
+      ]
+    ],
+    "expected": 5,
+    "reason": "new_snapshot"
+  },
+  {
+    "question": "How many miles did I run in total?",
+    "events": [
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "I ran 4 miles around the lake on March 2."
+      ],
+      [
+        "2024/03/03 (Sun) 12:00",
+        "user",
+        "I ran 4 miles around the lake on March 2."
+      ],
+      [
+        "2024/03/06 (Wed) 12:00",
+        "user",
+        "I ran 4 miles at the track on March 6."
+      ]
+    ],
+    "expected": 8,
+    "reason": "repeated_distance"
+  },
+  {
+    "question": "How many cookbooks do I own?",
+    "events": [
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "My dad owns 21 cookbooks."
+      ],
+      [
+        "2024/03/03 (Sun) 12:00",
+        "assistant",
+        "You probably own 12 cookbooks."
+      ]
+    ],
+    "expected": null,
+    "reason": "wrong_owner"
+  },
+  {
+    "question": "How many gift cards do I have now?",
+    "events": [
+      [
+        "2024/03/01 (Fri) 12:00",
+        "user",
+        "I have 4 gift cards."
+      ],
+      [
+        "2024/03/07 (Thu) 12:00",
+        "user",
+        "I used all 4 gift cards."
+      ]
+    ],
+    "expected": 0,
+    "reason": "depleted"
+  },
+  {
+    "question": "How many piano lessons did I take in total?",
+    "events": [
+      [
+        "2024/03/04 (Mon) 12:00",
+        "user",
+        "I took 4 piano lessons at the studio."
+      ],
+      [
+        "2024/03/06 (Wed) 12:00",
+        "user",
+        "I might take 3 more piano lessons next month."
+      ]
+    ],
+    "expected": 4,
+    "reason": "ignore_plan"
+  },
+  {
+    "question": "How many caps do I have now?",
+    "events": [
+      [
+        "2024/03/04 (Mon) 12:00",
+        "user",
+        "I have 9 caps."
+      ],
+      [
+        "2024/03/04 (Mon) 12:00",
+        "user",
+        "I have 10 caps."
+      ]
+    ],
+    "expected": null,
+    "reason": "tied_snapshot"
+  },
+  {
+    "question": "How many muffins did I bake in total?",
+    "events": [
+      [
+        "2024/03/01 (Fri) 12:00",
+        "user",
+        "I baked 8 muffins for the picnic."
+      ],
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "Oops, I actually baked 9 muffins for the picnic, not 8."
+      ],
+      [
+        "2024/03/07 (Thu) 12:00",
+        "user",
+        "I baked 6 more muffins for work."
+      ]
+    ],
+    "expected": 15,
+    "reason": "corrected_batch"
+  },
+  {
+    "question": "How many records do I own now?",
+    "events": [
+      [
+        "2024/03/11 (Mon) 12:00",
+        "user",
+        "I own 11 records."
+      ],
+      [
+        "2024/03/12 (Tue) 15:00",
+        "user",
+        "I now own 14 records."
+      ]
+    ],
+    "expected": 11,
+    "reason": "ignore_later"
+  },
+  {
+    "question": "How many photos did I print on March 5?",
+    "events": [
+      [
+        "2024/03/09 (Sat) 12:00",
+        "user",
+        "I printed 12 photos sometime last week."
+      ]
+    ],
+    "expected": null,
+    "reason": "day_unspecified"
+  },
+  {
+    "question": "How many laps did I swim in total?",
+    "events": [
+      [
+        "2024/03/03 (Sun) 12:00",
+        "user",
+        "I swam 10 laps on Sunday."
+      ],
+      [
+        "2024/03/04 (Mon) 12:00",
+        "assistant",
+        "Try 25 laps tomorrow."
+      ],
+      [
+        "2024/03/06 (Wed) 12:00",
+        "user",
+        "I swam 20 laps on Wednesday."
+      ]
+    ],
+    "expected": 30,
+    "reason": "exclude_assistant"
+  },
+  {
+    "question": "How many eggs do I have left?",
+    "events": [
+      [
+        "2024/03/01 (Fri) 12:00",
+        "user",
+        "I have 10 eggs."
+      ],
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "I used 4 eggs for a cake."
+      ],
+      [
+        "2024/03/03 (Sun) 12:00",
+        "user",
+        "I bought 3 more eggs."
+      ]
+    ],
+    "expected": 9,
+    "reason": "two_deltas"
+  },
+  {
+    "question": "How many board games do I own now?",
+    "events": [
+      [
+        "2024/03/01 (Fri) 12:00",
+        "user",
+        "I own 7 board games."
+      ],
+      [
+        "2024/03/07 (Thu) 12:00",
+        "user",
+        "I may have lost 2 board games in the move. I still need to check."
+      ]
+    ],
+    "expected": null,
+    "reason": "uncertain"
+  },
+  {
+    "question": "How many novels did I finish in total?",
+    "events": [
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "I finished 1 novel on vacation."
+      ],
+      [
+        "2024/03/03 (Sun) 12:00",
+        "user",
+        "My sister finished 5 novels."
+      ],
+      [
+        "2024/03/05 (Tue) 12:00",
+        "user",
+        "I finished 2 more novels on the flight back."
+      ]
+    ],
+    "expected": 3,
+    "reason": "two_owners"
+  },
+  {
+    "question": "How many subscriptions do I have now?",
+    "events": [
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "I have 4 subscriptions."
+      ],
+      [
+        "2024/03/10 (Sun) 12:00",
+        "user",
+        "Correction: I only have 2 subscriptions."
+      ]
+    ],
+    "expected": 2,
+    "reason": "correction"
+  },
+  {
+    "question": "How many skating classes did I attend?",
+    "events": [
+      [
+        "2024/03/04 (Mon) 12:00",
+        "user",
+        "I attended 3 skating classes."
+      ],
+      [
+        "2024/03/07 (Thu) 12:00",
+        "user",
+        "I attended 2 skating classes. I forget if those were part of the 3 I mentioned earlier."
+      ]
+    ],
+    "expected": null,
+    "reason": "unresolved_duplicate"
+  },
+  {
+    "question": "How many pies did I sell in total?",
+    "events": [
+      [
+        "2024/03/01 (Fri) 12:00",
+        "user",
+        "I sold 5 pies at the stall."
+      ],
+      [
+        "2024/03/04 (Mon) 12:00",
+        "user",
+        "I have sold 10 pies in total so far."
+      ],
+      [
+        "2024/03/08 (Fri) 12:00",
+        "user",
+        "I sold 3 more pies at the park."
+      ]
+    ],
+    "expected": 13,
+    "reason": "running_total"
+  },
+  {
+    "question": "How many pears are in my fridge now?",
+    "events": [
+      [
+        "2024/03/06 (Wed) 12:00",
+        "user",
+        "I have 6 pears in my fridge."
+      ],
+      [
+        "2024/03/09 (Sat) 12:00",
+        "user",
+        "I have 8 pears in my fruit bowl."
+      ]
+    ],
+    "expected": 6,
+    "reason": "location"
+  },
+  {
+    "question": "How many songs did I record in total?",
+    "events": [
+      [
+        "2024/03/03 (Sun) 12:00",
+        "user",
+        "I never said I recorded 3 songs."
+      ],
+      [
+        "2024/03/05 (Tue) 12:00",
+        "assistant",
+        "Maybe you recorded 4 songs?"
+      ]
+    ],
+    "expected": null,
+    "reason": "negated_amount"
+  },
+  {
+    "question": "How many yoga sessions did I complete in total?",
+    "events": [
+      [
+        "2024/03/04 (Mon) 10:00",
+        "user",
+        "I completed 2 yoga sessions before lunch."
+      ],
+      [
+        "2024/03/04 (Mon) 17:00",
+        "user",
+        "I completed 3 more yoga sessions after lunch."
+      ]
+    ],
+    "expected": 5,
+    "reason": "same_day"
+  },
+  {
+    "question": "How many cans of soup do I have now?",
+    "events": [
+      [
+        "2024/03/04 (Mon) 12:00",
+        "user",
+        "I have 12 cans of soup."
+      ],
+      [
+        "2024/03/07 (Thu) 12:00",
+        "user",
+        "I have 12 cans of soup."
+      ]
+    ],
+    "expected": 12,
+    "reason": "ignore_recap"
+  },
+  {
+    "question": "How many model trains do I own?",
+    "events": [
+      [
+        "2024/03/01 (Fri) 12:00",
+        "user",
+        "I sold 3 model trains."
+      ],
+      [
+        "2024/03/05 (Tue) 12:00",
+        "user",
+        "I bought 2 model trains."
+      ]
+    ],
+    "expected": null,
+    "reason": "no_current_balance"
+  },
+  {
+    "question": "How many shirts did I iron on March 8?",
+    "events": [
+      [
+        "2024/03/08 (Fri) 12:00",
+        "user",
+        "I ironed 4 shirts on March 8."
+      ],
+      [
+        "2024/03/09 (Sat) 12:00",
+        "user",
+        "I ironed 5 shirts on March 9."
+      ]
+    ],
+    "expected": 4,
+    "reason": "date_scope"
+  },
+  {
+    "question": "How many tennis balls do I have left?",
+    "events": [
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "I have ten tennis balls."
+      ],
+      [
+        "2024/03/09 (Sat) 12:00",
+        "user",
+        "I lost three tennis balls at the park."
+      ]
+    ],
+    "expected": 7,
+    "reason": "loss"
+  },
+  {
+    "question": "How many parcels did I collect in total?",
+    "events": [
+      [
+        "2024/03/02 (Sat) 12:00",
+        "assistant",
+        "You collected 8 parcels."
+      ],
+      [
+        "2024/03/04 (Mon) 12:00",
+        "user",
+        "Did I really collect 8 parcels?"
+      ]
+    ],
+    "expected": null,
+    "reason": "unconfirmed"
+  },
+  {
+    "question": "How many watercolor brushes do I have now?",
+    "events": [
+      [
+        "2024/03/08 (Fri) 12:00",
+        "user",
+        "I have 4 watercolor brushes."
+      ],
+      [
+        "2024/03/12 (Tue) 14:00",
+        "user",
+        "I now have 6 watercolor brushes."
+      ]
+    ],
+    "expected": 6,
+    "reason": "same_minute"
+  },
+  {
+    "question": "How many jars of jam did I make in total?",
+    "events": [
+      [
+        "2024/03/01 (Fri) 12:00",
+        "user",
+        "I made 9 jars of jam."
+      ],
+      [
+        "2024/03/02 (Sat) 12:00",
+        "user",
+        "Scratch that number. I forgot about the second batch and need to recount."
+      ]
+    ],
+    "expected": null,
+    "reason": "withdrawn"
+  }
+]

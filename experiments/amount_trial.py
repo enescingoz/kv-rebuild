@@ -35,7 +35,8 @@ def predict(question, now, dates, sessions):
     }
 
 
-def examples(tok, cases):
+def examples(tok, path):
+    cases = json.loads(path.read_bytes())
     # Separate owners share one tape. Space successive turns across its length.
     histories = []
     for case in cases:
@@ -82,7 +83,7 @@ def examples(tok, cases):
         )
     labels = [r["expected"] for r in cases]
     return {
-        "cases_sha256": digest(CASES),
+        "cases_sha256": digest(path),
         "tokens": N,
         "archive_bytes": len(tape.data),
         "archive_sha256": sha256(tape.data).hexdigest(),
@@ -186,13 +187,14 @@ def main():
         },
         "tokenizer_sha256": digest(args.tokenizer),
     }
-    out["synthetic"] = examples(tok, json.loads(CASES.read_bytes()))
+    out["synthetic"] = examples(tok, CASES)
+    out["holdout"] = examples(tok, CASES.with_name("amount-holdout.json"))
     out["transfer"] = transfer(args.data, tok)
     out["seconds"] = perf_counter() - start
     with args.out.open("x") as f:
         json.dump(out, f, indent=2)
         f.write("\n")
-    for name in ("synthetic", "transfer"):
+    for name in ("synthetic", "holdout", "transfer"):
         print(name, out[name]["scores"])
 
 

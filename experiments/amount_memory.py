@@ -40,17 +40,101 @@ SCREEN = re.compile(
 )
 ACTIONS = {
     "buy": "buy bought purchased purchase",
-    "receive": "get received receive got gotten acquired added collected adopted",
+    "get": "get got gotten",
     "read": "read",
     "finish": "finish finished complete completed",
-    "watch": "watch watched",
-    "make": "made make built build",
-    "visit": "visit visited attended attend",
+    "make": "made make",
+    "build": "built build",
+    "catch": "catch caught",
+    "take": "take took taken",
+    "write": "write wrote written",
+    "give": "gave give given",
+    "find": "find found",
     "sell": "sell sold",
-    "lose": "lost lose used spent donated returned gave",
+    "lose": "lost lose",
+    "spend": "spend spent",
     "have": "have own had owned keep hold possess",
 }
 VERBS = {v: k for k, group in ACTIONS.items() for v in group.split()}
+ADD = {
+    "buy",
+    "get",
+    "receive",
+    "add",
+    "adopt",
+    "acquire",
+    "collect",
+    "gain",
+    "earn",
+    "find",
+}
+REMOVE = {"sell", "lose", "use", "donate", "return", "give", "discard", "remove"}
+for root in (
+    ADD
+    | REMOVE
+    | {
+        "visit",
+        "attend",
+        "watch",
+        "pick",
+        "cook",
+        "bake",
+        "deliver",
+        "ship",
+        "mail",
+        "send",
+        "print",
+        "knit",
+        "sew",
+        "pack",
+        "try",
+        "paint",
+        "plant",
+        "repair",
+        "save",
+        "run",
+        "walk",
+        "play",
+        "rent",
+        "order",
+        "borrow",
+        "lend",
+        "replace",
+        "train",
+        "post",
+    }
+):
+    if root in VERBS:
+        continue
+    irregular = {
+        "send": "sent",
+        "lend": "lent",
+        "run": "ran",
+        "sew": "sewed",
+        "try": "tried",
+        "ship": "shipped",
+        "knit": "knitted",
+    }
+    past = irregular.get(root, root + ("d" if root.endswith("e") else "ed"))
+    VERBS[root] = VERBS[past] = root
+VERBS["won"] = "win"
+PAST = "|".join(
+    sorted(
+        (v for v, k in VERBS.items() if v != k or k in ("have", "read", "knit")),
+        key=lambda v: (-len(v), v),
+    )
+)
+ASSERTION = re.compile(
+    rf"\bi (?:have |had )?(?:(?:also|just|now|currently|already|recently|actually|only|still|finally|exactly) )*"
+    rf"({PAST}) (?:(?:exactly|only|another|an additional|a total of|now|just|up to) )*"
+    rf"({NUM}) ((?:[a-z-]+ *){{1,7}})"
+)
+TOTAL = re.compile(
+    r"\b(?:a total of|in total|all told|so far|altogether|overall|in all|grand total)\b"
+)
+DATED = re.compile(
+    r"\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* \d{1,2}\b|\b\d{4}[-/]\d{1,2}[-/]\d{1,2}\b"
+)
 EXCLUDE = re.compile(
     r"\b(?:if|would|should|might|could|plan|hope|want|will|maybe|about|roughly|around|almost|either|between|never|approximately|estimate)\b"
 )
@@ -70,6 +154,7 @@ class Fact:
     number: int
     revision: bool
     more: bool
+    summary: bool = False
 
 
 @dataclass(frozen=True)
@@ -95,6 +180,13 @@ def parse(question):
         q,
     )
     q = " ".join(q.split())
+    scope = ""
+    place = re.search(r" (?:in|on|at) (?:my |the )?[a-z-]+(?: [a-z-]+)?$", q)
+    if place:
+        scope = place[0].strip()
+        if re.search(r"\b(?:past|last|this|first|each|all|year|month|week)\b", scope):
+            return None
+        q = q[: place.start()]
     match = re.fullmatch(
         r"how many ([a-z-]+(?: [a-z-]+){0,2}) (?:do|did|have) i ([a-z]+)", q
     )
@@ -119,10 +211,10 @@ def parse(question):
         return None
     if match[2] in {"have", "own", "hold", "keep", "possess"} and "do i " not in q:
         return None
-    return VERBS[match[2]], (*nouns[:-1], singular(nouns[-1]))
+    return VERBS[match[2]], (*nouns[:-1], singular(nouns[-1])), scope
 
 
-def extract(body, obj, session, turn):
+def extract(body, obj, session, turn, scope):
     text = normalize("NFC", body)
     if any(MARKER.match(line) for line in text.splitlines()):
         return
@@ -132,16 +224,19 @@ def extract(body, obj, session, turn):
         words = re.findall(r"[a-z-]+", line)
         if obj[-1] not in {singular(w) for w in words}:
             continue
-        if "?" in line or EXCLUDE.search(line):
+        if scope and not re.search(r"\b" + re.escape(scope) + r"\b", line):
             continue
         revision = bool(REVISE.search(line))
-        matches = list(
-            re.finditer(
-                rf"\bi (?:have |had )?(?:(?:also|just|now|currently|already|recently|actually|only|still|finally|exactly) )*"
-                rf"({'|'.join(VERBS)}) (?:(?:exactly|only|another|an additional|a total of|about|now|just) )*"
-                rf"({NUM}) ((?:[a-z-]+ *){{1,7}})",
-                line,
-            )
+        if "?" in line or re.search(
+            r"\b(?:will|plan|hope|want|would|might|if|should)\b", line
+        ):
+            continue
+        if re.search(r"[\"“”]|\b(?:said|told|claimed|wrote) (?:that )?i\b", line):
+            continue
+        matches = (
+            []
+            if EXCLUDE.search(line) or "up to " in line
+            else list(ASSERTION.finditer(line))
         )
         found = False
         for m in matches:
@@ -182,9 +277,14 @@ def extract(body, obj, session, turn):
                 number,
                 revision,
                 more,
+                bool(TOTAL.search(line)),
             )
         if not found and (
             revision
+            or re.search(
+                r"\b(?:some|several|few|many|more|uncertain|unsure|unknown)\b", line
+            )
+            and re.search(r"\bi\b", line)
             or NEGATIVE.search(line)
             or (re.search(r"\bi\b", line) and re.search(rf"\b{NUM}\b", line))
         ):
@@ -197,7 +297,7 @@ def candidates(question, now, dates, sessions):
     request = parse(question)
     if not request:
         return None, []
-    action, obj = request
+    action, obj, scope = request
     cutoff = timestamp(now)
     facts = []
     for i, (date, messages) in enumerate(zip(dates, sessions, strict=True)):
@@ -205,7 +305,7 @@ def candidates(question, now, dates, sessions):
             continue
         for j, m in enumerate(messages):
             if m["role"] == "user":
-                facts.extend(extract(m["content"], obj, i, j))
+                facts.extend(extract(m["content"], obj, i, j, scope))
             elif m["role"] != "assistant":
                 raise ValueError("Unknown role")
     return action, sorted(
@@ -253,18 +353,22 @@ def resolve(action, facts, dates):
         ):
             return Result(None, "tie")
         if action == "have":
-            if f.action not in {"have", "buy", "receive", "sell", "lose"} or (
-                f.revision and used
-            ):
+            if f.action not in (ADD | REMOVE | {"have"}) or (f.revision and used):
                 return Result(None, "unclear change")
-            sign = -1 if f.action in ("sell", "lose") else 1
+            sign = -1 if f.action in REMOVE else 1
         else:
             sign = 1
-            if f.revision:
+            if f.summary:
+                if total != f.number and used and not f.revision:
+                    return Result(None, "conflicting total")
+                total = 0
+            elif f.revision:
                 if len(used) != 1:
                     return Result(None, "unclear correction")
                 total = 0
         if any(g.quote.casefold() == f.quote.casefold() for g in used):
+            if DATED.search(f.quote.casefold()):
+                continue
             return Result(None, "possible duplicate")
         total += sign * f.number
         if total < 0:

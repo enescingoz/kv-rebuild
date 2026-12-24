@@ -20,3 +20,19 @@ Use the dataset from the [reader setup](reader_trial.md) and a fresh output path
 ```bash
 /usr/bin/time -l python experiments/amount_trial.py --data "$data" --out results/amounts.json
 ```
+
+## What changed on fresh questions?
+
+The first run is reproducible at commit `a414262`. We then added explicit place filters, more verb forms, dated duplicate detection, missing values, retractions and running totals. We froze the next version before opening the [32 new cases](../experiments/fixtures/amount-holdout.json).
+
+| [Revised trial](../runs/research/amount-revised.json) | Correct numbers | Correct refusals | Wrong attempts | Overall |
+|---|---:|---:|---:|---:|
+| Ledger, original development set | 16/16 | 8/8 | 0 | 24/24 |
+| Last number, fresh set | 5/21 | 7/11 | 15 | 12/32 |
+| Sum, fresh set | 6/21 | 7/11 | 14 | 13/32 |
+| **Ledger, fresh set** | **12/21** | **10/11** | **1** | **22/32** |
+| Ledger, LongMemEval-S subset | 0/90 | 8/8 | 0 | 8/98 |
+
+- The [process](../runs/research/amount-revised.time) took 8.69 seconds including both 4M tapes, two dataset passes and token verification. Peak footprint was 0.39 GB.
+- On the fresh set we declined nine answerable questions. The one wrong answer added two reports of skating classes even though the next sentence said they might overlap. The reader failed to carry that uncertainty across the sentence boundary.
+- On the benchmark the parser rejected 86 questions. The remaining 12 lacked a clear baseline, matching events or an unambiguous value. The result rules out using this ledger alone for general questions.
