@@ -332,6 +332,45 @@ class IndependentChecks(unittest.TestCase):
         self.assertEqual(ref["predictions"], 12)
         return ref
 
+    def test_multi_length_audit(self):
+        report = self.run_data("prefix-audit-262144")
+        control = self.run_data("audit-262144")
+
+        def fingerprint(name):
+            return sha256((DATA / f"{name}.json").read_bytes()).hexdigest()
+
+        self.assertEqual(report["control_sha256"], fingerprint("audit-262144"))
+        self.assertEqual(report["identity"], control["identity"])
+        self.assertEqual(report["context"], control["context"])
+        self.assertTrue(report["extrapolated"] and control["passed"])
+        self.assertEqual(report["layers_verified"], 28)
+        self.assertEqual(
+            report["packed_read"], self.run_data("seg-262144")["packed_bytes"]
+        )
+        self.assertEqual([r["tokens"] for r in report["prefixes"]], [262144, 131072])
+        total = 0
+        for item in report["prefixes"]:
+            n = item["tokens"]
+            name = f"probe-{n}-after"
+            probe = self.run_data(name)
+            build = self.run_data(f"seg-{n}")
+            self.assertTrue(probe["after_all_tokens"] and probe["extrapolated"])
+            self.assertEqual(item["predictions"], 12)
+            self.assertEqual(item["probe_sha256"], fingerprint(name))
+            self.assertEqual(item["build_sha256"], fingerprint(f"seg-{n}"))
+            self.assertEqual(item["build_sha256"], probe["build_sha256"])
+            self.assertEqual(probe["identity"], build["identity"])
+            for a, b in zip(item["branches"], probe["branches"], strict=True):
+                for key in ("scores", "prefix", "input_tokens", "question"):
+                    self.assertEqual(a[key], b[key])
+                self.assertEqual(a["prefix"], n)
+                self.assertEqual(b["packed_bytes_read"], 4 * build["packed_bytes"])
+                total += b["packed_bytes_read"]
+            scores = [s for b in item["branches"] for s in b["scores"]]
+            self.assertEqual(sum(s["hidden_elements"] for s in scores), 66048)
+            self.assertEqual(sum(s["logits_elements"] for s in scores), 1823232)
+        self.assertEqual(total, 101_531_650_944)
+
     def test_from_zero_extended_audit(self):
         audit = self.verify_audit("seg-262144", "probe-262144-after", "audit-262144")
         self.assertEqual(

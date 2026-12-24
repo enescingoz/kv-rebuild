@@ -85,6 +85,15 @@ To ask your own question, rerun the probe with `--prompt`, a new output file and
 
 ## Check several prefix lengths in one pass
 
+**24/24 predictions and 3,646,464 logits matched by digest** in the [two-length pilot](../runs/research/prefix-audit-262144.json). The verifier used **[1.04 GB peak process memory](../runs/research/prefix-audit-262144.time)** and 15.41 s including opening and checks. The separate [262,144-token reference](../runs/research/audit-262144.json) computed every layer from position zero.
+
+| After this many input IDs | Candidate process peak | Predictions checked | Hidden values checked |
+|---|---:|---:|---:|
+| [131,072](../runs/research/probe-131072-after.json) | [1.35 GB](../runs/research/probe-131072-after.time) | 12/12 | 66,048 |
+| [262,144](../runs/research/probe-262144-after.json) | [1.39 GB](../runs/research/probe-262144-after.time) | 12/12 | 66,048 |
+
+The two individual generation runs requested 101.53 GB of logical KV reads across the six questions. After file validation, the verifier read **5.64 GB** once to check the proposed IDs for all six questions. These are different tasks. The candidate cannot assume the next three generated IDs in advance. File checks, reopening the previous block and computing the reference are excluded from this byte comparison.
+
 The [prefix auditor](../experiments/prefix_audit.py) accepts a full-width reference computed from position zero. Each layer reloads the two heads of K and V and verifies their entire byte sequences against that reference by digest. It then runs the original decoder block on three prompts at each length, longest first.
 
 1. At each shorter length, trim the reference cache and verify both tensor digests against that prefix’s build. Discard the prompt suffix after every branch. Processing lengths in descending order protects the data still needed by later branches.
