@@ -4,6 +4,7 @@ import io
 import json
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -13,6 +14,7 @@ from packed_archive import (
     HEAD_ROW,
     LAYERS,
     PackedArchive,
+    ParallelArchive,
     segment_path,
     write_segment,
 )
@@ -100,6 +102,16 @@ class PackedKVTests(unittest.TestCase):
                 self.assertTrue(np.all(out[:2] == 71))
                 self.assertTrue(np.all(out[2:] == 271))
             self.assertEqual(store.bytes_read, 15 * HEAD_ROW)
+            with ThreadPoolExecutor(1) as pool:
+                parallel = ParallelArchive(root, identity, pool)
+                k = np.empty((4, 128), dtype="<u2")
+                v = np.empty_like(k)
+                parallel.read_pair(17, 1, k, v)
+                self.assertTrue(np.all(k[:2] == 70))
+                self.assertTrue(np.all(k[2:] == 270))
+                self.assertTrue(np.all(v == k + 1))
+                self.assertEqual(parallel.bytes_read, 8 * HEAD_ROW)
+                self.assertGreater(parallel.packed_read, 0)
             with self.assertRaises(ValueError):
                 PackedArchive(root, {"tokens": 4})
             with self.assertRaises(ValueError):

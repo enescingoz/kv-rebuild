@@ -65,6 +65,19 @@ class DenseControls(unittest.TestCase):
         self.assertEqual(r["decoded_bytes"], self.stock["identity"]["kv_bytes"])
         self.assertEqual(r["payload_bytes"] + r["manifest_bytes"], 2820365612)
 
+    def test_packed_branches(self):
+        for name in ("packed-staged", "packed-parallel"):
+            r = self.read(name)
+            self.assertEqual(r.get("parallel", False), name == "packed-parallel")
+            self.assertTrue(r["passed"] and r["direct"])
+            self.assertFalse(r["resident"])
+            self.assertEqual(r["packed_bytes_read"], 11_281_412_848)
+            self.assertEqual(r["read_bytes"], 14_973_665_280)
+            self.assertEqual(r["packed_bytes"], 2_820_353_212)
+            for b, s in zip(r["branches"], self.stock["branches"], strict=True):
+                for k in ("prefix", "question", "scores"):
+                    self.assertEqual(b[k], s[k])
+
     def test_single_request_table(self):
         doc = (ROOT.parent / "docs/packed_attention.md").read_text(encoding="utf-8")
         cases = [self.read(f"{kind}-single")["branches"] for kind in ("copy", "direct")]

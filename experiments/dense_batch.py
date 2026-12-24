@@ -6,6 +6,7 @@ Only the disk read and model weights are shared at each layer and step.
 
 import argparse
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from time import perf_counter
 
@@ -17,7 +18,7 @@ from dense_heads import split_step
 from dense_reference import CONTEXT, QUESTIONS, digest, measure
 from experiment import encode
 from native import BYTES_PER_POSITION, DEFAULT_MODEL, LAYERS, load_model
-from packed_archive import PackedArchive
+from packed_archive import PackedArchive, ParallelArchive
 from staged_dense import MAX, decoder, head
 from unified_head import UnifiedHead
 
@@ -125,7 +126,7 @@ def batch(
     }
 
 
-def run(a):
+def run(a, pool=None):
     mx.set_cache_limit(12 << 20)
     reference = json.loads(a.reference.read_bytes())
     # A staged fork already includes the reference scores at extrapolated offsets.
@@ -144,11 +145,12 @@ def run(a):
     output = load_model(a.model)[0] if a.resident else head(a.model)
     options = {"split": a.split_heads, "direct": a.direct, "resident": a.resident}
     start = perf_counter()
-    archive = (
-        PackedArchive(a.directory, info)
-        if a.packed
-        else DenseArchive(a.directory, info, max_tokens=MAX)
-    )
+    if pool is not None:
+        archive = ParallelArchive(a.directory, info, pool)
+    elif a.packed:
+        archive = PackedArchive(a.directory, info)
+    else:
+        archive = DenseArchive(a.directory, info, max_tokens=MAX)
     opened = perf_counter() - start
     if a.serial:
         results = [
@@ -213,14 +215,24 @@ def main():
     p.add_argument(
         "--packed", action="store_true", help="Decode a losslessly packed archive"
     )
+    p.add_argument(
+        "--parallel", action="store_true", help="Overlap decoding the K and V files"
+    )
     a = p.parse_args()
+    if a.parallel and not a.packed:
+        p.error("Parallel decoding needs packed files")
     if a.packed and not a.direct:
         p.error("Packed archives require --direct and --split-heads")
     if (a.direct or a.resident) and not a.split_heads:
         p.error("Direct and resident modes require --split-heads")
     if a.out.exists() or not a.out.parent.is_dir():
         p.error("Use a fresh report file")
-    result = run(a)
+    if a.parallel:
+        with ThreadPoolExecutor(1) as pool:
+            result = run(a, pool)
+        result["parallel"] = True
+    else:
+        result = run(a)
     with a.out.open("x") as f:
         json.dump(result, f, indent=2)
         f.write("\n")

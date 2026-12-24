@@ -44,6 +44,11 @@ class UnifiedHead:
         ):
             raise ValueError("Invalid head or prefix")
         n = prefix * HEAD_DIM * 2
+        if hasattr(store, "read_pair"):
+            store.read_pair(layer, head, self.buffers[0][:n], self.buffers[1][:n])
+            self.head = head
+            self.available = prefix
+            return
         for key, buf in zip(("k", "v"), self.buffers, strict=True):
             if hasattr(store, "read_head_into"):
                 store.read_head_into(layer, head, key, buf[:n])

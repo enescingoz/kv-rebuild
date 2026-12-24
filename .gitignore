@@ -39,3 +39,8 @@ scratch/
 *.qbc
 *.ev
 *.bf16
+
+# Packed dense cache segments and private reader inputs
+*.kvp
+*.kvp.partial
+*.reader-pack.json

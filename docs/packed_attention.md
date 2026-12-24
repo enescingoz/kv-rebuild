@@ -48,6 +48,18 @@ The packed files saved **24.95%** on this input. Conversion [peaked at 94 MB](..
 - A page covers up to 16,384 positions of one head. The [writer](../experiments/packed_archive.py) compares decoded bytes with the source before accepting a file. Reopening validates file hashes. The raw tensor fingerprints must also match the stock reference.
 - Applying this ratio to a 4M dense cache would imply about **90 GB on disk**. This is an estimate. The **5.57 MB** local-attention experiment stores a token archive and a small active cache. The packed dense method still retains every historical key and value.
 
+## What does decoding cost?
+
+Same 15 prompts in a batch, staged weights and four predictions per prompt. Both packed readers reproduced all 60 predictions, hidden fingerprints and vocabulary score fingerprints from stock Qwen.
+
+| Reader | File bytes requested | First round | Total | Peak process |
+|---|---:|---:|---:|---:|
+| [Raw BF16](../runs/research/direct-staged.json) | 14.97 GB | 6.01 s | 10.87 s | [0.89 GB](../runs/research/direct-staged.time) |
+| [Packed](../runs/research/packed-staged.json) | 11.28 GB | 6.41 s | 12.74 s | [0.90 GB](../runs/research/packed-staged.time) |
+| [Packed, decode K and V concurrently](../runs/research/packed-parallel.json) | 11.28 GB | 5.79 s | 12.13 s | [0.91 GB](../runs/research/packed-parallel.time) |
+
+Packing saved storage and reduced the bytes requested from files. Decoding added enough work to make both packed trials slower than reading raw BF16 on this machine. Requests include the last partial page, and the OS may serve them from its file cache. Single runs cannot establish how much parallel decoding helps.
+
 ## Reproduce
 
 Use the [pinned environment](method.md#reproduce), a C11 compiler for the codec and the [stock reference](dense_archive.md#reproduce). Keep the raw cache and packed files private. The scripts compile the local C source in a temporary directory. No third-party codec is required.
@@ -72,6 +84,7 @@ run_reader copy-staged
 run_reader copy-single --resident --serial
 cache=results/packed
 run_reader packed-staged --direct --packed
+run_reader packed-parallel --direct --packed --parallel
 ```
 
 Check the saved comparisons with `python3 experiments/test_research_results.py`. Run the codec tests with `python experiments/test_packed_kv.py`.

@@ -31,7 +31,7 @@ def write_segment(path, buf):
     buf = memoryview(buf).cast("B")
     if not len(buf) or len(buf) % HEAD_ROW:
         raise ValueError("Invalid segment geometry")
-    tmp = path.with_suffix(".partial")
+    tmp = path.with_suffix(".kvp.partial")
     if path.exists():
         raise FileExistsError(path)
     with tmp.open("wb") as f:
@@ -88,6 +88,11 @@ class PackedArchive:
         codec()
 
     def read_head_into(self, layer, head, key, target):
+        consumed = self.decode(layer, head, key, target)
+        self.bytes_read += memoryview(target).nbytes
+        self.packed_read += consumed
+
+    def decode(self, layer, head, key, target):
         buf = memoryview(target).cast("B")
         if (
             not 0 < len(buf) <= self.size * HEAD_ROW
@@ -97,6 +102,7 @@ class PackedArchive:
             or key not in ("k", "v")
         ):
             raise ValueError("Invalid prefix")
+        count = 0
         for part in self.segments:
             start = part["start"] * HEAD_ROW
             if start >= len(buf):
@@ -104,8 +110,26 @@ class PackedArchive:
             n = part["rows"] * HEAD_ROW
             path = segment_path(self.root, part["start"], layer, head, key)
             with path.open("rb") as f:
-                self.packed_read += read_head(f, n, buf[start : start + n])
-        self.bytes_read += len(buf)
+                count += read_head(f, n, buf[start : start + n])
+        return count
+
+
+class ParallelArchive(PackedArchive):
+    """One CPU task per independent K/V file. Only the caller updates counters."""
+
+    def __init__(self, root, identity, pool):
+        super().__init__(root, identity)
+        self.pool = pool
+
+    def read_pair(self, layer, head, keys, values):
+        first = self.pool.submit(self.decode, layer, head, "k", keys)
+        try:
+            v = self.decode(layer, head, "v", values)
+        finally:
+            # Never leave a writer in flight, even on a truncated V file.
+            k = first.result()
+        self.bytes_read += memoryview(keys).nbytes + memoryview(values).nbytes
+        self.packed_read += k + v
 
 
 def convert(root, reference, directory):
