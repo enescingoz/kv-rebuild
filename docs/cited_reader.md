@@ -200,3 +200,30 @@ python experiments/refusal_gate.py --baseline runs/research/reader-4b.json \
   --trial runs/research/retry-4b.json --audit runs/research/retry-4b-audit.json \
   --out results/refusal-gate.json
 ```
+
+## Can a second read help with many citations?
+
+**The comparison is prepared. No second-read accuracy result yet.** The [input check](../runs/research/notes-plan.json) selected every previously answered question with over five cited excerpts. This is a development rule suggested by the earlier results.
+
+| Earlier Qwen3-4B replies | More than five citations | Other attempted replies |
+|---|---:|---:|
+| Answerable questions | 113 | 315 |
+| Normalized exact answer | 16 | 132 |
+| Cited a marked turn in every required session | 64 | 164 |
+| Exact answer with all those citations | 11 | 79 |
+| Guesses on missing facts | 6 | 12 |
+
+- **Why try another read?** In 53 of those 64 cases the answer missed the reference wording despite citing marked turns. Some answers may be valid paraphrases. Eighteen of the 113 questions ask about preferences. Eighty involve multiple sessions or time. The difference between groups cannot tell us whether many citations hurt accuracy.
+- **Paired comparison** · The [new reader](../experiments/evidence_notes.py) shows only the originally cited excerpts, grouped by session and date in JSON. The two prompts request either a direct answer or one line of dated notes followed by the same answer format. Both use a 192-token generation limit, including notes. The notes instruction adds 20 input tokens per question. The [LongMemEval paper, §5.5](https://arxiv.org/pdf/2410.10813) studied structured reading with known evidence. Our excerpts come from model predictions.
+- **Limits** · 119 questions, 1,719 cited excerpts. Neither prompt can find an omitted turn. Eighteen original prompts contained later messages and 17 second reads retain at least one. This trial is separate from the [time cutoff experiment](time_memory.md). Five of the six missing-fact guesses followed a formatting retry. Six cases cannot establish reliable refusal behavior.
+- **Scoring** · Preserve the other 381 decisions. Require original source numbers, count clipped output as invalid, and credit only an explicit stand-alone Unknown as a refusal. The parser checks note format only. Report gains and losses on the same questions, exact answers with marked evidence, word F1, missing-fact guesses, invalid replies and time. An improvement should add exact answers with marked evidence without reducing word F1 or increasing guesses or invalid replies.
+- **Cost** · The [preparation log](../runs/research/notes-plan.time) covers model file checks and tokenization. Each live question needs two generations. Keep the private inputs and replies outside Git.
+
+Use the same private pack and local model as [the original run](#reproduce). For an interruption, repeat the last command with the same paths. Each reply is checkpointed.
+
+```bash
+args=(--pack results/citations.reader-pack.json --data data/longmemeval_s.json
+      --reader "$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit")
+python experiments/evidence_notes.py "${args[@]}" --preflight --out results/notes-plan.json
+python experiments/evidence_notes.py "${args[@]}" --out results/notes-trial.json
+```
