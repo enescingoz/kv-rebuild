@@ -4,6 +4,8 @@
 
 [Measurement code](../experiments/position_quality.py) · [Raw scores](../runs/research/quality-786432.json) · [Reproduce](#reproduce)
 
+**Follow-up** · [Adjusting older keys at query time](rotary_distance.md) improved accuracy on these three blocks after 262,144 tokens. The adjusted path changes Qwen’s predictions.
+
 ## Identical text after different histories
 
 We used three 512-token blocks from offsets 1,048,576, 2,097,152 and 3,145,728 in the 4M Python tape. All three are beyond the longest prefix in this test. Each run got the actual preceding tokens in the block, so a wrong prediction had no effect on the next one. Each block provided 511 targets.

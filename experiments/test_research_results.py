@@ -519,6 +519,150 @@ class IndependentChecks(unittest.TestCase):
         self.assertLessEqual(max(report["process_peaks"].values()), peak)
         self.assertGreater(peak, report["cache_bytes"])
 
+    def test_gap_controls_and_rotary_bands(self):
+        gap = self.run_data("gap-quality")
+        bands = self.run_data("gap-bands")
+        self.assertEqual(
+            bands["gap_sha256"],
+            sha256((DATA / "gap-quality.json").read_bytes()).hexdigest(),
+        )
+        for r, stem in ((gap, "gap_quality"), (bands, "gap_bands")):
+            self.assertEqual(
+                r["script"],
+                sha256(Path(__file__).with_name(stem + ".py").read_bytes()).hexdigest(),
+            )
+            self.assertEqual(r["layers"], 28)
+        for k, path in (
+            ("native", REF),
+            ("build", DATA / "seg-131072.json"),
+            ("quality", DATA / "quality-786432.json"),
+        ):
+            self.assertEqual(gap["sha256"][k], sha256(path.read_bytes()).hexdigest())
+        self.assertEqual(gap["control"], json.loads(REF.read_bytes())["blocks"][32])
+        self.assertEqual(
+            gap["input_tape_sha256"], self.run_data("quality-786432")["history_sha256"]
+        )
+        self.assertEqual(gap["max_physical_rows"], 16896)
+        self.assertEqual(gap["positions"], [16384, 131072, 262144, 4193792])
+        self.assertEqual(bands["position"], 4193792)
+        self.assertEqual(
+            bands["bands"],
+            {"fast": [0, 24], "slow": [40, 64], "none": [0, 0], "all": [0, 64]},
+        )
+        self.assertEqual(len(gap["cases"]), 27)
+        self.assertEqual(len(bands["cases"]), 18)
+        for run, key, totals in (
+            (
+                gap,
+                "position",
+                {
+                    0: [1183],
+                    16384: [1183, 1163],
+                    131072: [1186, 1129],
+                    262144: [1186, 254],
+                    4193792: [1184, 83],
+                },
+            ),
+            (
+                bands,
+                "band",
+                {
+                    "slow": [1180, 1138],
+                    "fast": [1185, 90],
+                    "none": [None, 83],
+                    "all": [None, 1163],
+                },
+            ),
+        ):
+            for setting, counts in totals.items():
+                for h, count in zip((0, 16384), counts, strict=False):
+                    rows = [
+                        x
+                        for x in run["cases"]
+                        if x[key] == setting and x["history"] == h
+                    ]
+                    if count is None:
+                        self.assertFalse(rows)
+                        continue
+                    self.assertEqual(
+                        [x["offset"] for x in rows], [1048576, 2097152, 3145728]
+                    )
+                    self.assertEqual(sum(x["quality"]["targets"] for x in rows), 1533)
+                    self.assertEqual(sum(x["quality"]["correct"] for x in rows), count)
+        for arm, pos in (("none", 4193792), ("all", 16384)):
+            for x in bands["cases"]:
+                if x["band"] == arm:
+                    r = next(
+                        v
+                        for v in gap["cases"]
+                        if v["history"] == 16384
+                        and v["offset"] == x["offset"]
+                        and v["position"] == pos
+                    )
+                    self.assertEqual(x["quality"], r["quality"])
+                    self.assertEqual(x["scores"], r["scores"])
+
+    def test_adjusted_keys_against_real_history(self):
+        ref = self.run_data("quality-786432")
+        control = {
+            r["offset"]: r
+            for r in ref["cases"]
+            if r["kind"] == "held_out" and r["prefix"] == 262144
+        }
+        totals = {"stock": [], "recent": [], "adjusted": []}
+        for i in (1048576, 2097152, 3145728):
+            name = "slow-" + str(i)
+            report = self.run_data(name)
+            self.assertEqual(
+                report["script"],
+                sha256(
+                    Path(__file__).with_name("slow_keys.py").read_bytes()
+                ).hexdigest(),
+            )
+            for k, file in (
+                ("build", "seg-262144"),
+                ("audit", "audit-262144"),
+                ("quality", "quality-786432"),
+            ):
+                self.assertEqual(
+                    report["sha256"][k],
+                    sha256((DATA / (file + ".json")).read_bytes()).hexdigest(),
+                )
+            self.assertEqual(
+                [
+                    report[k]
+                    for k in ("tokens", "factor", "keep_recent", "first_pair", "layers")
+                ],
+                [262144, 16, 16384, 40, 28],
+            )
+            self.assertEqual(
+                report["packed_bytes_read"], self.run_data("seg-262144")["packed_bytes"]
+            )
+            (row,) = report["cases"]
+            self.assertEqual(row["offset"], i)
+            self.assertEqual(row["stock"]["scores"], control[i]["scores"])
+            self.assertEqual(row["stock"]["quality"], control[i]["history"])
+            self.assertNotEqual(
+                row["adjusted"]["scores"]["logits_sha256"],
+                row["stock"]["scores"]["logits_sha256"],
+            )
+            for arm, counts in totals.items():
+                self.assertEqual(row[arm]["quality"]["targets"], 511)
+                counts.append(row[arm]["quality"]["correct"])
+            for arm in ("stock", "recent"):
+                self.assertLess(
+                    row["adjusted"]["quality"]["mean_nll"],
+                    row[arm]["quality"]["mean_nll"],
+                )
+        self.assertEqual(
+            totals,
+            {
+                "stock": [39, 33, 62],
+                "recent": [229, 192, 267],
+                "adjusted": [318, 312, 375],
+            },
+        )
+
     def test_prompt_width_regression(self):
         report = self.run_data("attention-widths")
         self.assertTrue(report["passed"])
