@@ -78,3 +78,21 @@ Run after setting the 262K arguments above, before extending the archive. Leave 
   "${args[@]}" --probe results/probe-262144-after.json --gap 8 \
   --out results/selective-262144.json
 ```
+
+## Does the gap rule transfer to new prompts?
+
+**24/24 score records matched on 12 unseen Python excerpts.** We froze gap 8 before testing. The [new run](../runs/research/page-holdout.json) modified 85,321 of 1,376,256 page uses (6.20%). The 109 affected groups contained 83,712 BF16 values. Every one matched the dense result.
+
+- **Inputs** · The [sampler](../experiments/page_holdout.py) picks 12 nonoverlapping excerpts from the tape **after** position 262,144. Lengths range from 3 to 91 tokens. Each excerpt becomes a separate prompt appended to the same 262K context.
+- **Predictions** · Score the next token after each prompt. Then provide the actual next token from the source and score again. Only the second step substitutes pages. These are 24 teacher-forced comparisons. Matching the reference does not establish that the prediction is the correct source token.
+- **Reference** · A fresh decoder reads both heads together and checks every historical KV tensor against the earlier full-width build from position zero. It processes the same inputs independently of the proposed outputs. All 24 greedy IDs, hidden digests and logit digests matched.
+- **Scope** · This is the all-layer simulation. It reads every file. The separate 4.34% disk saving above has only been measured on the three development prompts. The [process](../runs/research/page-holdout.time) including both decoders peaked at 1.65 GB and took about seven minutes on a shared machine.
+
+Use the 262K build with its full 4M token tape and the independent audit.
+
+```bash
+/usr/bin/time -lo results/page-holdout.time python experiments/page_holdout.py \
+  --directory results/long --build results/seg-262144.json \
+  --audit results/audit-262144.json --extrapolate --gap 8 --steps 2 \
+  --out results/page-holdout.json
+```
