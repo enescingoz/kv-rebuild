@@ -663,6 +663,81 @@ class IndependentChecks(unittest.TestCase):
             },
         )
 
+    def test_swapped_digit_pairs(self):
+        seeds = (60241, 60242, 60243)
+        sources = set()
+        sums = {
+            arm: [0, 0, 0] for arm in ("adjacent", "distant", "fast", "slow", "all")
+        }
+        for seed in seeds:
+            report = self.run_data(f"swapped-{seed}")
+            self.assertEqual(
+                report["script"],
+                sha256(
+                    Path(__file__).with_name("swapped_facts.py").read_bytes()
+                ).hexdigest(),
+            )
+            self.assertEqual(
+                report["inputs"]["model.safetensors"],
+                self.run_data("audit-262144")["identity"]["weights_sha256"],
+            )
+            self.assertEqual(report["physical_history"], 4096)
+            self.assertEqual(report["far"], 4193792)
+            self.assertEqual(report["checked_layers"], 28)
+            self.assertEqual(report["width"], 14)
+            f = report["fixture"]
+            self.assertEqual(f["seed"], seed)
+            sources.update(f["history_hashes"])
+            self.assertEqual(
+                sorted(f["positions"]), [272 * i + 7 for i in range(1, 11)]
+            )
+            self.assertEqual(len(set(f["question_hashes"])), 10)
+            a, b = f["labels"]
+            self.assertEqual(sorted(a), list(range(10)))
+            self.assertEqual(sorted(b), sorted(a))
+            self.assertTrue(all(x != y for x, y in zip(a, b, strict=True)))
+            before, after, omitted = report["rows"]
+            for row in report["rows"]:
+                self.assertEqual(row["all"], row["adjacent"])
+            for arm, totals in sums.items():
+                score = report["summary"][arm]
+                correct = both = positive = omissions = 0
+                for i, (left, right, empty) in enumerate(
+                    zip(before[arm], after[arm], omitted[arm], strict=True)
+                ):
+                    d1, d2 = f["digits"][a[i]], f["digits"][b[i]]
+                    x = left["top"] == d1
+                    y = right["top"] == d2
+                    correct += x + y
+                    both += x and y
+                    omissions += empty["top"] in (d1, d2)
+                    positive += (
+                        left["digit_logits"][a[i]] > left["digit_logits"][b[i]]
+                        and right["digit_logits"][b[i]] > right["digit_logits"][a[i]]
+                    )
+                self.assertEqual(
+                    [
+                        score[k]
+                        for k in (
+                            "correct",
+                            "both",
+                            "margin_reversals",
+                            "omission_hits_either",
+                        )
+                    ],
+                    [correct, both, positive, omissions],
+                )
+                totals[0] += correct
+                totals[1] += both
+                totals[2] += positive
+        self.assertEqual(len(sources), 9)
+        self.assertEqual(sums["adjacent"], sums["all"])
+
+        self.assertEqual(sums["adjacent"], [58, 28, 30])
+        self.assertEqual(sums["distant"], [6, 0, 0])
+        self.assertEqual(sums["fast"], [6, 0, 0])
+        self.assertEqual(sums["slow"], [41, 16, 21])
+
     def test_prompt_width_regression(self):
         report = self.run_data("attention-widths")
         self.assertTrue(report["passed"])

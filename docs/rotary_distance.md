@@ -58,6 +58,41 @@ At position 4,193,792 we next changed only selected rotary pairs in the suffix q
 
 Moving none or all reproduced the corresponding distant or adjacent fingerprints for all three blocks. This motivated the real-history experiment above. [Rotary pair code](../experiments/gap_bands.py) · [Scores](../runs/research/gap-bands.json) · [1.05 GB peak](../runs/research/gap-bands.time)
 
+## Does the answer follow a changed fact?
+
+**16/30 names were correct in both versions after moving the slow pairs.** The unchanged distant branch scored 0/30. Adjacent prompts scored 28/30. A fluent next-token prediction and recall of a changed fact are separate measurements.
+
+The [swap test](../experiments/swapped_facts.py) uses only **4,096 real tokens**, with the same artificial gap as the position test. It changes the position of suffix queries and keys. The real-history experiment above instead rotates stored keys. These tests answer different questions.
+
+| Placement | Correct first tokens / 60 | Both values correct / 30 | Preference reversals / 30 |
+|---|---:|---:|---:|
+| Adjacent | 58 | 28 | 30 |
+| Distant, start at 4,193,792 | 6 | 0 | 0 |
+| Move fastest 24 pairs | 6 | 0 | 0 |
+| Move slowest 24 pairs | 41 | 16 | 21 |
+| Move all 64 pairs | 58 | 28 | 30 |
+
+- **Change the answer** · Insert ten random Python assignments. Swap all ten digits in the second history, keeping every other token identical. Use the same 14-token prompt to ask for the earlier assignment in each version. Recompute each history separately, then check the historical KV digest before and after branching at all 28 layers.
+- **Scoring** · Full-vocabulary greedy prediction must match the digit in both versions. A weaker diagnostic asks whether each version strictly prefers its correct digit to the other version’s digit. A third token may still win. Moving all pairs reproduced every adjacent output fingerprint, including the omission control.
+- **Omission** · In a third history replace the names with unrelated names while preserving the original digits. Each condition coincided with one of the two digits 6/30 times. There is no correct answer for this control. This does not measure refusal.
+- **Limits** · Three seeds vary names, comments, ordering and digit assignments. They reuse the same template and slot positions. The 60 next-token decisions are paired. The model can still fail simple lookups, and this test has no real intervening history across the gap.
+
+| Seed | Both adjacent | Both distant | Both with slow adjustment | Peak process |
+|---|---:|---:|---:|---:|
+| [60241](../runs/research/swapped-60241.json) | 9/10 | 0/10 | 3/10 | [0.88 GB](../runs/research/swapped-60241.time) |
+| [60242](../runs/research/swapped-60242.json) | 9/10 | 0/10 | 6/10 | [0.88 GB](../runs/research/swapped-60242.time) |
+| [60243](../runs/research/swapped-60243.json) | 10/10 | 0/10 | 7/10 | [0.88 GB](../runs/research/swapped-60243.time) |
+
+This part needs only the local model and tokenizer.
+
+```bash
+mkdir -p results
+for seed in 60241 60242 60243; do
+  /usr/bin/time -lo "results/swapped-$seed.time" python experiments/swapped_facts.py \
+    --seed "$seed" --extrapolate --out "results/swapped-$seed.json"
+done
+```
+
 ## Reproduce
 
 Use the [segmented archive](segmented_dense.md#reproduce) with the first two 131,072-token segments sealed and the complete original Python tape. A longer archive is fine if the first two segment manifests match. The checked-in reports bind the exact input, model, tokenizer outputs and software versions used for the controls.
