@@ -180,7 +180,7 @@ def audit(args):
     ):
         raise ValueError("Expected a matching build and complete-input probe")
     tok = Tokenizer.from_file(str(args.model / "tokenizer.json"))
-    tape, ids = prepare(tok, n)
+    tape, ids = prepare(tok, n, args.ids)
     info = identity(args.model, tape, ids)
     if candidate["identity"] != info or build["identity"] != info:
         raise ValueError("Input, model or runtime mismatch")
@@ -282,6 +282,11 @@ if __name__ == "__main__":
     os.umask(0o077)
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", type=Path, default=DEFAULT_MODEL)
+    p.add_argument(
+        "--ids",
+        type=Path,
+        help="Original private uint32 little-endian token file, independent of the cache",
+    )
     for key in ("build", "probe", "out"):
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--extrapolate", action="store_true")

@@ -41,8 +41,18 @@ def fingerprint(x):
     return sha256(raw(x).tobytes()).hexdigest()
 
 
-def prepare(tok, n):
-    chunks = list(source(tok, "python", n))
+def prepare(tok, n, ids_path=None):
+    """Read the requested prefix. Never pad, invent or silently drop missing IDs."""
+    if ids_path is None:
+        chunks = list(source(tok, "python", n))
+    else:
+        with ids_path.open("rb") as f:
+            if n <= 0 or ids_path.stat().st_size % 4:
+                raise ValueError("Use a nonempty little-endian uint32 token stream")
+            values = np.fromfile(f, dtype="<u4", count=n)
+        if len(values) != n:
+            raise ValueError("Token file shorter than requested prefix")
+        chunks = [values]
     tape = Tape.build(chunks)
     ids = tape.read(0, n)
     if not np.array_equal(ids, np.concatenate(chunks)):
@@ -134,6 +144,11 @@ def parse_args():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     p.add_argument("--tokens", type=int, default=CONTEXT)
+    p.add_argument(
+        "--ids",
+        type=Path,
+        help="Use the first --tokens IDs of a private uint32 little-endian file",
+    )
     p.add_argument("--steps", type=int, default=4)
     p.add_argument("--out", type=Path, required=True)
     a = p.parse_args()
@@ -156,7 +171,7 @@ def main():
     model, tok = load_model(args.model)
     if model.args.max_position_embeddings != CONTEXT:
         raise ValueError("Wrong native context")
-    tape, ids = prepare(tok, args.tokens)
+    tape, ids = prepare(tok, args.tokens, args.ids)
     identity_fields = identity(args.model, tape, ids)
     report = {
         "identity": identity_fields,

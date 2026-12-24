@@ -44,3 +44,4 @@ scratch/
 *.kvp
 *.kvp.partial
 *.reader-pack.json
+*.u32le

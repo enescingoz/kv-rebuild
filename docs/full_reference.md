@@ -45,3 +45,36 @@ python experiments/full_reference.py --build "$build" --probe "$probe" --anchor 
 Add `--checkpoint results/reference-state --checkpoint-layers 4` to the reference command. Repeat the command with the same input files after an interruption. The [checkpoint writer](../experiments/reference_checkpoint.py) saves the hidden rows for the active input and the three private continuations. Before resuming it verifies the implementation, input hashes, completed layer digests and saved rows. Use a separate private checkpoint directory for each prefix. A resumed process reports its own elapsed time and the depth it restored.
 
 Run `python3 experiments/test_research_results.py` to check the archived digests without loading the model. The [failure tests](../experiments/test_full_reference.py) cover wrong offsets, corrupted anchors, invalid extrapolation and changed early predictions.
+
+## Try a private token stream
+
+The [stock run](../experiments/dense_reference.py), [packed builder](../experiments/segmented_dense.py) and [full-width auditor](../experiments/full_reference.py) accept the same `--ids` file. Use raw little-endian unsigned 32-bit Qwen2.5 IDs, one per token, with no header. The scripts read the requested prefix and reject a short file. Keep inputs, caches and results private. Reports include hashes and generated token IDs.
+
+This example uses the first 2,048 IDs and independently checks the standard prompts. Set `ids` to a file with at least that many IDs. To convert a short UTF-8 text with the base tokenizer, use the following local command.
+
+```bash
+mkdir -p results/private
+ids=results/private/session.u32le
+python - "$HOME/models/Qwen2.5-1.5B/tokenizer.json" my-text.txt "$ids" <<'PY'
+import sys
+from pathlib import Path
+import numpy as np
+from tokenizers import Tokenizer
+
+tok = Tokenizer.from_file(sys.argv[1])
+values = tok.encode(Path(sys.argv[2]).read_text(encoding="utf-8"), add_special_tokens=False).ids
+with open(sys.argv[3], "xb") as f:
+    np.asarray(values, dtype="<u4").tofile(f)
+print(len(values), "token IDs")
+PY
+root=results/private
+python experiments/dense_reference.py --tokens 1024 --ids "$ids" --out "$root/native.json"
+python experiments/segmented_dense.py --tokens 2048 --segment 1024 --ids "$ids" \
+  --native "$root/native.json" --directory "$root/cache" --out "$root/build.json"
+python experiments/packed_probe.py --directory "$root/cache" --build "$root/build.json" \
+  --after --out "$root/after.json"
+python experiments/full_reference.py --ids "$ids" --build "$root/build.json" \
+  --probe "$root/after.json" --out "$root/check.json"
+```
+
+To ask your own question, rerun the probe with `--prompt`, a new output file and up to 64 steps. This is the base completion model. The separate audit compares only the three fixed prompts. The [private stream test](../experiments/test_private_stream.py) uses random IDs and checks that changing one source ID invalidates the comparison.

@@ -248,7 +248,7 @@ def initialize(args, info, tape):
 def run(args):
     mx.set_cache_limit(8 << 20)
     tok = Tokenizer.from_file(str(args.model / "tokenizer.json"))
-    tape, ids = prepare(tok, args.tokens)
+    tape, ids = prepare(tok, args.tokens, args.ids)
     info = identity(args.model, tape, ids)
     stock = json.loads(args.native.read_bytes())
     n = check_reference(stock, info, ids)
@@ -308,6 +308,11 @@ def main():
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     p.add_argument("--tokens", type=int, default=CONTEXT)
+    p.add_argument(
+        "--ids",
+        type=Path,
+        help="Use the first --tokens IDs of a private uint32 little-endian file",
+    )
     p.add_argument("--segment", type=int, default=CONTEXT)
     p.add_argument(
         "--reserve-gb", type=int, default=20, help="Leave this much free disk space"
