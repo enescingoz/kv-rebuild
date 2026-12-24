@@ -116,3 +116,37 @@ python experiments/time_trial.py "${inputs[@]}" "${checks[@]}" --audit results/s
 ```
 
 For the fourth replay policy, add `--pack results/citations.reader-pack.json --progress results/message-neural.progress` from the [MiniLM experiment](cited_reader.md). Use the matching original inputs. The [calendar commands](duration_trial.md#calendar-with-verified-user-turns) reproduce the new reader. The earlier version is available at commit `05c7c79`.
+
+## Can we fit more evidence in the same space?
+
+**372/429 eligible questions** had at least one marked turn from every required session in the wider reader's input, up from **360/429**. It recovered 15 sets of evidence and lost three. The character budget stayed within the previous limit on every question.
+
+| [500-question comparison](../runs/research/broad-test.json) | Complete evidence on eligible questions | Gained / lost | Complete evidence on 90 count questions | Prompt characters across all 500 |
+|---|---:|---:|---:|---:|
+| Original five sessions | 360/429 | — | 70 | 4,622,552 |
+| Ten, no overall limit | 379/429 | +19 / 0 | 75 | 8,538,627 |
+| **Ten, choose by word overlap** | **372/429** | **+15 / −3** | **74** | **4,606,480** |
+| Ten, rotate among sessions | 368/429 | +16 / −8 | 73 | 4,605,794 |
+
+- We used the [strict time cutoff](#what-changed-on-real-benchmark-histories). Of 500 questions, 429 had all required evidence available, 41 required a later message and 30 lacked an answer. The count subset includes every answerable question selected by the [count screen](amount_memory.md), even when later records were required.
+- [The selector](../experiments/broad_evidence.py) ranks eligible sessions from one history, retrieves up to ten, then sorts excerpts by the number of distinct terms shared with the question. It takes whole excerpts that fit, with ties settled by session rank and source order. The rotation control gives each matching session a turn before selecting a second excerpt. Both restore chronological order before reading.
+- The limit counts characters in the final user message, including quotation marks, speaker labels, item numbers, dates and the question. Token counts can differ. The unlimited control keeps the existing per-session excerpt limits. The [CPU run](../runs/research/broad-test.time) took 69.77 s at 0.39 GB peak using the existing five-session input pack. It ran no answer model.
+- The scorer uses the benchmark's turn annotations after selection. A marked turn can include text outside its chosen excerpt. **Answer quality remains unmeasured for this variant.** The default reader is unchanged.
+
+### Try the wider reader
+
+Use [broad_reader.answer](../experiments/broad_reader.py) with a loaded MLX reader, the archive tokenizer, and trusted session ranges, timestamps and role-tagged turns from one authorized history. It reopens selected sessions on the tape and returns the original token ranges for its citations. With fewer than five eligible sessions it returns `insufficient_history`.
+
+```python
+from broad_reader import answer
+
+reply = answer(reader, tape, tokenizer, bounds, dates, sessions, question, current)
+```
+
+To reproduce the coverage comparison after the `time_pack.py` step above, run the following command.
+
+```bash
+python experiments/broad_evidence.py --data data/longmemeval_s.json \
+  --pack results/strict.reader-pack.json --manifest results/strict-pack.json \
+  --out results/broad-test.json
+```
