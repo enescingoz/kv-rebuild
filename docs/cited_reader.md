@@ -203,7 +203,7 @@ python experiments/refusal_gate.py --baseline runs/research/reader-4b.json \
 
 ## Can a second read help with many citations?
 
-**The comparison is prepared. No second-read accuracy result yet.** The [input check](../runs/research/notes-plan.json) selected every previously answered question with over five cited excerpts. This is a development rule suggested by the earlier results.
+**Both prompts failed.** The reader copied format instructions into its replies and lost all 16 previously exact answers in this group. The [input check](../runs/research/notes-plan.json) selected every previously answered question with over five cited excerpts. This is a development rule suggested by the earlier results.
 
 | Earlier Qwen3-4B replies | More than five citations | Other attempted replies |
 |---|---:|---:|
@@ -217,7 +217,17 @@ python experiments/refusal_gate.py --baseline runs/research/reader-4b.json \
 - **Paired comparison** · The [new reader](../experiments/evidence_notes.py) shows only the originally cited excerpts, grouped by session and date in JSON. The two prompts request either a direct answer or one line of dated notes followed by the same answer format. Both use a 192-token generation limit, including notes. The notes instruction adds 20 input tokens per question. The [LongMemEval paper, §5.5](https://arxiv.org/pdf/2410.10813) studied structured reading with known evidence. Our excerpts come from model predictions.
 - **Limits** · 119 questions, 1,719 cited excerpts. Neither prompt can find an omitted turn. Eighteen original prompts contained later messages and 17 second reads retain at least one. This trial is separate from the [time cutoff experiment](time_memory.md). Five of the six missing-fact guesses followed a formatting retry. Six cases cannot establish reliable refusal behavior.
 - **Scoring** · Preserve the other 381 decisions. Require original source numbers, count clipped output as invalid, and credit only an explicit stand-alone Unknown as a refusal. The parser checks note format only. Report gains and losses on the same questions, exact answers with marked evidence, word F1, missing-fact guesses, invalid replies and time. An improvement should add exact answers with marked evidence without reducing word F1 or increasing guesses or invalid replies.
-- **Cost** · The [preparation log](../runs/research/notes-plan.time) covers model file checks and tokenization. Each live question needs two generations. Keep the private inputs and replies outside Git.
+| [Second read](../runs/research/notes-trial.json) | Direct | Dated notes |
+|---|---:|---:|
+| Valid answers on 113 answerable questions | 0 | 0 |
+| Explicit refusals on 6 missing facts | 1 | 0 |
+| Invalid responses / 119 | 114 | 118 |
+| Reached generation limit / 119 | 4 | 32 |
+| Exact after replacing those 119 decisions / 470 | 132 | 132 |
+| Median extra time per selected question | 18.08 s | 39.02 s |
+
+- **Failure** · The literal words “Sources followed by” appeared in 112 direct replies and 104 replies with notes. The code rejected malformed answers without attempting to recover a number from free text. Keep the original reader. The failure leaves the value of notes unresolved.
+- **Cost** · The [preparation log](../runs/research/notes-plan.time) covers model file checks and tokenization. The [paired run](../runs/research/notes-trial.time) peaked at 3.61 GB. Each live question used two generations. Keep the private inputs and replies outside Git.
 
 Use the same private pack and local model as [the original run](#reproduce). For an interruption, repeat the last command with the same paths. Each reply is checkpointed.
 
