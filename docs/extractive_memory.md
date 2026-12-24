@@ -33,3 +33,27 @@ PYTHONPATH=experiments python -m unittest test_span_reader
   --pack results/strict.reader-pack.json --manifest results/strict-pack.json \
   --out results/span-trial.json
 ```
+
+## How many answers can one quote recover?
+
+**251 of 429 eligible reference answers** occur as consecutive normalized words or numbers in a single message anywhere in the visible history. Only **165** occur in the five excerpts sent to the reader. Copying one whole phrase cannot reach exact match on the other 264 with those inputs.
+
+| [Eligible questions](../runs/research/quote-coverage.json) | Questions | Anywhere | In a marked turn of a required session | In top five | Marked and in top five |
+|---|---:|---:|---:|---:|---:|
+| Single user session | 64 | 57 | 56 | 55 | 54 |
+| Single assistant session | 56 | 34 | 33 | 32 | 27 |
+| Knowledge updates | 71 | 63 | 53 | 55 | 52 |
+| Multiple sessions | 121 | 69 | 10 | 12 | 6 |
+| Temporal reasoning | 87 | 28 | 20 | 11 | 8 |
+| Preferences | 30 | 0 | 0 | 0 | 0 |
+| **Total** | **429** | **251** | **172** | **165** | **147** |
+
+- **Why check this?** A count like “3” may appear by coincidence. Finding it in a message cannot establish that three relevant events occurred. Preference questions can require a new recommendation, even when all the necessary evidence is present.
+- **Scope** · The [diagnostic](../experiments/quote_coverage.py) uses labels only for scoring, with a frozen retrieval pack. It never joins neighboring turns. The exact metric keeps numbers, negations and articles, ignores case and most punctuation, and tests whole units. It allows spans longer than the reader's 30 WordPieces. A paraphrase may be correct even when it fails exact match.
+- **Cost** · The [CPU run](../runs/research/quote-coverage.time) took 20 seconds and peaked at 0.37 GB. It generated no predictions.
+
+```bash
+/usr/bin/time -lo results/quote-coverage.time python experiments/quote_coverage.py \
+  --data data/longmemeval_s.json --pack results/strict.reader-pack.json \
+  --manifest results/strict-pack.json --out results/quote-coverage.json
+```
