@@ -10,6 +10,7 @@
 
 | Test | Reference | Result | Records |
 |---|---|---|---|
+| [Draft from an earlier reply](attention_checks.md#can-a-previous-reply-save-a-scan) | Two new prompts after 917,504 tokens | **8/8** matched a direct decode with the same archive. Four scans, 355 s vs 239 s directly | [Trial](../runs/research/tree-917504.json) · [Peak](../runs/research/tree-917504.time) |
 | [Three prompts sharing one prefix](attention_checks.md#can-three-independent-prompts-share-four-reads) | Three four-token replies at 262,144 tokens | **67.69 → 22.56 GB** read. **12/12** matched the full-width reference in both prompt orders | [Batch](../runs/research/joined-262144.json) · [Peak](../runs/research/joined-262144.time) |
 | [First prediction with integrity checks](attention_checks.md#can-we-verify-the-archive-and-answer-in-one-pass) | Paired startup at 262,144 tokens | Packed reads **16.92 → 5.64 GB**, mean time **15.97 → 12.92 s** for one prompt | [Trial](../runs/research/first-262144.json) · [Peak](../runs/research/first-262144.time) |
 | [Attention head timing](attention_checks.md#does-running-both-kv-heads-together-help) | Synthetic 512-row tile at 1,048,576 | 0/786,432 differences. Split **1.292 s**, combined **1.311 s** | [Trial](../runs/research/width-1048576.json) |

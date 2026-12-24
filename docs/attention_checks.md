@@ -234,3 +234,31 @@ Use the [2K control](full_reference.md) and [262K build and audit](extended_cach
   --directory results/long --build results/seg-262144.json --extrapolate \
   --audit results/audit-262144.json --out results/joined-262144.json
 ```
+
+## Can a previous reply save a scan?
+
+**Both live batches still needed four reads.** The [proposal experiment](../experiments/verified_tree.py) uses the first request's completed reply as a draft for two new questions sharing its prefix. No external model or training is involved.
+
+| History | Accepted per request, out of 3 each | Matched target steps | Reads for the pair | Time for the pair | Peak process |
+|---|---|---:|---:|---:|---:|
+| [262,144](../runs/research/tree-262144.json) | 3 and 0 | 8/8 | 22.56 GB | 146.55 s | [1.42 GB](../runs/research/tree-262144.time) |
+| [917,504](../runs/research/tree-917504.json) | 0 and 2 | 8/8 | 78.97 GB | 355.49 s | [2.35 GB](../runs/research/tree-917504.time) |
+
+- **Method** · Generate a four-token reply to prompt 0. Start at each of its four tokens and wrap around to suggest up to three consecutive IDs. Share identical paths. For each of prompts 1 and 2, compute the scores at every node with Qwen's original shapes, causal mask, absolute position and a private suffix. Only the model's greedy choice can extend a path. Resume ordinary decoding from the last verified prediction if it leaves the tree.
+- **Reference** · At 262K, the warm request and both targets matched all 12 token IDs, hidden and logit digests from the [independent full-width audit](../runs/research/audit-262144.json). We had seen those predictions before. We fixed the code before the 917K trial. There, a fresh direct decoder using **the same archive** reproduced all eight target predictions and digests. This second check cannot detect an error common to both builders or readers.
+- **Cost** · A single miss at the root for either target keeps the batch at four scans. The longer run evaluated 30 prompt or continuation states for the two targets versus eight directly. The direct batch took **239.42 s**, including a replay of the final 512 input rows. The GPU was shared with other experiments. This timing is a single observation.
+- **Accounting** · The table starts after the first request. Prompt 0 cost four additional scans and 73.18 s at 262K or 134.95 s at 917K. Including it, the methods read 45.12 GB and 157.93 GB respectively before any separate controls. Those are logical payloads. Both lengths extrapolate Qwen's original positions beyond 131,072.
+- **Trace check** · [Simulating the same acceptance rule](../experiments/proposal_coverage.py) on [six saved traces](../runs/research/proposal-coverage.json) gives two reads at 524,288 and 786,432 positions, four at the other lengths. Only the two rows above ran the new decoder. A simulated reduction in reads establishes no time saving.
+
+Run before extending each [packed build](scaling.md). Supply the independent audit at 262K. With no audit at 917K the script automatically compares against a fresh direct decode. The last command uses published traces only.
+
+```bash
+/usr/bin/time -lo results/tree-262144.time python experiments/verified_tree.py \
+  --directory results/long --build results/seg-262144.json --extrapolate \
+  --audit results/audit-262144.json --out results/tree-262144.json
+/usr/bin/time -lo results/tree-917504.time python experiments/verified_tree.py \
+  --directory results/long --build results/seg-917504.json --extrapolate \
+  --out results/tree-917504.json
+python experiments/proposal_coverage.py runs/research/{probe-2048-after,probe-131072-after,tree-262144,probe-524288-after,probe-786432-after,tree-917504}.json \
+  --out results/proposal-coverage.json
+```
