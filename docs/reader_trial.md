@@ -25,6 +25,18 @@ LongMemEval-S has 500 questions, including 30 with no answer in the supplied his
 
 **How to interpret these numbers.** Search found all required sessions in the first five for [435/470](public_qa.md#search) questions. In both reader tests, the literal reference phrase occurred in the excerpts for 213 questions. Answers can require combining facts, arithmetic or recommendations. A valid paraphrase can also fail exact matching. This is a development comparison on previously evaluated questions. The official benchmark uses a different judging protocol.
 
+### Where did the 329 exact-match misses happen?
+
+We paired each [answer](../runs/research/reader-4b.json) with its [own-history search result](../runs/overnight/public-qa.json) by question number. The five sessions are the ones used to select excerpts for the reader.
+
+| Evidence in the top five | Questions | Exact matches | Misses |
+|---|---:|---:|---:|
+| All required sessions, reference words in the excerpts | 203 | 123 | 80 |
+| All required sessions, reference words absent | 232 | 14 | 218 |
+| At least one required session missing | 35 | 4 | 31 |
+
+**298 of 329 misses occurred even when search found every required session.** Improving session retrieval alone leaves the main problem open. Excerpts can omit an important turn, and the reader can select the wrong fact or fail to combine events. Even when the normalized reference words occur together, they may be unrelated to the question. An exact-match miss can also be a correct paraphrase.
+
 For “how many days” questions a [calendar tool](duration_trial.md) improved date arithmetic. We report the original exact-text score and a separate duration check for both methods.
 
 The [cited reader experiment](cited_reader.md) checks whether a reader can point to individual messages inside those five sessions.

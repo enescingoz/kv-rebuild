@@ -76,6 +76,33 @@ class ReaderControl(unittest.TestCase):
         self.assertEqual((len(chosen), sum(x["after"] for x in chosen)), (19, 18))
         self.assertEqual(sum(x["accepted_values"] == 2 for x in timed["queries"]), 34)
 
+    def test_search_and_reader_misses(self):
+        ranking = ROOT / "overnight/public-qa.json"
+        ranks = json.loads(ranking.read_bytes())
+        answers = json.loads((DATA / "reader-4b.json").read_bytes())
+        self.assertEqual(
+            answers["sha256"]["rankings"], sha256(ranking.read_bytes()).hexdigest()
+        )
+        groups = [[0, 0, 0] for _ in range(3)]
+        for i, (r, a) in enumerate(
+            zip(ranks["queries"], answers["queries"], strict=True)
+        ):
+            self.assertEqual((r["row"], a["row"]), (i, i))
+            self.assertEqual(r["unanswerable"], a["unanswerable"])
+            if a["unanswerable"]:
+                continue
+            complete = r["methods"]["fused"]["own"] <= 5
+            group = 2 if not complete else int(not a["reference_in_evidence"])
+            self.assertEqual(a["exact_with_sessions"], complete and a["exact"])
+            groups[group][0] += 1
+            groups[group][1 if a["exact"] else 2] += 1
+        self.assertEqual(groups, [[203, 123, 80], [232, 14, 218], [35, 4, 31]])
+        doc = (ROOT.parent / "docs/reader_trial.md").read_text()
+        for size, exact, misses in groups:
+            self.assertIn(f"| {size} | {exact} | {misses} |", doc)
+        total = sum(row[2] for row in groups)
+        self.assertIn(f"{total - groups[2][2]} of {total} misses", doc)
+
     def test_same_questions_and_evidence(self):
         prior = json.loads((ROOT / "overnight/focused-qa.json").read_bytes())
         current = json.loads((DATA / "reader-4b.json").read_bytes())
@@ -335,6 +362,23 @@ class IndependentChecks(unittest.TestCase):
                     + f" | {speed:.2f} | [{peak(name)}]",
                     row,
                 )
+
+    def test_generation_budget(self):
+        branches = self.run_data("prefetch-524288")["branches"]
+        per_pass = self.run_data("seg-524288")["packed_bytes"]
+        for branch in branches:
+            self.assertEqual(
+                branch["packed_bytes_read"], per_pass * len(branch["scores"])
+            )
+        per_token = median(
+            (b["seconds"] - b["first_s"]) / (len(b["scores"]) - 1) for b in branches
+        )
+        observed = per_pass / per_token / 1e9
+        projected = per_pass * 4_194_304 / branches[0]["prefix"] / 1e9
+        doc = (ROOT.parent / "docs/scaling.md").read_text()
+        self.assertIn(f"**{observed:.2f} GB/s**", doc)
+        self.assertIn(f"**{projected:.2f} GB**", doc)
+        self.assertIn(f"**{projected / observed:.2f}×**", doc)
 
     def test_interrupted_append(self):
         build = self.run_data("seg-786432")

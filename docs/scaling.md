@@ -49,6 +49,12 @@ A later [read-ahead test](../experiments/prefetch_head.py) used the same files, 
 - **Why latency matters** · Each query skipped full-history model replay but still read **45.12 GB** of packed data across four steps. These are logical bytes. OS caching can change physical disk traffic.
 - **Reader choice** · Mapping was fastest [at 262,144](extended_cache.md#query-latency) and slowest here. Four workers using the macOS `F_NOCACHE` hint gave the lowest medians in the initial comparison. We use staged weights for longer runs to leave room for attention buffers.
 
+### How far is one token per second at 4M?
+
+The staged read-ahead run processed **5.88 GB/s** of logical KV during generation. We divided the 11,281,098,628 packed bytes per pass by the median time per prediction after the first. This rate includes the model computation and unpacking.
+
+At the same bytes per position, a 4,194,304-token pass would read **90.25 GB**. With one full pass per prediction, one token per second would require **15.34×** the observed end-to-end rate. This is a budget estimate for this reader. Physical SSD traffic depends on caching. We have yet to time all 28 layers at 4M.
+
 ## Extending to 786,432
 
 - [All 28 layers](../runs/research/seg-786432.json) reached 786,432 input tokens. The final 512-row block matched the earlier million-token run at all **six** segment boundaries. Packed KV occupied **16,921,544,724 bytes**, compared with 22,548,578,304 bytes raw.
