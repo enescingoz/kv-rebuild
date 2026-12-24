@@ -1,0 +1,498 @@
+{
+  "code": {
+    "amount_memory.py": "cdeb96e02b8c56df04d67632a7fa249d921e368d8b9f425b536e53b50a3b15da",
+    "amount_trial.py": "996fe40ba24a34154bd11d8b8366201fe9093f0ec202797355e6ace549ff409e"
+  },
+  "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+  "synthetic": {
+    "cases_sha256": "c8510a762f8ccda4839ff59751f4d6d8c220de57c9d184e2c6978213d21291f2",
+    "tokens": 4194304,
+    "archive_bytes": 13721,
+    "archive_sha256": "5d745fab1216cab7cb85f73d4337610116b02596fadf649bd3e8cbc72ea33fdb",
+    "scores": {
+      "total": 24,
+      "answerable": 16,
+      "metrics": {
+        "ledger": {
+          "correct_answers": 9,
+          "wrong_attempts": 3,
+          "correct_refusals": 6,
+          "total_correct": 15
+        },
+        "latest": {
+          "correct_answers": 9,
+          "wrong_attempts": 4,
+          "correct_refusals": 5,
+          "total_correct": 14
+        },
+        "sum": {
+          "correct_answers": 4,
+          "wrong_attempts": 9,
+          "correct_refusals": 5,
+          "total_correct": 9
+        }
+      },
+      "status": {
+        "answered": 12,
+        "no baseline": 2,
+        "no evidence": 1,
+        "tie": 1,
+        "unsupported": 8
+      }
+    },
+    "rows": [
+      {
+        "case": 0,
+        "predictions": {
+          "ledger": 2,
+          "latest": 2,
+          "sum": 5
+        },
+        "status": "answered",
+        "citations": [
+          [
+            1,
+            [
+              2013265,
+              2013284
+            ],
+            [
+              2013287,
+              2013294
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 1,
+        "predictions": {
+          "ledger": null,
+          "latest": null,
+          "sum": null
+        },
+        "status": "unsupported",
+        "citations": []
+      },
+      {
+        "case": 2,
+        "predictions": {
+          "ledger": 4,
+          "latest": 4,
+          "sum": 9
+        },
+        "status": "answered",
+        "citations": [
+          [
+            1,
+            [
+              2181038,
+              2181057
+            ],
+            [
+              2181060,
+              2181073
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 3,
+        "predictions": {
+          "ledger": null,
+          "latest": null,
+          "sum": null
+        },
+        "status": "unsupported",
+        "citations": []
+      },
+      {
+        "case": 4,
+        "predictions": {
+          "ledger": null,
+          "latest": null,
+          "sum": null
+        },
+        "status": "no baseline",
+        "citations": []
+      },
+      {
+        "case": 5,
+        "predictions": {
+          "ledger": 3,
+          "latest": 3,
+          "sum": 3
+        },
+        "status": "answered",
+        "citations": [
+          [
+            0,
+            [
+              419430,
+              419449
+            ],
+            [
+              419452,
+              419457
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 6,
+        "predictions": {
+          "ledger": null,
+          "latest": null,
+          "sum": null
+        },
+        "status": "unsupported",
+        "citations": []
+      },
+      {
+        "case": 7,
+        "predictions": {
+          "ledger": null,
+          "latest": null,
+          "sum": null
+        },
+        "status": "unsupported",
+        "citations": []
+      },
+      {
+        "case": 8,
+        "predictions": {
+          "ledger": 0,
+          "latest": 0,
+          "sum": 2
+        },
+        "status": "answered",
+        "citations": [
+          [
+            1,
+            [
+              2684354,
+              2684373
+            ],
+            [
+              2684376,
+              2684382
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 9,
+        "predictions": {
+          "ledger": null,
+          "latest": null,
+          "sum": null
+        },
+        "status": "no evidence",
+        "citations": []
+      },
+      {
+        "case": 10,
+        "predictions": {
+          "ledger": 10,
+          "latest": 5,
+          "sum": 10
+        },
+        "status": "answered",
+        "citations": [
+          [
+            0,
+            [
+              838860,
+              838879
+            ],
+            [
+              838882,
+              838892
+            ]
+          ],
+          [
+            1,
+            [
+              2852126,
+              2852145
+            ],
+            [
+              2852148,
+              2852158
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 11,
+        "predictions": {
+          "ledger": null,
+          "latest": 4,
+          "sum": 6
+        },
+        "status": "tie",
+        "citations": []
+      },
+      {
+        "case": 12,
+        "predictions": {
+          "ledger": 12,
+          "latest": 12,
+          "sum": 19
+        },
+        "status": "answered",
+        "citations": [
+          [
+            0,
+            [
+              1006632,
+              1006651
+            ],
+            [
+              1006654,
+              1006662
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 13,
+        "predictions": {
+          "ledger": null,
+          "latest": null,
+          "sum": null
+        },
+        "status": "unsupported",
+        "citations": []
+      },
+      {
+        "case": 14,
+        "predictions": {
+          "ledger": null,
+          "latest": null,
+          "sum": null
+        },
+        "status": "no baseline",
+        "citations": []
+      },
+      {
+        "case": 15,
+        "predictions": {
+          "ledger": null,
+          "latest": null,
+          "sum": null
+        },
+        "status": "unsupported",
+        "citations": []
+      },
+      {
+        "case": 16,
+        "predictions": {
+          "ledger": 6,
+          "latest": 6,
+          "sum": 8
+        },
+        "status": "answered",
+        "citations": [
+          [
+            1,
+            [
+              3271557,
+              3271576
+            ],
+            [
+              3271579,
+              3271587
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 17,
+        "predictions": {
+          "ledger": 3,
+          "latest": 3,
+          "sum": 3
+        },
+        "status": "answered",
+        "citations": [
+          [
+            0,
+            [
+              1426063,
+              1426082
+            ],
+            [
+              1426085,
+              1426094
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 18,
+        "predictions": {
+          "ledger": 9,
+          "latest": 9,
+          "sum": 9
+        },
+        "status": "answered",
+        "citations": [
+          [
+            0,
+            [
+              1509949,
+              1509968
+            ],
+            [
+              1509971,
+              1509978
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 19,
+        "predictions": {
+          "ledger": 14,
+          "latest": 7,
+          "sum": 14
+        },
+        "status": "answered",
+        "citations": [
+          [
+            0,
+            [
+              1593835,
+              1593854
+            ],
+            [
+              1593857,
+              1593865
+            ]
+          ],
+          [
+            1,
+            [
+              3523215,
+              3523234
+            ],
+            [
+              3523237,
+              3523245
+            ]
+          ],
+          [
+            2,
+            [
+              4110417,
+              4110436
+            ],
+            [
+              4110439,
+              4110447
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 20,
+        "predictions": {
+          "ledger": 4,
+          "latest": 4,
+          "sum": 4
+        },
+        "status": "answered",
+        "citations": [
+          [
+            0,
+            [
+              1677721,
+              1677740
+            ],
+            [
+              1677743,
+              1677749
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 21,
+        "predictions": {
+          "ledger": null,
+          "latest": null,
+          "sum": null
+        },
+        "status": "unsupported",
+        "citations": []
+      },
+      {
+        "case": 22,
+        "predictions": {
+          "ledger": 2,
+          "latest": 2,
+          "sum": 2
+        },
+        "status": "answered",
+        "citations": [
+          [
+            0,
+            [
+              1845493,
+              1845512
+            ],
+            [
+              1845515,
+              1845521
+            ]
+          ]
+        ]
+      },
+      {
+        "case": 23,
+        "predictions": {
+          "ledger": null,
+          "latest": null,
+          "sum": null
+        },
+        "status": "unsupported",
+        "citations": []
+      }
+    ]
+  },
+  "transfer": {
+    "dataset_sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+    "predictions_sha256": "7841175b11488df7b5b64906df3b98585772ef54701f42cb9d69c9a501892857",
+    "scores": {
+      "total": 98,
+      "answerable": 90,
+      "metrics": {
+        "ledger": {
+          "correct_answers": 0,
+          "wrong_attempts": 0,
+          "correct_refusals": 8,
+          "total_correct": 8
+        },
+        "latest": {
+          "correct_answers": 0,
+          "wrong_attempts": 0,
+          "correct_refusals": 8,
+          "total_correct": 8
+        },
+        "sum": {
+          "correct_answers": 0,
+          "wrong_attempts": 0,
+          "correct_refusals": 8,
+          "total_correct": 8
+        }
+      },
+      "status": {
+        "ambiguous": 1,
+        "no baseline": 6,
+        "unsupported": 91
+      }
+    },
+    "complete_session_support": 0
+  },
+  "seconds": 6.066511833996628
+}
