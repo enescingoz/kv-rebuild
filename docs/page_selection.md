@@ -96,3 +96,27 @@ Use the 262K build with its full 4M token tape and the independent audit.
   --audit results/audit-262144.json --extrapolate --gap 8 --steps 2 \
   --out results/page-holdout.json
 ```
+
+## How much data would an ideal page selector need?
+
+For **one** continuation step, even an optimistic estimate needs **30.50% of the compressed payload** to keep 99% of the attention probability in every query head. That misses a 10× read reduction for this layout and coverage objective. It is not a lower bound for all attention algorithms or a test of bitwise equivalence.
+
+| Probability retained per query | Rows in 8-row pages | Rows in 32-row pages | Rows in 128-row pages | Compressed payload in 128-row pages |
+|---|---:|---:|---:|---:|
+| 90% | 7.54% | 9.24% | 10.91% | 10.88% |
+| 99% | 24.17% | 27.60% | 30.53% | 30.50% |
+| 99.99% | 57.91% | 61.45% | 64.15% | 64.12% |
+| 99.9999% | 76.98% | 78.90% | 80.28% | 80.25% |
+| 99.999999% | 85.69% | 86.54% | 87.14% | 87.11% |
+
+- **Sample** · The [diagnostic](../experiments/page_mass.py) observed the second step of prompt 0 at 262,144 tokens. Both baseline prediction records matched the independent audit. We recomputed probabilities with FP64 arithmetic on Qwen's BF16 queries and keys. This estimates attention mass and does not replicate MLX's internal rounding.
+- **Optimistic estimate** · Each query already has its private suffix. Subtract that probability from its required coverage, down to zero. For each of six queries sharing a KV head, take the highest-mass history pages first. Repeat for the sum of all six requirements. A shared selection must cost at least the largest of those seven lower estimates. Sum over the 56 KV heads. The [tests](../experiments/test_page_mass.py) check this calculation against exhaustive enumeration on small instances.
+- **Compressed cost** · We repacked each 128-row K/V pair and priced it at its measured size. For the last column only, sort by probability per byte and allow a fraction of the final page. Ignore all index and selection costs. The 5,640,702,624-byte total excludes framing. The original larger-page layout used 5,640,617,700 bytes.
+- **Limits** · The [measurement](../runs/research/mass-262144.json) reads the entire archive and looks at the scores before choosing pages. It does not implement this ideal selector. The [process](../runs/research/mass-262144.time) peaked at 1.65 GB. Retaining probability mass does not guarantee the same output, and some outputs can match even with lower coverage.
+
+```bash
+/usr/bin/time -lo results/mass-262144.time python experiments/page_mass.py \
+  --directory results/long --build results/seg-262144.json \
+  --audit results/audit-262144.json --probe results/probe-262144-after.json \
+  --extrapolate --question 0 --out results/mass-262144.json
+```

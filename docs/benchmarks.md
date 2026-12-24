@@ -10,6 +10,7 @@
 
 | Test | Reference | Result | Records |
 |---|---|---|---|
+| [Attention coverage](page_selection.md#how-much-data-would-an-ideal-page-selector-need) | One continuation at 262,144 tokens | An ideal selector would need at least **30.50%** of the 128-row payload for 99% mass in each query | [Estimate](../runs/research/mass-262144.json) |
 | [Skip actual disk pages](page_selection.md#can-we-avoid-reading-those-pages) | 12 separate steps after 262,144 positions | **67.69 → 64.75 GB** logical reads. 1.21 GB extra temporary storage and 12/12 prediction records matched | [Run](../runs/research/selective-262144.json) · [Peak](../runs/research/selective-262144.time) |
 | [Selecting KV pages](page_selection.md) | Three prompts after 262,144 tokens | Replaced **5.90%** of page uses with no BF16 differences on 387,072 attention values. The simulation still read every page | [Gap 8](../runs/research/gap8-262144.json) |
 | [First and last reports](reported_updates.md) | 36 fresh synthetic stories, 26 checks each | Choosing by date recovered **270/576** quotes with the right source. Only **1/36** passed all controls and wording changes | [Scores](../runs/research/report-blind.json) |
