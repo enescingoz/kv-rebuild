@@ -87,7 +87,20 @@ The process [peaked at 1.67 GB](../runs/research/quality-786432.time) and the ex
 
 ## Does the position number alone change the prediction?
 
+**Moving the isolated blocks to the end of a 4M window changed accuracy by 0.23 percentage points.** On the second half of this sample, restoring the actual earlier history at the original positions changed accuracy by 39.54 points. High position numbers alone do not explain the observed decline.
+
+| [Same 32 sampled Python blocks](../runs/research/offset-control.json) | First 16 blocks, 8,176 targets | Second 16, 8,176 targets | All 16,352 targets |
+|---|---:|---:|---:|
+| Each block alone from position 0 | 64.42% | 68.70% | 10,884 · 66.56% |
+| Each block alone at its original position | 64.30% | 68.46% | 10,854 · 66.38% |
+| Each block alone from position 4,193,792 | 64.16% | 68.49% | 10,846 · 66.33% |
+| [Actual history at its original position](../runs/research/cpu-reference-262144.json) | 75.05% | 28.91% | 8,500 · 51.98% |
+
+The first half lies inside Qwen's configured 131,072 positions. The second half lies beyond it. The samples differ from the three fixed blocks at the top of this page. These scores compare counts on matching targets. A similar number correct can hide different token predictions.
+
 The [offset control](../experiments/offset_control.py) tests the final 512-token block of every 8,192-token bin in the CPU report. Each of these 32 blocks is scored with three rotary position offsets, starting from zero, its original location and 4,193,792. Each isolated run attends only to that block. The comparison with history uses the 511 within-block targets from the original report.
+
+The [first attempt](../runs/research/offset-control-first.time) stopped after a checkpoint. The [resumed process](../runs/research/offset-control.time) completed all 32 blocks. Recorded compute across the checkpoints took 1,950 s. Peak process footprint across both attempts was 0.82 GB.
 
 This isolates a change to the position numbers on the same short input. The largest offset places the last ID at position 4,194,303. The test cannot establish full attention over four million tokens. The isolated runs use the CPU for all layers, while the archived full-history states came from a GPU decoder.
 
