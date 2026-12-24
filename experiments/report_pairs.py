@@ -59,7 +59,7 @@ def build(messages, days, ids, flip, reverse, control):
     return rows, stamp(earlier if control == "before" else 29)
 
 
-def run_case(i, item, reader, model):
+def run_case(i, item, reader, model, *, extract=read, choose=decide, methods=POLICIES):
     rng = random.Random(SEED + i)
     messages = item["reports"] + item["distractors"]
     if len(messages) != 4 or len(set(messages)) != 4 or len(item["reports"]) != 2:
@@ -72,13 +72,13 @@ def run_case(i, item, reader, model):
             for flip in (False, True) if control in ("normal", "before") else (False,):
                 for reverse in (False, True) if control == "normal" else (False,):
                     records, now = build(messages, days, ids, flip, reverse, control)
-                    quotes = read(item[kind], records, now, reader, model)
+                    quotes = extract(item[kind], records, now, reader, model)
                     for direction in (
                         ("first", "last") if control == "normal" else ("last",)
                     ):
                         answers = {}
-                        for method in POLICIES:
-                            q = decide(records, now, quotes, direction, method)
+                        for method in methods:
+                            q = choose(records, now, quotes, direction, method)
                             phrase = prediction(records, q)["text"]
                             source = None
                             if q is not None:
@@ -101,9 +101,9 @@ def run_case(i, item, reader, model):
     return days[:2], replies
 
 
-def measure(items, frozen):
+def measure(items, frozen, methods=POLICIES):
     results = {}
-    for method in POLICIES:
+    for method in methods:
         totals = Counter()
         for item, (days, rows) in zip(items, frozen, strict=True):
             truth = item["answers"]

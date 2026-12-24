@@ -28,3 +28,52 @@ ranker="$HOME/models/kv-rebuild/rank"
 /usr/bin/time -lo results/report-blind.time python experiments/report_pairs.py \
   --reader "$SPAN_MODEL" --ranker "$ranker" --out results/report-blind.json
 ```
+
+## Does matching subjects before comparing dates help?
+
+**The best method improved quote selection but failed most missing-fact tests.** We retested the original stories and froze all four variations before inspecting a [second set of 36](../experiments/fixtures/reports2.json). Each competing subject now has its own pair of reports.
+
+| [Original set, repeat](../runs/research/topic-blind.json) and [fresh set](../runs/research/topic-second.json) | Repeat correct / 576 | Fresh correct / 576 | Fresh missing declined / 72 | Fresh wrong subject / 576 |
+|---|---:|---:|---:|---:|
+| Single highest relevance | 212 | 192 | 21 | 32 |
+| Choose by date among nearby matches | **314** | **296** | 19 | 76 |
+| Reward another similar message | 290 | 212 | 19 | 208 |
+| Require stronger support | 296 | 204 | **50** | 128 |
+
+- [BGE-small and word overlap](../experiments/topic_reports.py) score the question against each statement. We still use MiniLM to extract the answer. The nearby rule keeps reports within 0.065 of the best score. It chooses by date before checking the chosen span. Other rules use an additional similarity score between reports.
+- In the fresh set, the nearby rule got **176/288** original phrasings and **120/288** paraphrases. One story passed all 16 positive cases. Zero passed all 26 checks. Choosing the nearest topic can still give a confident answer when the requested subject is absent.
+- The [repeat](../runs/research/topic-blind.time) and [fresh](../runs/research/topic-second.time) CPU processes peaked at 0.26 GB each. Embeddings and quote offsets are cached by exact input within each story. Timings include reuse across counterfactuals. They do not represent 576 independent cold calls.
+- The [test harness](../experiments/report_pairs.py) now accepts optional reader and scoring functions. The first blind report records the original harness from commit `ebc9145` before that refactor.
+
+Use [BGE-small](history.md#reproduce-locally) and the same extractive reader.
+
+```bash
+encoder="$HOME/models/kv-rebuild/dense"
+python experiments/topic_reports.py --encoder "$encoder" --reader "$SPAN_MODEL" \
+  --out results/topic-blind.json
+python experiments/topic_reports.py --encoder "$encoder" --reader "$SPAN_MODEL" \
+  --fixtures experiments/fixtures/reports2.json --out results/topic-second.json
+```
+
+## Do dates help on actual conversation histories?
+
+**More update questions matched, but overall performance fell.** [This separate trial](../experiments/report_real.py) used the original cross-encoder filters on 500 [time-restricted LongMemEval-S questions](time_memory.md). We applied each rule to the same user excerpts without knowing the benchmark category. The reader did not see the expected answers.
+
+| [Rule](../runs/research/report-real.json) | Exact updates / 71 | Exact overall / 429 | Exact with all required marked sources / 429 | Correct refusals / 30 | Answered despite unavailable future evidence / 41 |
+|---|---:|---:|---:|---:|---:|
+| Strongest span | 23 | **66** | **38** | 20 | 16 |
+| Choose by date | **28** | 48 | 20 | 23 | 7 |
+| Filter by relevance, then date | **28** | 56 | 27 | 24 | 2 |
+| Stricter filter, then date | 27 | 52 | 25 | **27** | 0 |
+
+- **Scope** · 429 questions had all required sessions available by the cutoff. Of the remainder, 30 were unanswerable and 41 required later sessions. No method cited a future message. The final column counts attempted answers when evidence was unavailable.
+- **Limits** · The reader searches up to ten user excerpts from five sessions and returns one quote. It is poorly suited to questions about assistant replies, multiple events or calculations. For example, the strongest span got just 2 of 121 multi-session answers. Literal matching misses valid paraphrases. The [official evaluation](https://github.com/xiaowu0162/LongMemEval/blob/main/src/evaluation/evaluate_qa.py) uses a model judge.
+- **Cost** · [0.58 GB process peak](../runs/research/report-real.time) and median 1.53 s for scoring and choosing across four methods on a shared CPU, excluding the earlier input packing step. Timing varied as other experiments ran.
+
+Use the [restricted input pack](time_memory.md#reproduce) and the pinned models above.
+
+```bash
+python experiments/report_real.py --reader "$SPAN_MODEL" --ranker "$ranker" \
+  --pack results/strict.reader-pack.json --manifest results/strict-pack.json \
+  --data data/longmemeval_s.json --out results/report-real.json
+```
