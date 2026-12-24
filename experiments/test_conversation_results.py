@@ -87,3 +87,37 @@ class PublicResults(unittest.TestCase):
                 sampled += 1
         self.assertEqual(sampled, 13)
         self.assertEqual(len(data["rows"]), 500)
+
+    def test_evidence_ablation_keeps_the_two_conditions_separate(self):
+        from evidence_scope import relevant_positions
+
+        self.assertEqual(
+            relevant_positions(["s", "r", "t", "s"], ["t", "s", "s"]), [0, 2]
+        )
+        with self.assertRaises(ValueError):
+            relevant_positions(["s", "r"], ["missing"])
+        study = report("evidence-scope")
+        ranking = report("public-qa")
+        focused = report("focused-qa")
+        self.assertEqual(study["sha256"]["focused"], focused["sha256"]["script"])
+        for name in ("reader", "tokenizer", "dataset", "rankings"):
+            self.assertEqual(study["sha256"][name], focused["sha256"][name])
+        for k in ("first", "labeled"):
+            self.assertEqual(study[k + "_summary"], focused_summary(study[k]))
+            subset = [
+                r for r in ranking["queries"] if k == "first" or not r["unanswerable"]
+            ]
+            for observed, expected in zip(study[k], subset, strict=True):
+                self.assertEqual(observed["row"], expected["row"])
+                self.assertEqual(observed["unanswerable"], expected["unanswerable"])
+                if k == "first":
+                    self.assertEqual(observed["sessions"], 1)
+                if not observed["unanswerable"]:
+                    supported = (
+                        k == "labeled" or expected["methods"]["fused"]["own"] == 1
+                    )
+                    self.assertEqual(
+                        observed["exact_with_sessions"], supported and observed["exact"]
+                    )
+                for key in ("text", "answer", "question", "evidence"):
+                    self.assertNotIn(key, observed)

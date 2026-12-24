@@ -50,6 +50,18 @@ The last row changes both the selected text and prompt. It keeps up to 2,800 cha
 
 Of the **360** answers without an exact match, **329** already had all labeled sessions in the top five. Of those, 111 even contained the reference words in the selected excerpts. The remaining 218 may need reasoning or different excerpt selection. These counts cannot distinguish a wrong answer from a semantically valid paraphrase. Three of the 470 questions require six distinct sessions, so five results can never cover every case.
 
+### What if we give the same reader only the right sessions?
+
+We [varied session selection](../experiments/evidence_scope.py) with the same focus rules, prompt and decoder. The first condition ran all 500 questions before the diagnostic used any labeled session IDs. That diagnostic gets the list of supporting sessions, with no answer text or special markings in the prompt. Scoring still uses the original reference after generation.
+
+| Sessions supplied | Exact words | Mean word F1 | Missing answers refused |
+|---|---:|---:|---:|
+| Top one | 101/470 | 38.0% | 0/30 |
+| Top five | 110/470 | 40.1% | 2/30 |
+| [Labeled sessions only](../runs/overnight/evidence-scope.json), diagnostic | 131/470 | 45.9% | Excluded |
+
+In the labeled condition, 34 previously missed answers matched and 13 previously correct matches disappeared. Exact matches remained **0/30** for preferences and **13/127** for temporal reasoning. This is a check of the reader and excerpt selection, not a deployable retrieval result or a ceiling on semantic accuracy. The two additional conditions regenerate the selected text from the pinned input with the same tokenizer.
+
 ## Can we avoid unsupported answers?
 
 We regenerated the focused reader's replies and applied two fixed checks before grading. All 500 original string grades reproduced. A refusal on an answerable question counts as zero. An exact text match can still be a lucky guess.
@@ -77,6 +89,8 @@ python experiments/conversation_rewind.py --data "$data" --rankings results/publ
   --out results/conversation-rewind.json
 python experiments/focused_qa.py --data "$data" --reader "$models/instruct" \
   --rankings results/public-qa.json --out results/focused-qa.json
+python experiments/evidence_scope.py --data "$data" --reader "$models/instruct" \
+  --rankings results/public-qa.json --out results/evidence-scope.json
 python experiments/answer_support.py --data "$data" --reader "$models/instruct" \
   --reranker "$models/reranker" --rankings results/public-qa.json --out results/answer-support.json
 ```
