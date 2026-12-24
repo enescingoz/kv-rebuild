@@ -1,0 +1,202 @@
+{
+  "reference_sha256": "6a24db272cfa9aee1b33e56fe891d7ca430c2f9a3c3ad0288c7faf03bc36c03d",
+  "tokens": 131072,
+  "layers": [
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 123388,
+      "scalars": 31587328,
+      "identical_scalars": 31587328
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 176150
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 104058
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 99054
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 89135
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 65310
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 65307
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 62451
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 57795
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 56927
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 46291
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 48522
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 44667
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 44225
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 39365
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 36112
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 38895
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 36769
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 39867
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 47267
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 48019
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 48109
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 58441
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 67515
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 63671
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 77688
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 72256
+    },
+    {
+      "types": 7684,
+      "repeated_tokens": 123388,
+      "identical_vectors": 0,
+      "scalars": 31587328,
+      "identical_scalars": 72782
+    }
+  ]
+}

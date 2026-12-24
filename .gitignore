@@ -34,3 +34,8 @@ scratch/
 # Local demo builds and legacy ad hoc benchmark outputs
 /.local-artifacts/
 /my-*.json
+
+# Private token tapes, event indexes and dense layer files
+*.qbc
+*.ev
+*.bf16
