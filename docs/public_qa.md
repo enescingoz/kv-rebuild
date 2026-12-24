@@ -34,6 +34,19 @@ The last row changes both the selected text and prompt. It keeps up to 2,800 cha
 - In the last row, the reference appeared literally in **213/470** input excerpts. **106/470** replies matched exactly with all required sessions retrieved. Preferences had **0/30** exact answers and temporal reasoning **11/127**. Reference answers can be long or require calculation.
 - Reading and generating from saved ranks took a median **1.02 s** in the [focused reader](../experiments/focused_qa.py). This excludes search and index construction. [Peak process memory was 2.55 GB](../runs/overnight/focused-qa.time). These readers operate on retrieved text and do not use KV replay.
 
+## Can we avoid unsupported answers?
+
+We regenerated the focused reader's replies and applied two fixed checks before grading. All 500 original string grades reproduced. A refusal on an answerable question counts as zero. An exact text match can still be a lucky guess.
+
+| [Answer rule](../runs/overnight/answer-support.json) | Answerable questions attempted | Exact matches kept | Missing answers refused |
+|---|---:|---:|---:|
+| Reader alone | 468/470 | 110 | 2/30 |
+| Require the proposed words in the evidence | 251/470 | 95 | 17/30 |
+| Require a positive verifier score | 89/470 | 35 | 29/30 |
+| Require both | 69/470 | 34 | 29/30 |
+
+The [verifier](../experiments/answer_support.py) uses Qwen3-Reranker-0.6B to judge the question and proposed answer against the same excerpts. It accepts only a higher logit for yes than no. Its strong refusal score comes at a high cost in answer coverage. The word check also rejects legitimate answers that require arithmetic or paraphrasing. Neither filter guarantees factual correctness.
+
 ## Reproduce
 
 Use [the dataset](conversation_search.md#reproduce), [the encoder and reader](history.md#reproduce-locally) and [the reranker](role_search.md#reproduce). Keep the raw dataset local. Reports store row indices, ranks, timings and derived scores without conversation or answer text.
@@ -46,4 +59,6 @@ python experiments/longmemeval_qa.py --data "$data" --dense "$models/dense" \
   --reranker "$models/reranker" --reader "$models/instruct" --out results/public-qa.json
 python experiments/focused_qa.py --data "$data" --reader "$models/instruct" \
   --rankings results/public-qa.json --out results/focused-qa.json
+python experiments/answer_support.py --data "$data" --reader "$models/instruct" \
+  --reranker "$models/reranker" --rankings results/public-qa.json --out results/answer-support.json
 ```

@@ -4,6 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
+from answer_support import summary as abstention_summary
 from dense_reference import digest
 from focused_qa import focus
 from focused_qa import summarize as focused_summary
@@ -65,6 +66,24 @@ class LongQA(unittest.TestCase):
                     b["exact_with_sessions"],
                     b["exact"] and a["methods"]["fused"]["own"] <= 5,
                 )
+
+    def test_rejections_reduce_coverage(self):
+        report = read("answer-support")
+        self.assertEqual(report["summary"], abstention_summary(report["queries"]))
+        self.assertEqual(len(report["queries"]), 500)
+        for old, new in zip(
+            read("focused-qa")["queries"], report["queries"], strict=True
+        ):
+            for k in ("row", "exact", "contains", "f1", "abstained"):
+                self.assertEqual(old.get(k), new.get(k))
+        for field in ("verbatim", "verifier", "both"):
+            self.assertLess(
+                report["summary"][field]["exact"], report["summary"]["always"]["exact"]
+            )
+            self.assertGreater(
+                report["summary"][field]["correct_abstentions"],
+                report["summary"]["always"]["correct_abstentions"],
+            )
 
     def test_focus_preserves_user_turns_and_sorts_sessions(self):
         sessions = [
