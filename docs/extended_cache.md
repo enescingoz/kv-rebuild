@@ -16,6 +16,15 @@
 - **Dense KV on disk** occupied 5,640,617,700 bytes, plus a 35,707-byte manifest. Raw tensors would need 7,516,192,768 bytes. The target input tape occupied another 2,930,444 bytes for 4,194,304 IDs. Only the first 262,144 IDs passed through all layers in this test.
 - **Settings** were 512 rows per call, two 131,072-position segments, full causal attention, RoPE base 1,000,000, no scaling, no sliding window and no retraining.
 
+## Independent check
+
+**28/28 KV layers. 12/12 greedy predictions. 1,823,232/1,823,232 logit values matched by digest.** We ran the [full-width reference](../runs/research/audit-262144.json) from position zero in a separate process, without the packed cache or a prefix checkpoint. It recomputed every input row and the final block using stock MLX-LM decoder blocks, both KV heads together.
+
+- **Reference cost.** The successful run took 20 min 1 s and [peaked at 1.93 GB](../runs/research/audit-262144.time). An earlier attempt was interrupted on battery power. It did not supply any state to the successful run. The reference uses extra compute and retains one layer at a time. Its footprint differs from an all-layers-in-memory stock run.
+- **What matched.** Both full KV fingerprints for each layer, the final 512-row prefill output and its prediction, all 66,048 sampled continuation hidden values, all logit fingerprints and all 12 greedy IDs. The four query paths below produced the same scores on the same prompts.
+- **What was independent.** Input text and model weights were shared. The reference computed its own KV from scratch. It checked the proposed greedy sequences [one step at a time](full_reference.md#how-can-we-check-an-entire-prefix). The archived queries did not rerun the prefill.
+- **Limit.** This is an extended-context numerical comparison. Matching an extrapolated Qwen prediction does not show that it is a correct answer.
+
 ## Query latency
 
 Median of three different prompts. Timings start with the verified archive open, after a separate final-block check. The staged reader loads individual model layers during each query. The direct run spent 3.80 s opening the archive and checking hashes. Each prompt generated four greedy tokens.
@@ -67,6 +76,8 @@ python experiments/packed_probe.py --directory "$dir" --build "$build" \
   --after --extrapolate --resident --parallel --reference "$probe" --out results/fast-262144.json
 python experiments/packed_probe.py --directory "$dir" --build "$build" \
   --after --extrapolate --resident --mapped --reference "$probe" --out results/mapped-262144.json
+python experiments/full_reference.py --build "$build" --probe "$probe" --extrapolate \
+  --checkpoint results/ref-262144 --checkpoint-layers 2 --out results/audit-262144.json
 python experiments/packed_draft.py --directory "$dir" --build "$build" \
   --extrapolate --reference "$probe" --out results/draft-262144.json
 python experiments/packed_bandwidth.py --build "$build" --directory "$dir" \

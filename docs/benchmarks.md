@@ -6,11 +6,12 @@
 
 ## Full attention
 
-**The longest independent comparison with stock Qwen is 131,072 tokens.** An extended run reached 1,179,648 tokens across all layers. At 4,194,304 tokens we tested the first layer alone.
+**Stock MLX-LM was checked through 131,072 positions.** A separate full-width reference from token zero matched at **262,144** with extrapolated positions. An extended build reached 1,179,648 across all layers. At 4,194,304 we tested the first layer alone.
 
 | Test | Reference | Result | Records |
 |---|---|---|---|
 | [Native cache](dense_archive.md) | Stock Qwen, 131,072 tokens | 🟢 **28/28** KV layers and **256/256** prefill blocks matched | [Stock](../runs/overnight/native-reference.json) · [Staged](../runs/overnight/staged-native.json) |
+| [Independent extrapolated reference](extended_cache.md#independent-check) | Recompute all 262,144 input rows using stock Qwen decoder blocks | **28/28** KV layers, **12/12** predictions and **1,823,232** logits matched by digest | [Full width](../runs/research/audit-262144.json) · [Mapped](../runs/research/mapped-262144.json) |
 | [Packed cache at 262,144](extended_cache.md) | 7.52 GB raw, extrapolated beyond the configured window | **5.64 GB** on disk. Staged queries peaked at **1.39 GB**. The draft accepted 0/9 proposed tokens | [Build](../runs/research/seg-262144.json) · [Queries](../runs/research/probe-262144-after.json) |
 | [Prompts after the full input](full_reference.md) | Stock MLX-LM after 2,048 tokens | Three readers reproduced the same 12 predictions, hidden and vocabulary fingerprints | [Stock](../runs/research/stock-2560.json) · [Audit](../runs/research/audit-2048.json) |
 | [Grow a packed cache](segmented_dense.md) | Stock MLX-LM at 131,072 tokens | **2.82 GB** on disk, **1.27 GB** build peak and **0.90 GB** batch peak. All 60 predictions matched | [Build](../runs/research/seg-131072.json) · [Batch](../runs/research/seg-131072-query.json) |

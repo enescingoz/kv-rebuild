@@ -43,7 +43,7 @@ Each row reuses the same stream and asks about codes already seen. **Five unique
 
 The total is 6.98 MiB, or 7.32 decimal MB. The 124 retained positions are included in the peak. We count one logical cache. Weights, temporary copies, rotated keys, activations, Python objects, evaluation data and query branches use additional RAM. Peak MLX allocations reached 3.22 GB. The process footprint peaked at 3.70 GB. These measurements overlap.
 
-A full BF16 cache at 4,194,304 positions would require **112 GiB** by multiplication. This is a projection. The [model configuration](https://huggingface.co/Qwen/Qwen2.5-1.5B/blob/8faed761d45a263340a0528343f099c05c9a4323/config.json) specifies 131,072 positions. Full attention was tested at 8K only.
+A full BF16 cache at 4,194,304 positions would require **112 GiB** by multiplication. This is a projection. The [model configuration](https://huggingface.co/Qwen/Qwen2.5-1.5B/blob/8faed761d45a263340a0528343f099c05c9a4323/config.json) specifies 131,072 positions. This early test compared full attention at 8K. [Later experiments](extended_cache.md) checked longer inputs.
 
 ## Test recall after a restart
 

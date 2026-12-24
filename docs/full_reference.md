@@ -13,6 +13,8 @@
 
 The verifier checks agreement with **MLX-LM on the same device and precision**. Both paths use MLX kernels and the same BF16 checkpoint. Agreement says nothing about whether the generated text answers a question correctly.
 
+**Larger test.** The [262,144-token audit](extended_cache.md#independent-check) recomputed the full prefix from the original source and matched every layer and sampled prediction under explicitly extrapolated positions.
+
 ## Does the verifier agree with an ordinary stock run?
 
 | 2,048-token control | Compared with stock | Peak process |
@@ -43,6 +45,8 @@ python experiments/full_reference.py --build "$build" --probe "$probe" --anchor 
 ### Restart a long reference pass
 
 Add `--checkpoint results/reference-state --checkpoint-layers 4` to the reference command. Repeat the command with the same input files after an interruption. The [checkpoint writer](../experiments/reference_checkpoint.py) saves the hidden rows for the active input and the three private continuations. Before resuming it verifies the implementation, input hashes, completed layer digests and saved rows. Use a separate private checkpoint directory for each prefix. A resumed process reports its own elapsed time and the depth it restored.
+
+We tested this with the 2,048-token control. The [initial pass](../runs/research/checkpoint-2048.json) saved every seven layers and [peaked at 1.10 GB](../runs/research/checkpoint-2048.time). A [second process](../runs/research/restart-2048.json) reopened layer 28. It [peaked at 0.63 GB](../runs/research/restart-2048.time). Both reports contain the same layer fingerprints and predictions. To repeat this test, run the from-zero reference command twice with `--checkpoint results/private-check --checkpoint-layers 7` and a new report name each time.
 
 Run `python3 experiments/test_research_results.py` to check the archived digests without loading the model. The [failure tests](../experiments/test_full_reference.py) cover wrong offsets, corrupted anchors, invalid extrapolation and changed early predictions.
 

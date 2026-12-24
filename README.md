@@ -20,7 +20,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 | [Skip full-history inference at a known offset](docs/direct_seek.md) | At most **1,920** input positions replayed. **192/192** predictions matched at six checkpoints | 🟢 Verified |
 | [Integrated search and inference (A+B)](docs/public_qa.md#live-search-rewind-and-inference) | **38/39** evidence hits on single-session questions. **4.12 GB** peak, **1.51 s** median through four predictions | 🟢 Demonstrated |
 | [Reliable general memory](docs/reader_trial.md) | **461/470** evidence sets in the top ten within each history. Reading the top five gave **110/470** exact text matches with Qwen2.5-1.5B and **141/470** with Qwen3-4B | 🟡 Open |
-| [Full-attention equivalence at 4M](docs/segmented_dense.md) | Only **1 of 28** dense layers tested at 4M | 🔴 Open |
+| [Full-attention equivalence at 4M](docs/extended_cache.md) | **28/28** layers independently checked at 262,144 extrapolated positions. [**1/28** at 4M](docs/segmented_dense.md) | 🔴 Open |
 
 ## Stock Qwen vs KV Rebuild
 
@@ -39,7 +39,9 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 
 - **How we measured memory.** Stock ran prefill and 15 prompts in one process. KV Rebuild [built the packed cache and reopened it](docs/segmented_dense.md) in separate processes. These peaks exclude the OS file cache.
 - **What it costs.** The packed batch took **14.99 s** after opening. For single prompts at 130,560 tokens, four predictions took a median **0.80 s** with stock Qwen and **2.03 s** with our [uncompressed direct reader](docs/packed_attention.md).
-- **How far we got.** The [extended dense run](docs/staged_attention.md) reached **1,179,648 tokens** using **33.82 GB** of KV files. Independent stock comparisons stop at 131,072.
+- **Beyond the configured window.** At [262,144 tokens](docs/extended_cache.md), an independent full-width run matched **28/28 KV layers, 12/12 predictions and 1,823,232 logits** by digest. We kept Qwen’s original rotary settings and extrapolated positions.
+- **Warm queries at 262,144.** Median **1.61 s** to first prediction and **2.20 tokens/s** afterward on three four-token prompts. Peak process memory was **3.65 GB** with **5.64 GB** of KV on disk. Each prediction still reads the full cache.
+- **Longest build.** An [earlier dense run](docs/staged_attention.md) reached **1,179,648 tokens** using **33.82 GB** of KV files. Its extended checks reused historical KV.
 
 **Which path should I use?**
 

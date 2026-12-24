@@ -138,6 +138,49 @@ class IndependentChecks(unittest.TestCase):
         self.assertEqual(ref["predictions"], 12)
         return ref
 
+    def test_from_zero_extended_audit(self):
+        audit = self.verify_audit("seg-262144", "probe-262144-after", "audit-262144")
+        self.assertEqual(
+            audit["context"],
+            {
+                "max_position_embeddings": 131_072,
+                "rope_theta": 1_000_000,
+                "rope_scaling": None,
+                "use_sliding_window": False,
+            },
+        )
+        self.assertTrue(audit["extrapolated"])
+        self.assertEqual(audit["anchor_tokens"], 0)
+        self.assertIsNone(audit["anchor_sha256"])
+        self.assertEqual(audit["resumed_at_layer"], 0)
+        self.assertEqual(audit["independently_computed_rows"], 262_144)
+        scores = [s for b in audit["branches"] for s in b["scores"]]
+        self.assertEqual(sum(s["logits_elements"] for s in scores), 1_823_232)
+        self.assertEqual(sum(s["hidden_elements"] for s in scores), 66_048)
+        for name, peak in (
+            ("seg-262144", 1.34),
+            ("audit-262144", 1.93),
+            ("probe-262144-after", 1.39),
+            ("fast-262144", 3.62),
+            ("mapped-262144", 3.65),
+            ("draft-262144", 1.24),
+        ):
+            rows = (DATA / f"{name}.time").read_text().splitlines()
+            (value,) = (
+                int(r.split()[0]) for r in rows if r.endswith("peak memory footprint")
+            )
+            self.assertEqual(round(value / 1e9, 2), peak)
+            self.assertLess(value, 5_000_000_000)
+
+    def test_reference_restart(self):
+        prior = self.run_data("audit-2048")
+        for name, depth in (("checkpoint-2048", 0), ("restart-2048", 28)):
+            r = self.verify_audit("segment-smoke", "probe-2048-after", name)
+            self.assertEqual(r["checkpoint_layers"], 7)
+            self.assertEqual(r["resumed_at_layer"], depth)
+            for k in ("layer_sha256", "branches", "last"):
+                self.assertEqual(prior[k], r[k])
+
     def test_extended_build(self):
         packed = self.run_data("seg-262144")
         base = json.loads((ROOT / "overnight/million-build.json").read_bytes())
