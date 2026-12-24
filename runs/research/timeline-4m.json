@@ -1,0 +1,86 @@
+{
+  "tokens_verified": 4194304,
+  "noise": 69794,
+  "padding_tokens": 115,
+  "messages": 70243,
+  "sizes": {
+    "archive": 5401911,
+    "ids": 698681,
+    "dates_roles_offsets": 418439,
+    "index": 4284711,
+    "header": 80
+  },
+  "archive_sha256": "cfe0407658dbf40121f2213eaf55944d6134f37b1cc757e95cf411e753e5e7c4",
+  "decisions_sha256": "1947a76cbc02cd5a03ab58b5c0b8067b199932b73193c0cf5097301586fb1ac8",
+  "scores": {
+    "development": {
+      "families": 16,
+      "variants": {
+        "previous": {
+          "cases": 64,
+          "answered": 50,
+          "both_retrieved": 64,
+          "exact": 43,
+          "exact_both": 43,
+          "no_quote": 12,
+          "no_subject": 2
+        },
+        "missing": {
+          "cases": 64,
+          "no_property": 61,
+          "refused": 64,
+          "no_quote": 2,
+          "no_subject": 1
+        },
+        "current": {
+          "cases": 64,
+          "answered": 51,
+          "both_retrieved": 64,
+          "exact": 43,
+          "exact_both": 43,
+          "no_quote": 12,
+          "no_subject": 1
+        },
+        "paraphrase": {
+          "cases": 64,
+          "no_quote": 16,
+          "both_retrieved": 44,
+          "exact": 23,
+          "exact_both": 23,
+          "answered": 37,
+          "no_subject": 10,
+          "no_property": 1
+        },
+        "withdrawn": {
+          "cases": 64,
+          "withdrawn": 49,
+          "refused": 64,
+          "no_quote": 12,
+          "no_subject": 3
+        }
+      }
+    }
+  },
+  "quotes_verified": 276,
+  "build_s": 63.284647374995984,
+  "median_s": 0.21609975000319537,
+  "p95_s": 0.41126112500205636,
+  "seconds": 136.75619908299996,
+  "fixtures": {
+    "bridges.json": "cb061da571fffeabc1477584a1665a5bb911b6125d07de25f275ca82f7533717",
+    "bridges2.json": "78357b6774299f65b57f1910508d3d016d1fd33c2f37d7c9669134328147b976"
+  },
+  "tokenizer": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+  "weights": "240478c7251d5e55be35feb47177054b960259b9328af662ea3cee87ce9755a6",
+  "vocab": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+  "code": {
+    "chain_search": "ffefefdce13425352ef1ad143ccab74f3b73e9bd3f7734f275e0479e21cad4c4",
+    "chain_trial": "cbe922d7d7a685da6dcf7b2720fccad7deb749da1228fd3f0648e118f2c3f5df",
+    "turn_archive": "9e9a5543b8ce47fe02b61a2fce263b2f8718b703a9e0bcfba3659f9a2cfd6565",
+    "current_link": "15f88f3d0a58a4272d6c9e3d988ead93529697eff7be250744695d5a83312527",
+    "bridge_reader": "f6571b92cb941ab0af625a732fb042acf411d2590da90a87b968452248c5f89a",
+    "span_reader": "f4a3963aedcee41e70060ce60eca17a956063496aa30537d9976d4327cd77e2e",
+    "contrast_memory": "833840ba7934fa956a6b68a93c7dfc763fb5d2d84990a60431610205e19159dc",
+    "cone": "4045c31f6572a69865747db814fd1f3fe1ed3a60033dca5401183b5c2ce06b47"
+  }
+}
