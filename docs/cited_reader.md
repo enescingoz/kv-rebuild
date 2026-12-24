@@ -237,3 +237,15 @@ args=(--pack results/citations.reader-pack.json --data data/longmemeval_s.json
 python experiments/evidence_notes.py "${args[@]}" --preflight --out results/notes-plan.json
 python experiments/evidence_notes.py "${args[@]}" --out results/notes-trial.json
 ```
+
+## Can worked examples fix the format failure?
+
+- The first [paired report](../runs/research/notes-trial.json) used the script at commit `22e7b7f`. The current script preserves the original prompt by default and also counts copied format instructions.
+- With `--examples`, the reader sees a correct sum, a refusal and an updated fact before the actual question. Both variants use the same examples. Only the notes variant includes one short line of dated evidence in each supported example.
+- The [new input check](../runs/research/notes-examples-plan.json) confirms the same 119 cases, 1,719 excerpts and 192-token answer limit. The longest prompt is 3,067 tokens. [Preparation time](../runs/research/notes-examples-plan.time) excludes generation.
+- A separate [paired test](../experiments/notes_twins.py) replaces an essential message with a plausible non-answer. Success requires the correct normalized answer and exactly the required source IDs in one version, then an explicit Unknown in the other. Each prompt starts a fresh generation. Count each story once per mode.
+
+```bash
+python experiments/evidence_notes.py "${args[@]}" --examples --preflight --out results/notes-examples-plan.json
+python experiments/evidence_notes.py "${args[@]}" --examples --out results/notes-examples.json
+```

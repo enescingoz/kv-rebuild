@@ -52,6 +52,24 @@ class NotesTests(unittest.TestCase):
             [[m["id"] for m in g["messages"]] for g in groups], [[1, 3, 5, 7], [2, 6]]
         )
 
+    def test_examples_preserve_the_question(self):
+        for mode in MODES:
+            before = prompt(self.sample, self.chosen, mode)
+            after = prompt(self.sample, self.chosen, mode, examples=True)
+            self.assertEqual(before[-1], after[-1])
+            self.assertEqual(len(after), 8)
+            self.assertNotIn("Sources followed by", after[0]["content"])
+            saved = []
+            for n in (1, 3, 5):
+                records = json.loads(after[n]["content"])["sessions"]
+                result = decode(
+                    after[n + 1]["content"], False, records, range(len(records)), mode
+                )
+                saved.append((result[0], result[2]))
+            self.assertEqual(
+                saved, [("answered", [0, 1]), ("unknown", []), ("answered", [1])]
+            )
+
     def test_original_numbering_and_truncation(self):
         for m in MODES:
             before = "Notes day 1\n" if m == "notes" else ""
@@ -88,7 +106,14 @@ class NotesTests(unittest.TestCase):
 
     def test_trigger_preflight(self):
         plan = json.loads((RUNS / "notes-plan.json").read_bytes())
-        for name, sha in plan["inputs"]["scripts"].items():
+        trial = json.loads((RUNS / "notes-trial.json").read_bytes())
+        self.assertEqual(trial["inputs"], plan["inputs"])
+        self.assertEqual(trial["selection"], plan["selection"])
+        example = json.loads((RUNS / "notes-examples-plan.json").read_bytes())
+        self.assertTrue(example["inputs"]["examples"])
+        for key in ("selection", "selected_baseline", "cases", "spans", "limit"):
+            self.assertEqual(plan[key], example[key])
+        for name, sha in example["inputs"]["scripts"].items():
             self.assertEqual(digest(Path(__file__).with_name(name + ".py")), sha)
         baseline = RUNS / "retry-4b.json"
         self.assertEqual(digest(baseline), plan["inputs"]["baseline"])

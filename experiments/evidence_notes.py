@@ -45,7 +45,7 @@ def select(sample, status, sources):
     return [j for j, k in enumerate(keys) if k in wanted]
 
 
-def prompt(sample, chosen, mode):
+def prompt(sample, chosen, mode, examples=False):
     records = sample["records"]
     grouped = {}
     for j in sorted(
@@ -66,10 +66,60 @@ def prompt(sample, chosen, mode):
         .replace("<", "\\u003c")
         .replace(">", "\\u003e")
     )
-    return [
-        {"role": "system", "content": TASK + "\n" + RULE[mode]},
-        {"role": "user", "content": body},
-    ]
+    query = {"role": "user", "content": body}
+    if not examples:
+        return [{"role": "system", "content": TASK + "\n" + RULE[mode]}, query]
+    return [*demonstration(mode), query]
+
+
+def demonstration(mode):
+    if mode not in MODES:
+        raise ValueError("Unknown mode")
+    policy = TASK.split("If the answer", 1)[0].strip() + (
+        " Use only the current question's messages. Cite only the numeric IDs that"
+        " support the shortest correct answer. Follow the examples exactly."
+        " If evidence is insufficient say Unknown alone."
+    )
+    if mode == "notes":
+        policy += " For supported answers give one short line of dated notes first."
+    result = [{"role": "system", "content": policy}]
+    for rows, q, notes, answer in (
+        (
+            [(3, "I gave away two lamps."), (6, "I donated one more lamp.")],
+            "How many lamps did I give away in total?",
+            "June 3 two lamps, June 6 one more",
+            "Sources 1,2\nAnswer 3",
+        ),
+        (
+            [(1, "I might go canoeing on Saturday.")],
+            "How long did my canoe trip take?",
+            "",
+            "Unknown",
+        ),
+        (
+            [(4, "My studio is upstairs."), (9, "I moved the studio to the basement.")],
+            "Where is my studio now?",
+            "June 9 moved to basement",
+            "Sources 2\nAnswer basement",
+        ),
+    ):
+        example = {
+            "date": "2024/06/10 (Mon) 15:00",
+            "question": q,
+            "records": [
+                {
+                    "session": i,
+                    "role": "user",
+                    "text": text,
+                    "date": f"2024/06/{day:02} ({['Sat', 'Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri'][(day - 1) % 7]}) 12:00",
+                }
+                for i, (day, text) in enumerate(rows)
+            ],
+        }
+        result.append(prompt(example, range(len(rows)), mode)[-1])
+        prefix = "Notes " + notes + "\n" if mode == "notes" and notes else ""
+        result.append({"role": "assistant", "content": prefix + answer})
+    return result
 
 
 def decode(reply, truncated, records, chosen, mode):
@@ -137,11 +187,11 @@ def totals(rows):
     } | {"guesses": sum(r["unanswerable"] and r["status"] == "answered" for r in rows)}
 
 
-def plan(samples, old, cases, tok):
+def plan(samples, old, cases, tok, examples=False):
     lengths = {m: [] for m in MODES}
     for i, choice in cases.items():
         for m in MODES:
-            lengths[m].append(len(tokens(tok, prompt(samples[i], choice, m))))
+            lengths[m].append(len(tokens(tok, prompt(samples[i], choice, m, examples))))
     return {
         "cases": len(cases),
         "spans": sum(map(len, cases.values())),
@@ -298,6 +348,9 @@ def report(samples, previous, cases, replies, labels, rankings):
                 ]
             ),
             "vs_original": changes(groups["original"], chosen),
+            "echoed_format": sum(
+                "Sources followed by" in replies[i, mode]["reply"] for i in cases
+            ),
             "truncated": sum(replies[i, mode]["truncated"] for i in cases),
             "median_extra_s": median(r["seconds"] for r in chosen),
         }
@@ -324,6 +377,7 @@ def run(a):
     ):
         raise ValueError("Changed model or inputs")
     key = {
+        "examples": a.examples,
         "baseline": digest(a.baseline),
         "pack": digest(a.pack),
         "reader": weights,
@@ -351,7 +405,7 @@ def run(a):
     outcome = {"inputs": key, "selection": fingerprint(cases)}
     if a.preflight:
         return outcome | plan(
-            samples, previous["queries"], cases, load_tokenizer(a.reader)
+            samples, previous["queries"], cases, load_tokenizer(a.reader), a.examples
         )
     private = a.out.with_suffix(".progress.json")
     state = (
@@ -366,7 +420,7 @@ def run(a):
     replies = {}
     budget = a.pairs * 2 - len(done) % 2 if a.pairs else len(jobs)
     for j, (i, m) in enumerate(jobs):
-        chat = prompt(samples[i], cases[i], m)
+        chat = prompt(samples[i], cases[i], m, a.examples)
         sig = fingerprint([i, m, chat])
         if j < len(done):
             if done[j]["id"] != sig:
@@ -407,6 +461,7 @@ if __name__ == "__main__":
     parser.add_argument(
         "--rankings", type=Path, default=Path("runs/overnight/public-qa.json")
     )
+    parser.add_argument("--examples", action="store_true")
     parser.add_argument("--preflight", action="store_true")
     parser.add_argument(
         "--pairs",
