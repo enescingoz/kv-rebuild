@@ -36,6 +36,28 @@ The [paired experiment](../runs/research/elapsed-trial.json) changed 19 answers,
 - **What did we rerun?** The [second trial](../runs/research/duration-trial.json) regenerated every reader answer on the 65 questions and checked each original prompt length and text score. The tool used the same evidence and produced the same 19 routing decisions. The run [peaked at 3.81 GB](../runs/research/duration-trial.time). No private answers or excerpts are in the reports.
 - **What remains?** Even under this rule, the combined reader missed 38 of 62. This experiment covers date differences. It gives no new evidence about general reasoning or retrieval without a history boundary.
 
+## Can we reopen the evidence?
+
+**29/29 quotations** were recoverable from the original token ranges. On all **19/19 routed questions**, the cited sessions included every session identified by the dataset. The answers passed the duration check in **18/19** cases. The remaining label fell outside the supported grammar and counts as a miss.
+
+- [Source audit](../runs/research/dated-trial.json) · The [runner](../experiments/dated_trial.py) rebuilt all 13 archives, checked their digests and used the same five ranked sessions per question. It compared each recovered quote with the original user message and the timestamp with the original date. Quoted text remains private.
+- Median **114 ms** on answered questions for opening the five sessions, computing the duration and locating the source ranges. This excludes search, archive construction and evaluation. The [audit process](../runs/research/dated-trial.time) peaked at 1.96 GB.
+- [Use the tool](../experiments/dated_evidence.py) with a [conversation reader](public_qa.md#use-the-restored-state). Supply a trusted range of sessions. The returned session IDs are relative to that range. The timestamp and quote ranges are absolute token offsets in the archive. The API expects the benchmark's date and speaker format. Plain-text speaker markers cannot authenticate an untrusted transcript.
+
+```python
+from dated_evidence import ask
+
+result = ask(search, lo, hi, question, current="2024/04/10 (Wed) 11:00")
+if result is not None:
+    duration, sources = result
+    for source in sources:
+        ids = search.tape.read(*source.span)
+        quote = search.tokenizer.decode(ids.tolist(), skip_special_tokens=False)
+        assert source.quote in quote
+```
+
+A missing result lets the caller defer to a reader or abstain. A valid quote proves that the words were present. Choosing the right event and interpreting it are separate questions.
+
 ## Repeat locally
 
 Start with the same [private evidence pack and reader](reader_trial.md#repeat-locally). These scripts never send conversation data to a judge. Published reports contain row numbers, offsets and metrics.
@@ -45,4 +67,6 @@ python experiments/elapsed_trial.py --pack "$pack" --data "$data" \
   --baseline runs/research/reader-4b.json --out results/elapsed-trial.json
 python experiments/duration_trial.py --pack "$pack" --data "$data" \
   --reader "$reader" --baseline runs/research/reader-4b.json --out results/duration-trial.json
+python experiments/dated_trial.py --data "$data" --rankings runs/overnight/public-qa.json \
+  --out results/dated-trial.json
 ```

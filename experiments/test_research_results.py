@@ -12,6 +12,33 @@ DATA = ROOT / "research"
 
 
 class ReaderControl(unittest.TestCase):
+    def test_archived_date_sources(self):
+        dated = json.loads((DATA / "dated-trial.json").read_bytes())
+        trial = json.loads((DATA / "duration-trial.json").read_bytes())
+        ranking = ROOT / "overnight/public-qa.json"
+        self.assertEqual(dated["rankings"], sha256(ranking.read_bytes()).hexdigest())
+        refs = json.loads(ranking.read_bytes())
+        count = 0
+        for x, y in zip(dated["queries"], trial["queries"], strict=True):
+            self.assertEqual((x["row"], x["used"]), (y["row"], y["used"]))
+            if not x["used"]:
+                continue
+            self.assertEqual(x["correct"], y["after"])
+            self.assertTrue(x["complete"])
+            n = refs["archives"][x["archive"]]["tokens_verified"]
+            self.assertEqual(n, 4_194_304)
+            hits = refs["queries"][x["row"]]["methods"]["fused"]["sessions"]
+            for source in x["sources"]:
+                self.assertIn(source["session"], hits)
+                a, b = source["header"]
+                c, d = source["quote"]
+                self.assertTrue(0 <= a < b <= c < d <= n)
+                count += 1
+        self.assertEqual(count, 29)
+        self.assertEqual(
+            (dated["answered"], dated["complete"], dated["both"]), (19, 19, 18)
+        )
+
     def test_calendar_paired_results(self):
         timed = json.loads((DATA / "duration-trial.json").read_bytes())
         exact = json.loads((DATA / "elapsed-trial.json").read_bytes())
