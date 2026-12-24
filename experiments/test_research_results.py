@@ -738,6 +738,101 @@ class IndependentChecks(unittest.TestCase):
         self.assertEqual(sums["fast"], [6, 0, 0])
         self.assertEqual(sums["slow"], [41, 16, 21])
 
+    def test_rare_identifier_readback(self):
+        seen = []
+        baseline = None
+        for pair in range(4):
+            row = self.run_data(f"passage-{pair}")
+            self.assertEqual(
+                (row["layers"], row["width"], row["prefix"]), (28, 32, 262144)
+            )
+            self.assertEqual(
+                row["packed_bytes_read"], self.run_data("seg-262144")["packed_bytes"]
+            )
+            for key, ref in (
+                ("build", "seg-262144"),
+                ("audit", "audit-262144"),
+                ("quality", "quality-786432"),
+            ):
+                self.assertEqual(
+                    row["sha256"][key],
+                    sha256((DATA / (ref + ".json")).read_bytes()).hexdigest(),
+                )
+            for code, value in row["scripts"].items():
+                self.assertEqual(
+                    value,
+                    sha256(
+                        Path(__file__).with_name(code + ".py").read_bytes()
+                    ).hexdigest(),
+                )
+            if baseline is None:
+                baseline = row["plan"]
+            self.assertEqual(row["plan"], baseline)
+            self.assertEqual(
+                [x["index"] for x in row["results"]], [pair * 2, pair * 2 + 1]
+            )
+            for result in row["results"]:
+                example = row["plan"][result["index"]]
+                self.assertEqual(example["position"] // 16384, result["index"])
+                block = example["position"] // 512
+                self.assertEqual(block, (example["position"] - 32) // 512)
+                self.assertEqual(example["source_block"], block)
+                self.assertEqual(example["neighbor_block"], block - 1)
+                for arm in ("stock", "adjusted"):
+                    group = result[arm]
+                    for k in ("margin", "logprob"):
+                        self.assertEqual(
+                            group[k + "_difference"],
+                            group["without_neighbor"][k] - group["without_source"][k],
+                        )
+                    for mode in ("full", "without_source", "without_neighbor"):
+                        chance = group[mode]
+                        self.assertLessEqual(chance["logprob"], 0)
+                        if chance["margin"] != 0:
+                            self.assertEqual(chance["correct"], chance["margin"] > 0)
+                        self.assertEqual(chance["rank"] == 1, chance["margin"] >= 0)
+                seen.append(result)
+        self.assertEqual(len({r["cue_sha256"] for r in baseline}), 8)
+        self.assertEqual(len(seen), 8)
+
+        for arm, count in (("stock", 4), ("adjusted", 8)):
+            rows = [r[arm] for r in seen]
+            self.assertFalse(any(r["full"]["correct"] for r in rows))
+            self.assertEqual(sum(r["margin_difference"] > 0 for r in rows), count)
+            self.assertEqual(
+                sum(r["full"]["margin"] > r["without_source"]["margin"] for r in rows),
+                count,
+            )
+
+    def test_verbatim_coverage(self):
+        row = self.run_data("quote-trial")
+        self.assertEqual(
+            row["control_sha256"],
+            sha256((DATA / "boundary-reference.json").read_bytes()).hexdigest(),
+        )
+        for stem, h in row["scripts"].items():
+            self.assertEqual(
+                h,
+                sha256(Path(__file__).with_name(stem + ".py").read_bytes()).hexdigest(),
+            )
+        self.assertEqual(row["rare"]["scope_tokens"], 262144)
+        self.assertEqual(
+            row["rare"]["counts"]["32"],
+            {"unique": 8, "one": 8, "eight": 8, "all": 8, "ids": 256},
+        )
+        sample = row["sampled"]
+        self.assertEqual(sample["scope_tokens"], 4194304)
+        self.assertEqual(sample["examples"], 1024)
+        counts = sample["counts"]
+        for k, values in (
+            ("one", [591, 883, 976, 1010]),
+            ("eight", [331, 619, 806, 919]),
+            ("all", [267, 501, 680, 804]),
+            ("unique", [175, 310, 417, 500]),
+            ("ids", [10121, 18587, 24315, 27957]),
+        ):
+            self.assertEqual([counts[str(w)][k] for w in (4, 8, 16, 32)], values)
+
     def test_prompt_width_regression(self):
         report = self.run_data("attention-widths")
         self.assertTrue(report["passed"])

@@ -60,6 +60,8 @@ Moving none or all reproduced the corresponding distant or adjacent fingerprints
 
 ## Does the answer follow a changed fact?
 
+On a separate [rare-token lookup test](passage_use.md) with 262,144 actual tokens, the adjusted scores favored keeping the source in all eight cases. Greedy recall was still **0/8**.
+
 **16/30 names were correct in both versions after moving the slow pairs.** The unchanged distant branch scored 0/30. Adjacent prompts scored 28/30. A fluent next-token prediction and recall of a changed fact are separate measurements.
 
 The [swap test](../experiments/swapped_facts.py) uses only **4,096 real tokens**, with the same artificial gap as the position test. It changes the position of suffix queries and keys. The real-history experiment above instead rotates stored keys. These tests answer different questions.

@@ -20,7 +20,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 | [Skip full-history inference at a known offset](docs/direct_seek.md) | At most **1,920** input positions replayed. **192/192** predictions matched at six checkpoints | 🟢 Verified |
 | [Integrated search and inference (A+B)](docs/public_qa.md#live-search-rewind-and-inference) | **38/39** evidence hits on single-session questions. **4.12 GB** peak, **1.51 s** median through four predictions | 🟢 Demonstrated |
 | [Reliable general memory](docs/reader_trial.md) | **461/470** evidence sets in the top ten within each history. Reading the top five gave **110/470** exact text matches with Qwen2.5-1.5B and **141/470** with Qwen3-4B. [Citations with retries](docs/cited_reader.md) reached **148/470** but refused only **5/30** unanswerable questions | 🟡 Open |
-| [Full-attention equivalence at 4M](docs/extended_cache.md) | **28/28** layers independently checked at 262,144 extrapolated positions. [**1/28** at 4M](docs/first_layer.md#can-we-query-after-the-last-archived-token) | 🔴 Open |
+| [Full-attention equivalence at 4M](docs/extended_cache.md) | **28/28** layers independently checked at 262,144 extrapolated positions. [**1/28** at 4M with both KV heads, 4.76 GB peak](docs/first_layer.md#can-both-heads-fit-at-4m) | 🔴 Open |
 
 ## Stock Qwen vs KV Rebuild
 
@@ -41,6 +41,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 - **What it costs.** The packed batch took **14.99 s** after opening. For single prompts at 130,560 tokens, four predictions took a median **0.80 s** with stock Qwen and **2.03 s** with our [uncompressed direct reader](docs/packed_attention.md).
 - **Beyond the configured window.** At [262,144 tokens](docs/extended_cache.md), an independent full-width run matched **28/28 KV layers, 12/12 predictions and 1,823,232 logits** by digest. We kept Qwen’s original rotary settings and extrapolated positions.
 - **[Prediction quality](docs/position_quality.md)** · On the same three Python blocks, next-token accuracy was **77.17%** with fresh starts, **8.74%** after 262,144 prior tokens and **4.50%** after 786,432. Exact agreement can preserve a degraded model output beyond the configured window.
+- **[Experimental position adjustment](docs/rotary_distance.md)** · Changing how Qwen reads older keys raised accuracy from **8.74% to 65.56%** on those three blocks after 262,144 tokens. It changes predictions. Both methods missed [all eight rare identifiers](docs/passage_use.md).
 - **Warm queries at 262,144.** Median **1.61 s** to first prediction and **2.20 tokens/s** afterward on three four-token prompts. Peak process memory was **3.65 GB** with **5.64 GB** of KV on disk. Each prediction still reads the full cache.
 - **At [524,288 tokens](docs/scaling.md)**, all readers matched the same 12 predictions using shared KV. The best median time to first prediction rose to **3.30 s**, with **11.28 GB** of KV on disk.
 - **Longest build.** An [earlier dense run](docs/staged_attention.md) reached **1,179,648 tokens** using **33.82 GB** of KV files. Its extended checks reused historical KV.
@@ -59,6 +60,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 | Task | Result |
 |---|---|
 | [Exact IDs](docs/indexed_lookup.md) | **1,024/1,024** answer fields correct. Median 397 ms. |
+| [Exact quotes](docs/passage_use.md#if-we-already-have-an-exact-quote) | Given a 32-token cue, archive search recovered all 32 following tokens at **804/1,024** sampled positions. It stops when matching passages disagree. |
 | [Changed facts](docs/event_memory.md) | **32/32** timeline and **32/32** two-hop questions correct with evidence on both 4M archives. |
 | [Descriptions sharing no words with the evidence](docs/role_search.md) | **61/64** on a fresh set with two-way ranking, **56/64** one-way. Median 535 ms for two-way. |
 | [LongMemEval-S retrieval](docs/conversation_search.md) | All required sessions in the top five for **432/470** questions within their histories and **266/470** in mixed 4M archives. |
