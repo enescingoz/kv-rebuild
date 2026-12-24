@@ -64,3 +64,17 @@ python experiments/action_trial.py --wordnet "$WORDNET" --out results/action-rep
 python experiments/action_trial.py --wordnet "$WORDNET" --fresh --out results/action-fresh.json
 python experiments/action_trial.py --wordnet "$WORDNET" --data data/longmemeval_s.json --out results/action-real.json
 ```
+
+### Can an earlier correction erase a later fact?
+
+The optional `--scoped` check compares uncertainty and corrections against the selected subject and event time. A newer statement can supersede an older correction. An unrelated “I am not sure” no longer cancels a bicycle purchase. These are repeated tests after examining failures. Only the category-based reader changes.
+
+| Repeat | Supported durations | Supported counts and sums | Correct refusals | Peak process |
+|---|---:|---:|---:|---:|
+| [First 48](../runs/research/corrected-repeat.json) | 9/12 | 24/24 | 12/12 | [0.10 GB](../runs/research/corrected-repeat.time) |
+| [Second 48](../runs/research/corrected-repeat2.json) | 9/12 | 12/24 | 11/12 | [0.10 GB](../runs/research/corrected-repeat2.time) |
+| [LongMemEval-S](../runs/research/corrected-real.json) | 4/55 | 0/89 | 11/11 | [0.39 GB](../runs/research/corrected-real.time) |
+
+All four attempted real answers had the correct number, unit and support. None matched the exact reference text. The earlier embedding-assisted reader got 10 supported durations. We retained it as the stronger baseline. The scoped rule still leaves the large majority unanswered.
+
+To reproduce, add `--scoped` to the three commands above and change the output filenames to `corrected-repeat.json`, `corrected-repeat2.json` and `corrected-real.json`, respectively.

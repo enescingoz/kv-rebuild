@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from amount_memory import NUM, singular
-from elapsed_time import STAMP, UNITS, month_shift
+from elapsed_time import STAMP, UNITS, month_shift, terms
 from operands import NUMBER, Decision, Similarity, clauses, execute, shortlist
 from turn_calendar import CONFLICT, MARKER, timestamp
 
@@ -320,7 +320,7 @@ def count(question, now, turns, taxonomy=None):
     return Decision(sum(values), spec.unit, tuple(sources), tuple(map(str, values)))
 
 
-def calculate(q, now, turns, model=None, taxonomy=None):
+def calculate(q, now, turns, model=None, taxonomy=None, *, scoped=False):
     if not UNITS.match(q):
         return count(q, now, turns, taxonomy)
     dated = [
@@ -330,6 +330,31 @@ def calculate(q, now, turns, model=None, taxonomy=None):
         and timestamp(t.date) <= timestamp(now)
         and not any(MARKER.match(line) for line in t.text.splitlines())
     ]
+    if scoped:
+        rows = [c for c in shortlist(dated, q, now) if not CONFLICT.search(c.text)]
+        decision = execute(q, now, rows, Similarity(model))
+        if not decision:
+            return None
+        # Reconsider evidence only for the subject and action of a selected
+        # statement. Common words and unrelated hedges may not cancel it.
+        for source in decision.sources:
+            focus = terms(q) & terms(STAMP.sub(" ", source.text))
+            for turn in dated:
+                if timestamp(turn.date) < timestamp(source.timestamp):
+                    continue
+                for clause in re.split(r"[?!;.]|\n", turn.text):
+                    if not (CONFLICT.search(clause) or UNSURE.search(clause)):
+                        continue
+                    overlap = focus & terms(clause)
+                    if len(overlap) >= 2 or any(len(w) >= 5 for w in overlap):
+                        return None
+                    if (
+                        turn.session == source.session
+                        and turn.turn == source.turn
+                        and CONFLICT.search(clause)
+                    ):
+                        return None
+        return decision
     for t in dated:
         if (UNSURE.search(t.text) or CONFLICT.search(t.text)) and set(nouns(q)) & set(
             nouns(t.text)

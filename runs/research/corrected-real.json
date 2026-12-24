@@ -1,0 +1,190 @@
+{
+  "decisions_sha256": "3f9685677ee029aade95f25eb855ffd736c2962a09f7863f0dd7f483576854aa",
+  "dataset": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+  "synthetic": false,
+  "fresh": false,
+  "scoped": true,
+  "questions": 163,
+  "checks": 489,
+  "scores": {
+    "count_eligible": {
+      "control": {
+        "questions": 89,
+        "attempts": 7,
+        "exact": 1,
+        "unit_correct": 1,
+        "with_support": 1,
+        "wrong": 6
+      },
+      "actions": {
+        "questions": 89,
+        "attempts": 0,
+        "exact": 0,
+        "unit_correct": 0,
+        "with_support": 0,
+        "wrong": 0
+      },
+      "taxonomy": {
+        "questions": 89,
+        "attempts": 0,
+        "exact": 0,
+        "unit_correct": 0,
+        "with_support": 0,
+        "wrong": 0
+      }
+    },
+    "duration_eligible": {
+      "control": {
+        "questions": 55,
+        "attempts": 9,
+        "exact": 1,
+        "unit_correct": 9,
+        "with_support": 8,
+        "wrong": 0
+      },
+      "actions": {
+        "questions": 55,
+        "attempts": 0,
+        "exact": 0,
+        "unit_correct": 0,
+        "with_support": 0,
+        "wrong": 0
+      },
+      "taxonomy": {
+        "questions": 55,
+        "attempts": 4,
+        "exact": 0,
+        "unit_correct": 4,
+        "with_support": 4,
+        "wrong": 0
+      }
+    },
+    "count_missing": {
+      "control": {
+        "questions": 8,
+        "attempts": 0,
+        "refusals": 8
+      },
+      "actions": {
+        "questions": 8,
+        "attempts": 0,
+        "refusals": 8
+      },
+      "taxonomy": {
+        "questions": 8,
+        "attempts": 0,
+        "refusals": 8
+      }
+    },
+    "duration_missing": {
+      "control": {
+        "questions": 3,
+        "attempts": 0,
+        "refusals": 3
+      },
+      "actions": {
+        "questions": 3,
+        "attempts": 0,
+        "refusals": 3
+      },
+      "taxonomy": {
+        "questions": 3,
+        "attempts": 0,
+        "refusals": 3
+      }
+    },
+    "duration_late": {
+      "control": {
+        "questions": 7,
+        "attempts": 0,
+        "exact": 0,
+        "unit_correct": 0,
+        "with_support": 0,
+        "wrong": 0
+      },
+      "actions": {
+        "questions": 7,
+        "attempts": 0,
+        "exact": 0,
+        "unit_correct": 0,
+        "with_support": 0,
+        "wrong": 0
+      },
+      "taxonomy": {
+        "questions": 7,
+        "attempts": 0,
+        "exact": 0,
+        "unit_correct": 0,
+        "with_support": 0,
+        "wrong": 0
+      }
+    },
+    "count_late": {
+      "control": {
+        "questions": 1,
+        "attempts": 0,
+        "exact": 0,
+        "unit_correct": 0,
+        "with_support": 0,
+        "wrong": 0
+      },
+      "actions": {
+        "questions": 1,
+        "attempts": 0,
+        "exact": 0,
+        "unit_correct": 0,
+        "with_support": 0,
+        "wrong": 0
+      },
+      "taxonomy": {
+        "questions": 1,
+        "attempts": 0,
+        "exact": 0,
+        "unit_correct": 0,
+        "with_support": 0,
+        "wrong": 0
+      }
+    }
+  },
+  "totals": {
+    "control": {
+      "questions": 155,
+      "attempts": 16,
+      "exact": 2,
+      "unit_correct": 10,
+      "with_support": 9,
+      "wrong": 6,
+      "refusals": 11
+    },
+    "actions": {
+      "questions": 155,
+      "attempts": 0,
+      "exact": 0,
+      "unit_correct": 0,
+      "with_support": 0,
+      "wrong": 0,
+      "refusals": 11
+    },
+    "taxonomy": {
+      "questions": 155,
+      "attempts": 4,
+      "exact": 0,
+      "unit_correct": 4,
+      "with_support": 4,
+      "wrong": 0,
+      "refusals": 11
+    }
+  },
+  "seconds": 42.5734234170086,
+  "taxonomy": "cbda5ea6eef7f36a97a43d4a75f85e07fccbb4f23657d27b4ccbc93e2646ab59",
+  "code": {
+    "action_trial": "6cf6364bff14e00a8e1dc449b0fb85699760febecec91bfd160ce1027fb48590",
+    "action_counts": "ca708df10f34398245574d82c3d4370f2c4cf50570e6e47dd826f4e35a87772b",
+    "noun_types": "7b446ff1f3ee83b66a4c0cfcb2d5c6142b89f8838f7d5991629d03a1d4de1088",
+    "operand_trial": "289b94a2e404afdb2bc08122df9f874e4f81044184628ad8758233897d73be7c",
+    "operands": "3643a285c5e5f6b33edef6abc28401384e33d296e60c766e977b4a1511ca3759",
+    "amount_memory": "69abb24e9ea9e0cc029196354c5fbcd9c912bd7f83672ca89f1c15df241bfdd9",
+    "elapsed_time": "9194683abf7b01f169dcd8f4fbcd426da061854b8e4ebf9507d38160866e4b9e",
+    "turn_calendar": "b9601be7240d2c7c940150452a1f1e62bb59ca0eaf093e9b9c6844a703724c7f"
+  }
+}

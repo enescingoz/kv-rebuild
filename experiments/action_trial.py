@@ -21,8 +21,8 @@ from turn_calendar import timestamp
 FRESH = FIXTURES.with_name("operands2.json")
 
 
-def check(turns, now, question, taxonomy):
-    needed = calculate(question, now, turns, taxonomy=taxonomy)
+def check(turns, now, question, taxonomy, scoped=False):
+    needed = calculate(question, now, turns, taxonomy=taxonomy, scoped=scoped)
     if turns:
         item = next((t for t in turns if t.role == "user"), turns[0])
         later = (timestamp(now) + timedelta(days=1)).strftime("%Y/%m/%d (%a) %H:%M")
@@ -32,7 +32,13 @@ def check(turns, now, question, taxonomy):
             Turn(-2, 0, later, "user", "Correction. I never did this. " + item.text),
         ):
             if (
-                calculate(question, now, [extra, *reversed(turns)], taxonomy=taxonomy)
+                calculate(
+                    question,
+                    now,
+                    [extra, *reversed(turns)],
+                    taxonomy=taxonomy,
+                    scoped=scoped,
+                )
                 != needed
             ):
                 raise ValueError("Result changed under a harmless perturbation")
@@ -68,7 +74,7 @@ def run(args):
         rows = shortlist(turns, q, now)
         a = execute(q, now, rows, Similarity())
         b = calculate(q, now, turns)
-        c = check(turns, now, q, taxonomy)
+        c = check(turns, now, q, taxonomy, args.scoped)
         checks += 3 * bool(turns)
         decisions[i] = {
             k: result(v, turns, now)
@@ -95,7 +101,8 @@ def run(args):
         "decisions_sha256": frozen,
         "dataset": digest(path),
         "synthetic": synthetic,
-        "fresh": args.fresh,
+        "fresh": args.fresh and not args.scoped,
+        "scoped": args.scoped,
         "questions": len(decisions),
         "checks": checks,
         "scores": scores,
@@ -124,6 +131,7 @@ if __name__ == "__main__":
     g = p.add_mutually_exclusive_group()
     g.add_argument("--fresh", action="store_true")
     g.add_argument("--data", type=Path)
+    p.add_argument("--scoped", action="store_true")
     p.add_argument("--wordnet", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()

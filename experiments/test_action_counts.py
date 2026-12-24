@@ -30,6 +30,23 @@ class Actions(unittest.TestCase):
             _, a, b = window("requests " + period, timestamp(NOW).date())
             self.assertEqual((a.isoformat(), b.isoformat()), (start, end))
 
+    def test_scoped_conflicts(self):
+        q = "How many days ago did I buy the bicycle?"
+        earlier = "2024/03/23 (Sat) 10:00"
+        later = "2024/03/24 (Sun) 10:00"
+        selected = Turn(0, 0, earlier, "user", "Yesterday I bought my bicycle.")
+
+        def check(text, at=later):
+            extra = Turn(1, 1, at, "user", text)
+            return calculate(q, NOW, [extra, selected], scoped=True)
+
+        self.assertEqual(check("I am not sure which movie I saw.").number, 6)
+        correction = "I recorded the wrong date for the bicycle."
+        self.assertIsNone(check(correction))
+        self.assertIsNone(check("Maybe the bicycle was borrowed."))
+        for date in ("2024/03/20 (Wed) 10:00", "2024/03/29 (Fri) 11:00"):
+            self.assertEqual(check(correction, date).number, 6)
+
     def test_sum(self):
         q = "How many bags did I pack this month?"
         bodies = [
