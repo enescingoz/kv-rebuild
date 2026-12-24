@@ -138,6 +138,61 @@ class IndependentChecks(unittest.TestCase):
         self.assertEqual(ref["predictions"], 12)
         return ref
 
+    def test_extended_build(self):
+        packed = self.run_data("seg-262144")
+        base = json.loads((ROOT / "overnight/million-build.json").read_bytes())
+        self.assertEqual(packed["native_checked"], 131_072)
+        self.assertTrue(packed["extrapolated"])
+        self.assertEqual(packed["tokens_verified"], 262_144)
+        self.assertEqual(packed["packed_bytes"], 5_640_617_700)
+        self.assertEqual(
+            packed["segments"][:1], self.run_data("seg-131072")["segments"]
+        )
+        for segment in packed["segments"]:
+            self.assertEqual(
+                base["suffix_blocks"][str(segment["end"])], segment["last"]
+            )
+        serial = self.run_data("probe-262144-after")
+        self.assertTrue(serial["after_all_tokens"])
+        self.assertEqual(serial["suffix"]["scores"], [packed["segments"][-1]["last"]])
+        digest = sha256((DATA / "seg-262144.json").read_bytes()).hexdigest()
+        self.assertEqual(serial["build_sha256"], digest)
+        draft = self.run_data("draft-262144")
+        self.assertEqual(draft["build_sha256"], digest)
+        self.assertEqual(
+            draft["reference_sha256"],
+            sha256((DATA / "probe-262144-after.json").read_bytes()).hexdigest(),
+        )
+        for x, y in zip(serial["branches"], draft["branches"], strict=True):
+            self.assertEqual(x["scores"], y["scores"])
+            self.assertEqual(x["prefix"], 262_144)
+            self.assertEqual(y["prefix"], x["prefix"])
+            self.assertEqual((y["accepted"], y["drafted"]), (0, 3))
+            self.assertEqual(x["packed_bytes_read"], 4 * packed["packed_bytes"])
+            self.assertEqual(
+                y["packed_bytes_read"], x["packed_bytes_read"] + y["sparse_bytes_read"]
+            )
+        doc = (ROOT.parent / "docs/extended_cache.md").read_text().replace("**", "")
+        for run in (serial, draft):
+            cells = [
+                f"{median(b[key] for b in run['branches']):.2f} s"
+                for key in ("first_s", "seconds")
+            ]
+            self.assertIn("| " + " | ".join(cells) + " |", doc)
+        for f, key in (
+            ("bandwidth-262144", "parallel_decode"),
+            ("bandwidth-mapped", "mapped_decode"),
+        ):
+            record = self.run_data(f)
+            self.assertEqual(record["build_sha256"], digest)
+            self.assertEqual(record["layers_verified"], 28)
+            self.assertEqual(record["payload_bytes"], packed["packed_bytes"])
+            self.assertEqual(record["unpacked_bytes"], packed["identity"]["kv_bytes"])
+            self.assertEqual(len(record["rounds_s"]), 4)
+            for col in (key, "read", "decode", "read_nocache"):
+                seconds = median(x[col] for x in record["rounds_s"])
+                self.assertIn(f"{seconds:.3f} s", doc)
+
     def test_stock_after_all_ids(self):
         expected = self.run_data("stock-2560")
         baseline = self.run_data("segment-reference")

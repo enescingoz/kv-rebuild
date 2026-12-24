@@ -7,6 +7,7 @@ independent of archive construction. Longer checks test consistency on reopen.
 import argparse
 import gc
 import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from time import perf_counter
 
@@ -20,8 +21,8 @@ from dense_batch import LayerView
 from dense_heads import split_step
 from dense_reference import BLOCK, CONTEXT, QUESTIONS, digest, identity, measure, raw
 from experiment import encode
-from native import BYTES_PER_POSITION, DEFAULT_MODEL, LAYERS
-from packed_archive import HEAD_ROW, PackedArchive
+from native import BYTES_PER_POSITION, DEFAULT_MODEL, LAYERS, load_model
+from packed_archive import HEAD_ROW, MappedArchive, PackedArchive, ParallelArchive
 from staged_dense import decoder, head
 from unified_head import UnifiedHead
 
@@ -72,7 +73,7 @@ def wide_step(model, archive, caches, ids):
     return measure(output, output.norm(h))
 
 
-def predict(model, archive, prefix, ids, steps, wide):
+def predict(model, archive, prefix, ids, steps, wide, resident=None):
     if not ids or not 0 < prefix <= archive.size or not 0 < steps <= 64:
         raise ValueError("Invalid prefix or continuation")
     before = archive.bytes_read, archive.packed_read
@@ -80,7 +81,7 @@ def predict(model, archive, prefix, ids, steps, wide):
     if wide:
         caches = [FullWidth(prefix) for _ in range(LAYERS)]
     else:
-        output = head(model)
+        output = head(model) if resident is None else resident
         view = LayerView(archive, prefix)
         caches = [ForkLayer(view, i, prefix) for i in range(LAYERS)]
         scratch = UnifiedHead(prefix + len(ids) + steps - 1)
@@ -90,7 +91,15 @@ def predict(model, archive, prefix, ids, steps, wide):
         if wide:
             item = wide_step(model, archive, caches, ids)
         else:
-            item = split_step(model, output, view, [caches], [ids], scratch=scratch)[0]
+            item = split_step(
+                model,
+                output,
+                view,
+                [caches],
+                [ids],
+                scratch=scratch,
+                layers=None if resident is None else resident.layers,
+            )[0]
         scores.append(item)
         times.append(perf_counter() - start)
         ids = [item["token"]]
@@ -107,7 +116,7 @@ def predict(model, archive, prefix, ids, steps, wide):
     }
 
 
-def query(args):
+def query(args, pool=None):
     mx.set_cache_limit(8 << 20)
     start = perf_counter()
     tape = Tape((args.directory / "history.qbc").read_bytes())
@@ -129,12 +138,22 @@ def query(args):
     tok = Tokenizer.from_file(str(args.model / "tokenizer.json"))
     if digest(args.directory / "packed.json") != report["manifest_sha256"]:
         raise ValueError("Manifest differs from build")
-    archive = PackedArchive(args.directory, info)
+    if args.resident and tape.size > 4 * CONTEXT:
+        raise ValueError("Stage decoder weights beyond the tested resident range")
+    resident = load_model(args.model)[0] if args.resident else None
+    loader = MappedArchive if args.mapped else ParallelArchive
+    archive = (
+        PackedArchive(args.directory, info)
+        if pool is None
+        else loader(args.directory, info, pool)
+    )
     opened = perf_counter() - start
     end = tape.size - BLOCK
     if end <= 0:
         raise ValueError("Need at least two full blocks")
-    suffix = predict(args.model, archive, end, tokens[end:].tolist(), 1, args.wide)
+    suffix = predict(
+        args.model, archive, end, tokens[end:].tolist(), 1, args.wide, resident
+    )
     if suffix["scores"][0] != report["segments"][-1]["last"]:
         raise ValueError("Last block differs after reopening")
     if args.after:
@@ -152,7 +171,7 @@ def query(args):
             raise ValueError(
                 "Appending beyond the configured limit needs --extrapolate"
             )
-        row = predict(args.model, archive, end, ids, args.steps, args.wide)
+        row = predict(args.model, archive, end, ids, args.steps, args.wide, resident)
         row.update(question=j, input_tokens=len(ids))
         rows.append(row)
         print(j, round(row["first_s"], 2), round(row["seconds"], 2), flush=True)
@@ -165,6 +184,12 @@ def query(args):
         "branches": rows,
         "peak_mlx_bytes": mx.get_peak_memory(),
     }
+    if args.resident:
+        output["resident"] = True
+    if pool is not None:
+        output["parallel"] = True
+        if args.mapped:
+            output["mapped_workers"] = 4
     if args.after:
         output["after_all_tokens"] = True
         output["extrapolated"] = any(
@@ -199,6 +224,15 @@ if __name__ == "__main__":
     p.add_argument("--reference", type=Path)
     p.add_argument("--wide", action="store_true")
     p.add_argument(
+        "--mapped",
+        action="store_true",
+        help="Decode immutable local segments with four workers",
+    )
+    p.add_argument("--resident", action="store_true", help="Keep model weights loaded")
+    p.add_argument(
+        "--parallel", action="store_true", help="Decode keys and values concurrently"
+    )
+    p.add_argument(
         "--after",
         action="store_true",
         help="Append prompts after every input ID instead of replacing the last block",
@@ -213,7 +247,15 @@ if __name__ == "__main__":
         or (a.prompt is not None and a.reference)
     ):
         p.error("Use a fresh path and compare only fixed benchmark prompts")
-    result = query(a)
+    if a.mapped:
+        a.parallel = True
+    if a.wide and (a.resident or a.parallel):
+        p.error("Resident weights and parallel loading require the split reader")
+    if a.parallel:
+        with ThreadPoolExecutor(4 if a.mapped else 1) as pool:
+            result = query(a, pool)
+    else:
+        result = query(a)
     with a.out.open("x") as f:
         json.dump(result, f, indent=2)
         f.write("\n")

@@ -98,3 +98,85 @@ def read_head(stream, total_bytes, target):
             decode_page(data, last)
             part[:] = memoryview(last)[: len(part)]
     return read
+
+
+def read_range(stream, total_bytes, offset, target):
+    """Read a BF16 interval. Skip page payloads outside the interval with seek."""
+    buf = memoryview(target).cast("B")
+    end = offset + len(buf)
+    if (
+        offset < 0
+        or not len(buf)
+        or end > total_bytes
+        or total_bytes % 4
+        or offset % 4
+        or len(buf) % 4
+    ):
+        raise ValueError("Invalid sparse interval")
+    read = 0
+    for start in range(0, end, PAGE):
+        header = stream.read(LENGTH.size)
+        if len(header) != LENGTH.size:
+            raise ValueError("Missing page header")
+        (size,) = LENGTH.unpack(header)
+        n = min(total_bytes - start, PAGE)
+        if not 0 < size <= n + 1:
+            raise ValueError("Invalid compressed length")
+        read += LENGTH.size
+        if start + n <= offset:
+            stream.seek(size, 1)
+            continue
+        data = stream.read(size)
+        if len(data) != size:
+            raise ValueError("Truncated sparse page")
+        read += size
+        page = bytearray(n)
+        decode_page(data, page)
+        lo = max(start, offset)
+        hi = min(end, start + n)
+        buf[lo - offset : hi - offset] = memoryview(page)[lo - start : hi - start]
+    return read
+
+
+def map_head(path, total_bytes, target):
+    """Read immutable private segments through a temporary copy-on-write mapping.
+
+    The file is opened read-only. ACCESS_COPY permits a ctypes buffer address.
+    The decoder never writes to the map. Keep the entire mapping alive until
+    every pointer into it has gone out of scope.
+    """
+    import mmap
+
+    buf = memoryview(target).cast("B")
+    if (
+        buf.readonly
+        or not 0 < len(buf) <= total_bytes
+        or total_bytes % 4
+        or len(buf) % 4
+    ):
+        raise ValueError("Invalid mapped output")
+    cursor = 0
+    with (
+        path.open("rb") as f,
+        mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_COPY) as blob,
+    ):
+        for offset in range(0, len(buf), PAGE):
+            n = min(PAGE, total_bytes - offset)
+            if cursor + LENGTH.size > len(blob):
+                raise ValueError("Missing page header")
+            (size,) = LENGTH.unpack_from(blob, cursor)
+            cursor += LENGTH.size
+            if not 0 < size <= n + 1 or cursor + size > len(blob):
+                raise ValueError("Invalid mapped page")
+            part = buf[offset : offset + n]
+            dest = part if len(part) == n else bytearray(n)
+            ptr = ct.addressof(ct.c_uint8.from_buffer(dest))
+            src = ct.addressof(ct.c_uint8.from_buffer(blob, cursor))
+            if ptr % 2 or not codec().bf_unpack(src, size, ptr, n // 2):
+                raise ValueError("Invalid compressed content")
+            if len(part) != n:
+                part[:] = memoryview(dest)[: len(part)]
+            cursor += size
+        if len(buf) == total_bytes and cursor != len(blob):
+            raise ValueError("Trailing content in mapped file")
+    return cursor

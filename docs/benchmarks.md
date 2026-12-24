@@ -11,6 +11,7 @@
 | Test | Reference | Result | Records |
 |---|---|---|---|
 | [Native cache](dense_archive.md) | Stock Qwen, 131,072 tokens | 🟢 **28/28** KV layers and **256/256** prefill blocks matched | [Stock](../runs/overnight/native-reference.json) · [Staged](../runs/overnight/staged-native.json) |
+| [Packed cache at 262,144](extended_cache.md) | 7.52 GB raw, extrapolated beyond the configured window | **5.64 GB** on disk. Staged queries peaked at **1.39 GB**. The draft accepted 0/9 proposed tokens | [Build](../runs/research/seg-262144.json) · [Queries](../runs/research/probe-262144-after.json) |
 | [Prompts after the full input](full_reference.md) | Stock MLX-LM after 2,048 tokens | Three readers reproduced the same 12 predictions, hidden and vocabulary fingerprints | [Stock](../runs/research/stock-2560.json) · [Audit](../runs/research/audit-2048.json) |
 | [Grow a packed cache](segmented_dense.md) | Stock MLX-LM at 131,072 tokens | **2.82 GB** on disk, **1.27 GB** build peak and **0.90 GB** batch peak. All 60 predictions matched | [Build](../runs/research/seg-131072.json) · [Batch](../runs/research/seg-131072-query.json) |
 | [Direct reads into MLX](packed_attention.md) | Copying, 28.36 s for 15 individual prompts | **17.86 s** with resident weights, 60/60 predictions matched stock | [Copy](../runs/research/copy-single.json) · [Direct](../runs/research/direct-single.json) |

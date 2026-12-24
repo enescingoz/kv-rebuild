@@ -2,11 +2,12 @@
 
 import argparse
 import json
+from concurrent.futures import wait
 from hashlib import sha256
 from pathlib import Path
 from time import perf_counter
 
-from packed_kv import PAGE, codec, read_head, write_head
+from packed_kv import PAGE, codec, map_head, read_head, write_head
 
 # Two heads, 128 BF16 values per row, stored separately for K and V.
 HEAD_ROW = 128 * 2
@@ -130,6 +131,36 @@ class ParallelArchive(PackedArchive):
             k = first.result()
         self.bytes_read += memoryview(keys).nbytes + memoryview(values).nbytes
         self.packed_read += k + v
+
+
+class MappedArchive(ParallelArchive):
+    """Give each worker disjoint rows. Synchronize even on a decode error."""
+
+    def read_pair(self, layer, head, keys, values):
+        n = memoryview(keys).nbytes
+        if (
+            not 0 < n <= self.size * HEAD_ROW
+            or n % HEAD_ROW
+            or n != memoryview(values).nbytes
+            or not 0 <= layer < LAYERS
+            or head not in (0, 1)
+        ):
+            raise ValueError("Invalid paired read geometry")
+        tasks = []
+        try:
+            for segment in self.segments:
+                start = segment["start"] * HEAD_ROW
+                size = segment["rows"] * HEAD_ROW
+                if start >= n:
+                    break
+                for key, buf in (("k", keys), ("v", values)):
+                    path = segment_path(self.root, segment["start"], layer, head, key)
+                    target = memoryview(buf).cast("B")[start : start + size]
+                    tasks.append(self.pool.submit(map_head, path, size, target))
+        finally:
+            wait(tasks)
+        self.packed_read += sum(t.result() for t in tasks)
+        self.bytes_read += 2 * n
 
 
 def convert(root, reference, directory):

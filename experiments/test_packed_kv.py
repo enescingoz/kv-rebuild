@@ -13,15 +13,70 @@ from packed_archive import (
     FORMAT,
     HEAD_ROW,
     LAYERS,
+    MappedArchive,
     PackedArchive,
     ParallelArchive,
     segment_path,
     write_segment,
 )
-from packed_kv import PAGE, decode_page, encode_page, read_head, write_head
+from packed_kv import (
+    PAGE,
+    decode_page,
+    encode_page,
+    map_head,
+    read_head,
+    read_range,
+    write_head,
+)
 
 
 class PackedKVTests(unittest.TestCase):
+    def test_mapped_malformed_frames(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "frame.kvp"
+            for content in (
+                b"x",
+                bytes(4),
+                b"\x04\x00\x00\x00abc",
+                b"\x04\x00\x00\x00\xf4xxx",
+            ):
+                path.write_bytes(content)
+                with self.assertRaises(ValueError):
+                    map_head(path, 4, bytearray(4))
+            path.unlink()
+            raw = np.arange(65536, dtype="<u2").tobytes()
+            write_segment(path, raw)
+            dst = bytearray(len(raw))
+            self.assertEqual(map_head(path, len(raw), dst), path.stat().st_size)
+            self.assertEqual(dst, raw)
+            path.write_bytes(path.read_bytes() + b"bad")
+            with self.assertRaisesRegex(ValueError, "Trailing"):
+                map_head(path, len(raw), dst)
+
+    def test_sparse_pages(self):
+        raw = bytes(PAGE) + b"\x01\x02\x40\x80" * (PAGE // 4) + b"abcd" * 75
+        stream = io.BytesIO()
+        total = write_head(stream, raw)
+        for pos, size in [
+            (0, 4),
+            (PAGE - 4, 8),
+            (PAGE, 16),
+            (2 * PAGE - 4, 304),
+            (2 * PAGE, 300),
+        ]:
+            stream.seek(0)
+            buf = bytearray(size)
+            used = read_range(stream, len(raw), pos, buf)
+            self.assertEqual(buf, raw[pos : pos + size])
+            self.assertLess(used, total)
+        for pos in (-4, 1, len(raw) - 2, len(raw)):
+            with self.assertRaises(ValueError):
+                read_range(stream, len(raw), pos, bytearray(4))
+        with self.assertRaises(ValueError):
+            read_range(
+                io.BytesIO(stream.getvalue()[:-1]), len(raw), 2 * PAGE, bytearray(4)
+            )
+
     def roundtrip(self, values):
         data = bytes(encode_page(values))
         decoded = bytearray(values.nbytes)
@@ -112,6 +167,16 @@ class PackedKVTests(unittest.TestCase):
                 self.assertTrue(np.all(v == k + 1))
                 self.assertEqual(parallel.bytes_read, 8 * HEAD_ROW)
                 self.assertGreater(parallel.packed_read, 0)
+            with ThreadPoolExecutor(4) as pool:
+                mapped = MappedArchive(root, identity, pool)
+                mk, mv = np.empty_like(k), np.empty_like(v)
+                mapped.read_pair(17, 1, mk, mv)
+                np.testing.assert_array_equal(mk, k)
+                np.testing.assert_array_equal(mv, v)
+                self.assertEqual(mapped.packed_read, parallel.packed_read)
+                self.assertEqual(mapped.bytes_read, parallel.bytes_read)
+                with self.assertRaises(ValueError):
+                    mapped.read_pair(17, 1, mk, mv[:1])
             with self.assertRaises(ValueError):
                 PackedArchive(root, {"tokens": 4})
             with self.assertRaises(ValueError):
