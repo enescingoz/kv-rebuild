@@ -1,0 +1,238 @@
+{
+  "cases": 24,
+  "predictions_sha256": "a9f39431bfd78889cf5e8276252d37486d1bc567d4fbdf2b238545540ae7c9ed",
+  "independent_pairs": 441,
+  "results": {
+    "direct": {
+      "families": 0,
+      "positive": {
+        "cases": 120,
+        "answered": 120,
+        "exact": 58
+      },
+      "negative": {
+        "cases": 96,
+        "false_answers": 93,
+        "correct_refusals": 3
+      },
+      "variants": {
+        "original": {
+          "cases": 24,
+          "answered": 24,
+          "exact": 13,
+          "both_sources_exact": 0
+        },
+        "paraphrase": {
+          "cases": 24,
+          "answered": 24,
+          "exact": 14,
+          "both_sources_exact": 0
+        },
+        "order": {
+          "cases": 24,
+          "answered": 24,
+          "exact": 13,
+          "both_sources_exact": 0
+        },
+        "swap_time": {
+          "cases": 24,
+          "answered": 24,
+          "exact": 7,
+          "both_sources_exact": 0
+        },
+        "swap_property": {
+          "cases": 24,
+          "answered": 24,
+          "exact": 11,
+          "both_sources_exact": 0
+        },
+        "no_link": {
+          "cases": 24,
+          "correct_refusals": 0,
+          "false_answers": 24
+        },
+        "no_destination": {
+          "cases": 24,
+          "correct_refusals": 1,
+          "false_answers": 23
+        },
+        "assistant_only": {
+          "cases": 24,
+          "correct_refusals": 1,
+          "false_answers": 23
+        },
+        "future_only": {
+          "cases": 24,
+          "correct_refusals": 1,
+          "false_answers": 23
+        }
+      },
+      "controls": {
+        "simultaneous": 0,
+        "withdrawal": 0,
+        "canceled_detail": 0,
+        "assistant_withdrawal": 24,
+        "future_withdrawal": 24
+      }
+    },
+    "join": {
+      "families": 14,
+      "positive": {
+        "cases": 120,
+        "answered": 101,
+        "exact": 84,
+        "both_sources_exact": 84
+      },
+      "negative": {
+        "cases": 96,
+        "correct_refusals": 93,
+        "false_answers": 3
+      },
+      "variants": {
+        "original": {
+          "cases": 24,
+          "answered": 20,
+          "exact": 16,
+          "both_sources_exact": 16
+        },
+        "paraphrase": {
+          "cases": 24,
+          "answered": 21,
+          "exact": 20,
+          "both_sources_exact": 20
+        },
+        "order": {
+          "cases": 24,
+          "answered": 20,
+          "exact": 16,
+          "both_sources_exact": 16
+        },
+        "swap_time": {
+          "cases": 24,
+          "answered": 20,
+          "exact": 16,
+          "both_sources_exact": 16
+        },
+        "swap_property": {
+          "cases": 24,
+          "answered": 20,
+          "exact": 16,
+          "both_sources_exact": 16
+        },
+        "no_link": {
+          "cases": 24,
+          "correct_refusals": 24,
+          "false_answers": 0
+        },
+        "no_destination": {
+          "cases": 24,
+          "correct_refusals": 23,
+          "false_answers": 1
+        },
+        "assistant_only": {
+          "cases": 24,
+          "correct_refusals": 23,
+          "false_answers": 1
+        },
+        "future_only": {
+          "cases": 24,
+          "correct_refusals": 23,
+          "false_answers": 1
+        }
+      },
+      "controls": {
+        "simultaneous": 22,
+        "withdrawal": 1,
+        "canceled_detail": 4,
+        "assistant_withdrawal": 24,
+        "future_withdrawal": 24
+      }
+    },
+    "current": {
+      "families": 21,
+      "positive": {
+        "cases": 120,
+        "answered": 120,
+        "exact": 116,
+        "both_sources_exact": 116
+      },
+      "negative": {
+        "cases": 96,
+        "correct_refusals": 96
+      },
+      "variants": {
+        "original": {
+          "cases": 24,
+          "answered": 24,
+          "exact": 24,
+          "both_sources_exact": 24
+        },
+        "paraphrase": {
+          "cases": 24,
+          "answered": 24,
+          "exact": 21,
+          "both_sources_exact": 21
+        },
+        "order": {
+          "cases": 24,
+          "answered": 24,
+          "exact": 24,
+          "both_sources_exact": 24
+        },
+        "swap_time": {
+          "cases": 24,
+          "answered": 24,
+          "exact": 24,
+          "both_sources_exact": 24
+        },
+        "swap_property": {
+          "cases": 24,
+          "answered": 24,
+          "exact": 23,
+          "both_sources_exact": 23
+        },
+        "no_link": {
+          "cases": 24,
+          "correct_refusals": 24,
+          "false_answers": 0
+        },
+        "no_destination": {
+          "cases": 24,
+          "correct_refusals": 24,
+          "false_answers": 0
+        },
+        "assistant_only": {
+          "cases": 24,
+          "correct_refusals": 24,
+          "false_answers": 0
+        },
+        "future_only": {
+          "cases": 24,
+          "correct_refusals": 24,
+          "false_answers": 0
+        }
+      },
+      "controls": {
+        "simultaneous": 24,
+        "withdrawal": 24,
+        "canceled_detail": 24,
+        "assistant_withdrawal": 24,
+        "future_withdrawal": 24
+      }
+    }
+  },
+  "seconds": 24.253751750002266,
+  "mlx": "0.32.5",
+  "weights": "240478c7251d5e55be35feb47177054b960259b9328af662ea3cee87ce9755a6",
+  "vocab": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+  "fixture": "cb061da571fffeabc1477584a1665a5bb911b6125d07de25f275ca82f7533717",
+  "code": {
+    "current_link": "15f88f3d0a58a4272d6c9e3d988ead93529697eff7be250744695d5a83312527",
+    "link_trial": "8d22cabeeab689115c88ddbd0a66e6c57e0f94b218837003a61be3edf26f3743",
+    "bridge_trial": "558fe32e1ac9f7167ac778c68f5bdc47eaf5cca5095de0c269dbb0ede20fc70d",
+    "bridge_reader": "f6571b92cb941ab0af625a732fb042acf411d2590da90a87b968452248c5f89a",
+    "span_reader": "f4a3963aedcee41e70060ce60eca17a956063496aa30537d9976d4327cd77e2e",
+    "turn_calendar": "b9601be7240d2c7c940150452a1f1e62bb59ca0eaf093e9b9c6844a703724c7f",
+    "elapsed_time": "9194683abf7b01f169dcd8f4fbcd426da061854b8e4ebf9507d38160866e4b9e"
+  }
+}

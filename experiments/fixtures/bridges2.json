@@ -1,0 +1,1282 @@
+[
+  {
+    "events": [
+      [
+        "user",
+        "I get my groceries delivered by Moss & Finch."
+      ],
+      [
+        "user",
+        "I get my groceries delivered by Little Red Basket."
+      ],
+      [
+        "user",
+        "Moss & Finch delivers groceries in paper bags."
+      ],
+      [
+        "user",
+        "Little Red Basket delivers groceries in cloth bags."
+      ],
+      [
+        "user",
+        "I get my dry cleaning delivered in plastic bags."
+      ]
+    ],
+    "first": "Who delivers my groceries these days?",
+    "second": "What does {bridge} deliver groceries in?",
+    "question": "What kind of bags does my current grocery delivery service use?",
+    "paraphrase": "How are my groceries bagged by the people who bring them to me now?",
+    "old": "Moss & Finch",
+    "new": "Little Red Basket",
+    "before": "paper bags",
+    "after": "cloth bags"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My knitting forum moderator goes by rubi."
+      ],
+      [
+        "user",
+        "My knitting forum moderator goes by dex9."
+      ],
+      [
+        "user",
+        "rubi makes bookmarks out of blue wool."
+      ],
+      [
+        "user",
+        "dex9 makes bookmarks out of red felt."
+      ],
+      [
+        "user",
+        "A member of the knitting forum makes bookmarks from ribbon."
+      ]
+    ],
+    "first": "What is the username of my current knitting forum moderator?",
+    "second": "What does {bridge} make bookmarks out of?",
+    "question": "What does the moderator of my knitting forum use to make bookmarks?",
+    "paraphrase": "What material goes into the bookmarks made by the person moderating my knitting group online?",
+    "old": "rubi",
+    "new": "dex9",
+    "before": "blue wool",
+    "after": "red felt"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My carpool uses pickup point P4."
+      ],
+      [
+        "user",
+        "My carpool uses pickup point Q17."
+      ],
+      [
+        "user",
+        "Pickup point P4 is beside the fountain."
+      ],
+      [
+        "user",
+        "Pickup point Q17 is under the clock."
+      ],
+      [
+        "user",
+        "The taxi pickup point is near the flagpole."
+      ]
+    ],
+    "first": "Which pickup point does my carpool use now?",
+    "second": "Where is pickup point {bridge}?",
+    "question": "Where is the pickup point my carpool uses now?",
+    "paraphrase": "Where should I wait for my current shared ride?",
+    "old": "P4",
+    "new": "Q17",
+    "before": "beside the fountain",
+    "after": "under the clock"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "Mae Lin arranges the flowers for my stall."
+      ],
+      [
+        "user",
+        "Jules Reed arranges the flowers for my stall."
+      ],
+      [
+        "user",
+        "Mae Lin puts sunflowers in the center of each bouquet."
+      ],
+      [
+        "user",
+        "Jules Reed puts daisies in the center of each bouquet."
+      ],
+      [
+        "user",
+        "The flower stall next to mine uses lilies in the center."
+      ]
+    ],
+    "first": "Who arranges flowers for my stall now?",
+    "second": "Which flowers does {bridge} put in the center of each bouquet?",
+    "question": "Which flowers go in the center of each bouquet made by my current stall florist?",
+    "paraphrase": "What blooms does the person arranging flowers for my stall place in the middle?",
+    "old": "Mae Lin",
+    "new": "Jules Reed",
+    "before": "sunflowers",
+    "after": "daisies"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "Our patchwork circle meets at Tern House."
+      ],
+      [
+        "user",
+        "Our patchwork circle meets at The Old Mill."
+      ],
+      [
+        "user",
+        "The entrance to Tern House has a spiral staircase."
+      ],
+      [
+        "user",
+        "The entrance to The Old Mill has a ramp."
+      ],
+      [
+        "user",
+        "The side entrance to the fabric shop has a lift."
+      ]
+    ],
+    "first": "Where does our patchwork circle meet now?",
+    "second": "What does the entrance to {bridge} have?",
+    "question": "What does the entrance to our current patchwork meeting place have?",
+    "paraphrase": "What feature will I find at the entrance where our quilting group gathers these days?",
+    "old": "Tern House",
+    "new": "The Old Mill",
+    "before": "a spiral staircase",
+    "after": "a ramp"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My online chess opponent plays as sail7."
+      ],
+      [
+        "user",
+        "My online chess opponent plays as mango."
+      ],
+      [
+        "user",
+        "sail7 plays blitz on Saturday."
+      ],
+      [
+        "user",
+        "mango plays blitz on Wednesday."
+      ],
+      [
+        "user",
+        "My chess coach plays blitz on Monday."
+      ]
+    ],
+    "first": "Which handle does my online chess opponent use now?",
+    "second": "On what day does {bridge} play blitz?",
+    "question": "When does my current online chess opponent play blitz?",
+    "paraphrase": "Which day of the week does the player I face online play speed chess?",
+    "old": "sail7",
+    "new": "mango",
+    "before": "Saturday",
+    "after": "Wednesday"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My favorite walking trail is Lime Loop."
+      ],
+      [
+        "user",
+        "My favorite walking trail is Oak Ridge."
+      ],
+      [
+        "user",
+        "The main landmark on Lime Loop is a waterfall."
+      ],
+      [
+        "user",
+        "The main landmark on Oak Ridge is a stone arch."
+      ],
+      [
+        "user",
+        "There is a bridge on the cycling trail."
+      ]
+    ],
+    "first": "Which walking trail is my favorite now?",
+    "second": "What is the main landmark on {bridge}?",
+    "question": "What is the main landmark on my favorite walking trail?",
+    "paraphrase": "What sight is the highlight of the path I like best for walks these days?",
+    "old": "Lime Loop",
+    "new": "Oak Ridge",
+    "before": "waterfall",
+    "after": "stone arch"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I store my camera gear in box A-12."
+      ],
+      [
+        "user",
+        "I store my camera gear in box B-30."
+      ],
+      [
+        "user",
+        "Box A-12 sits on the bottom shelf."
+      ],
+      [
+        "user",
+        "Box B-30 sits on the top shelf."
+      ],
+      [
+        "user",
+        "The box of lenses for the telescope sits on the middle shelf."
+      ]
+    ],
+    "first": "Which box holds my camera gear at present?",
+    "second": "What shelf is box {bridge} on?",
+    "question": "Which shelf is my camera gear box on?",
+    "paraphrase": "Where on the shelving unit is the container I use for photography equipment?",
+    "old": "A-12",
+    "new": "B-30",
+    "before": "bottom shelf",
+    "after": "top shelf"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "Nico Vale mixes the drinks at our neighborhood picnic."
+      ],
+      [
+        "user",
+        "Jo Park mixes the drinks at our neighborhood picnic."
+      ],
+      [
+        "user",
+        "Nico Vale adds peach to the iced tea."
+      ],
+      [
+        "user",
+        "Jo Park adds lime to the iced tea."
+      ],
+      [
+        "user",
+        "My neighbor adds raspberry to the lemonade at the picnic."
+      ]
+    ],
+    "first": "Who mixes drinks at our neighborhood picnic now?",
+    "second": "What does {bridge} add to iced tea?",
+    "question": "What does the person mixing drinks at our neighborhood picnic add to iced tea?",
+    "paraphrase": "Which flavor goes into the cold tea prepared by our current picnic drink maker?",
+    "old": "Nico Vale",
+    "new": "Jo Park",
+    "before": "peach",
+    "after": "lime"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My zine is printed by Harbor Light Press."
+      ],
+      [
+        "user",
+        "My zine is printed by Four Oaks Editions."
+      ],
+      [
+        "user",
+        "Harbor Light Press prints titles in gold foil."
+      ],
+      [
+        "user",
+        "Four Oaks Editions prints titles in black ink."
+      ],
+      [
+        "user",
+        "The printer of the school paper uses green ink for titles."
+      ]
+    ],
+    "first": "Who prints my zine these days?",
+    "second": "What does {bridge} use to print titles?",
+    "question": "What does my current zine printer use for titles?",
+    "paraphrase": "How does the company making my little magazine print the headings?",
+    "old": "Harbor Light Press",
+    "new": "Four Oaks Editions",
+    "before": "gold foil",
+    "after": "black ink"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I use locker J2 after swimming."
+      ],
+      [
+        "user",
+        "I use locker N6 after swimming."
+      ],
+      [
+        "user",
+        "Locker J2 has a blue door."
+      ],
+      [
+        "user",
+        "Locker N6 has a orange door."
+      ],
+      [
+        "user",
+        "My gym locker has a yellow door."
+      ]
+    ],
+    "first": "Which locker do I use after I swim now?",
+    "second": "What color is the door on locker {bridge}?",
+    "question": "What color is the door of the locker I use after swimming?",
+    "paraphrase": "What shade is the front of my current pool locker?",
+    "old": "J2",
+    "new": "N6",
+    "before": "blue",
+    "after": "orange"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My birthday cake comes from Larkspur."
+      ],
+      [
+        "user",
+        "My birthday cake comes from Bayberry."
+      ],
+      [
+        "user",
+        "Larkspur flavors its buttercream with vanilla."
+      ],
+      [
+        "user",
+        "Bayberry flavors its buttercream with cardamom."
+      ],
+      [
+        "user",
+        "The shop we use for cupcakes flavors its frosting with coffee."
+      ]
+    ],
+    "first": "Where do I get my birthday cake now?",
+    "second": "What does {bridge} flavor its buttercream with?",
+    "question": "What does my birthday cake supplier put in the buttercream for flavor?",
+    "paraphrase": "Which flavoring does the bakery making my birthday cake currently use for the icing?",
+    "old": "Larkspur",
+    "new": "Bayberry",
+    "before": "vanilla",
+    "after": "cardamom"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I follow the game streamer called echofox."
+      ],
+      [
+        "user",
+        "I follow the game streamer called minty."
+      ],
+      [
+        "user",
+        "echofox streams games with a desert backdrop."
+      ],
+      [
+        "user",
+        "minty streams games with a jungle backdrop."
+      ],
+      [
+        "user",
+        "My brother streams games against a space backdrop."
+      ]
+    ],
+    "first": "Which game streamer do I follow now?",
+    "second": "What backdrop does {bridge} use for streaming?",
+    "question": "What kind of backdrop does the game streamer I follow use?",
+    "paraphrase": "What scenery is behind the gamer whose streams I watch these days?",
+    "old": "echofox",
+    "new": "minty",
+    "before": "desert",
+    "after": "jungle"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I book my harbor walks through River and Rail."
+      ],
+      [
+        "user",
+        "I book my harbor walks through Golden Hour Tours."
+      ],
+      [
+        "user",
+        "The first stop with River and Rail is the lighthouse."
+      ],
+      [
+        "user",
+        "The first stop with Golden Hour Tours is the fish market."
+      ],
+      [
+        "user",
+        "The boat tour makes its first stop at the island."
+      ]
+    ],
+    "first": "Which company do I book harbor walks through now?",
+    "second": "What is the first stop with {bridge}?",
+    "question": "What is the first stop on a walk with my current harbor tour company?",
+    "paraphrase": "Where does the company that arranges my waterfront walks stop first?",
+    "old": "River and Rail",
+    "new": "Golden Hour Tours",
+    "before": "lighthouse",
+    "after": "fish market"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My workout buddy is Zia."
+      ],
+      [
+        "user",
+        "My workout buddy is Kofi."
+      ],
+      [
+        "user",
+        "Zia competes in rowing."
+      ],
+      [
+        "user",
+        "Kofi competes in fencing."
+      ],
+      [
+        "user",
+        "My trainer competes in archery."
+      ]
+    ],
+    "first": "Who is my workout buddy now?",
+    "second": "What sport does {bridge} compete in?",
+    "question": "What sport does my current workout buddy compete in?",
+    "paraphrase": "Which event does the person I exercise with these days enter competitively?",
+    "old": "Zia",
+    "new": "Kofi",
+    "before": "rowing",
+    "after": "fencing"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I picked the tile design R55 for my backsplash."
+      ],
+      [
+        "user",
+        "I picked the tile design T08 for my backsplash."
+      ],
+      [
+        "user",
+        "Design R55 is made from recycled glass."
+      ],
+      [
+        "user",
+        "Design T08 is made from clay."
+      ],
+      [
+        "user",
+        "I picked porcelain tiles for the bathroom floor."
+      ]
+    ],
+    "first": "Which tile design have I picked for my backsplash now?",
+    "second": "What is design {bridge} made from?",
+    "question": "What is the tile design I picked for my backsplash made from?",
+    "paraphrase": "Which material goes into the tiles I currently want behind my kitchen counter?",
+    "old": "R55",
+    "new": "T08",
+    "before": "recycled glass",
+    "after": "clay"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "Tess Mora leads my dog walking group."
+      ],
+      [
+        "user",
+        "Eli Quinn leads my dog walking group."
+      ],
+      [
+        "user",
+        "Tess Mora starts walks at the bench by the lake."
+      ],
+      [
+        "user",
+        "Eli Quinn starts walks at the kiosk near the gate."
+      ],
+      [
+        "user",
+        "The dog training class starts at the wooden fence."
+      ]
+    ],
+    "first": "Who leads my dog walking group at present?",
+    "second": "Where does {bridge} start walks?",
+    "question": "Where does my current dog walking group leader start walks?",
+    "paraphrase": "What is the starting point used by the person who leads our dog walks nowadays?",
+    "old": "Tess Mora",
+    "new": "Eli Quinn",
+    "before": "bench by the lake",
+    "after": "kiosk near the gate"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My go-to radio show is Small Hours."
+      ],
+      [
+        "user",
+        "My go-to radio show is Signal Hill."
+      ],
+      [
+        "user",
+        "Small Hours opens each episode with jazz music."
+      ],
+      [
+        "user",
+        "Signal Hill opens each episode with folk music."
+      ],
+      [
+        "user",
+        "The late news opens with classical music."
+      ]
+    ],
+    "first": "What is my go-to radio show now?",
+    "second": "Which kind of music opens each episode of {bridge}?",
+    "question": "Which kind of music opens my current go-to radio show?",
+    "paraphrase": "What style of music starts the broadcast I listen to most these days?",
+    "old": "Small Hours",
+    "new": "Signal Hill",
+    "before": "jazz",
+    "after": "folk"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "The hamster I care for at the shelter is named pogo."
+      ],
+      [
+        "user",
+        "The hamster I care for at the shelter is named dotty."
+      ],
+      [
+        "user",
+        "pogo likes to hide dried peas in the bedding."
+      ],
+      [
+        "user",
+        "dotty likes to hide melon seeds in the bedding."
+      ],
+      [
+        "user",
+        "The gerbil hides sunflower seeds under its wheel."
+      ]
+    ],
+    "first": "Which hamster do I care for at the shelter now?",
+    "second": "What does {bridge} hide in the bedding?",
+    "question": "What does the shelter hamster I care for hide in the bedding?",
+    "paraphrase": "Which snack gets tucked away by the hamster currently in my care?",
+    "old": "pogo",
+    "new": "dotty",
+    "before": "dried peas",
+    "after": "melon seeds"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I sell my crafts at the Marsh End market."
+      ],
+      [
+        "user",
+        "I sell my crafts at the Sundial market."
+      ],
+      [
+        "user",
+        "The Marsh End market takes wooden tokens at the snack tent."
+      ],
+      [
+        "user",
+        "The Sundial market takes paper tickets at the snack tent."
+      ],
+      [
+        "user",
+        "The farmers market takes coins at the snack tent."
+      ]
+    ],
+    "first": "Which market do I sell my crafts at now?",
+    "second": "What does the {bridge} market take at its snack tent?",
+    "question": "What does the snack tent at my current craft market take for payment?",
+    "paraphrase": "How do I pay for snacks at the market where I sell my handmade goods these days?",
+    "old": "Marsh End",
+    "new": "Sundial",
+    "before": "wooden tokens",
+    "after": "paper tickets"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My usual laundry detergent is formula C36."
+      ],
+      [
+        "user",
+        "My usual laundry detergent is formula T9."
+      ],
+      [
+        "user",
+        "Formula C36 is labeled lavender."
+      ],
+      [
+        "user",
+        "Formula T9 is labeled unscented."
+      ],
+      [
+        "user",
+        "The fabric softener is labeled pine."
+      ]
+    ],
+    "first": "Which detergent formula do I normally use now?",
+    "second": "How is formula {bridge} labeled?",
+    "question": "What scent label is on my usual laundry detergent formula?",
+    "paraphrase": "What does the fragrance label say on the detergent I use for washing clothes now?",
+    "old": "C36",
+    "new": "T9",
+    "before": "lavender",
+    "after": "unscented"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "Rae Kim teaches me to sail."
+      ],
+      [
+        "user",
+        "Beau West teaches me to sail."
+      ],
+      [
+        "user",
+        "Rae Kim starts beginners with square knots."
+      ],
+      [
+        "user",
+        "Beau West starts beginners with slip knots."
+      ],
+      [
+        "user",
+        "The climbing instructor starts with figure eights."
+      ]
+    ],
+    "first": "Who teaches me sailing now?",
+    "second": "Which knots does {bridge} start beginners with?",
+    "question": "Which knots does my current sailing teacher start beginners with?",
+    "paraphrase": "What knots are taught first by the person who shows me how to sail?",
+    "old": "Rae Kim",
+    "new": "Beau West",
+    "before": "square knots",
+    "after": "slip knots"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I take the Twilight Express train to visit my cousins."
+      ],
+      [
+        "user",
+        "I take the Silver Comet train to visit my cousins."
+      ],
+      [
+        "user",
+        "The buffet on the Twilight Express is in carriage five."
+      ],
+      [
+        "user",
+        "The buffet on the Silver Comet is in carriage eight."
+      ],
+      [
+        "user",
+        "The buffet on my work train is in carriage two."
+      ]
+    ],
+    "first": "Which train do I take to visit my cousins now?",
+    "second": "Which carriage has the buffet on the {bridge}?",
+    "question": "Which carriage has the buffet on the train I take to visit my cousins?",
+    "paraphrase": "Where do they serve food on the rail service I currently use for trips to see my cousins?",
+    "old": "Twilight Express",
+    "new": "Silver Comet",
+    "before": "carriage five",
+    "after": "carriage eight"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "The artist I commission online uses the name tala3."
+      ],
+      [
+        "user",
+        "The artist I commission online uses the name lumen."
+      ],
+      [
+        "user",
+        "tala3 specializes in pencil sketches."
+      ],
+      [
+        "user",
+        "lumen specializes in collages."
+      ],
+      [
+        "user",
+        "An artist I follow at the local gallery specializes in murals."
+      ]
+    ],
+    "first": "Which name does the artist I commission online use now?",
+    "second": "What does {bridge} specialize in?",
+    "question": "What does the artist I currently commission online specialize in?",
+    "paraphrase": "Which type of artwork is the specialty of the person I pay for art on the web?",
+    "old": "tala3",
+    "new": "lumen",
+    "before": "pencil sketches",
+    "after": "collages"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I take my repair classes at North Bank Co-op."
+      ],
+      [
+        "user",
+        "I take my repair classes at Green Door Workshop."
+      ],
+      [
+        "user",
+        "North Bank Co-op lends out safety goggles at the front desk."
+      ],
+      [
+        "user",
+        "Green Door Workshop lends out ear defenders at the front desk."
+      ],
+      [
+        "user",
+        "The bike repair stand lends out tire levers."
+      ]
+    ],
+    "first": "Where do I take repair classes these days?",
+    "second": "What can I borrow at the front desk of {bridge}?",
+    "question": "What can I borrow at the front desk where I take repair classes?",
+    "paraphrase": "Which equipment does the place that runs my current repair lessons lend out at reception?",
+    "old": "North Bank Co-op",
+    "new": "Green Door Workshop",
+    "before": "safety goggles",
+    "after": "ear defenders"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "Fern is my chili cook-off teammate."
+      ],
+      [
+        "user",
+        "Mako is my chili cook-off teammate."
+      ],
+      [
+        "user",
+        "Fern seasons the beans with cumin."
+      ],
+      [
+        "user",
+        "Mako seasons the beans with paprika."
+      ],
+      [
+        "user",
+        "The cook-off judge seasons beans with oregano."
+      ]
+    ],
+    "first": "Who is my chili cook-off teammate now?",
+    "second": "What does {bridge} season the beans with?",
+    "question": "What does my current chili cook-off teammate season the beans with?",
+    "paraphrase": "Which spice goes into the beans made by my partner in the chili contest?",
+    "old": "Fern",
+    "new": "Mako",
+    "before": "cumin",
+    "after": "paprika"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My plot in the community garden is B4."
+      ],
+      [
+        "user",
+        "My plot in the community garden is C21."
+      ],
+      [
+        "user",
+        "Plot B4 has strawberries in clay pots."
+      ],
+      [
+        "user",
+        "Plot C21 has strawberries in hanging baskets."
+      ],
+      [
+        "user",
+        "The demonstration plot has strawberries in raised beds."
+      ]
+    ],
+    "first": "Which community garden plot is mine now?",
+    "second": "What are the strawberries in on plot {bridge}?",
+    "question": "What are the strawberries planted in on my community garden plot?",
+    "paraphrase": "Which containers hold the berries in the shared garden space I use these days?",
+    "old": "B4",
+    "new": "C21",
+    "before": "clay pots",
+    "after": "hanging baskets"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I use the Paper Kite studio for my portraits."
+      ],
+      [
+        "user",
+        "I use the South Star studio for my portraits."
+      ],
+      [
+        "user",
+        "The Paper Kite studio has a door of frosted glass."
+      ],
+      [
+        "user",
+        "The South Star studio has a door of plain glass."
+      ],
+      [
+        "user",
+        "The photo booth has a door of clear plastic."
+      ]
+    ],
+    "first": "Which studio do I use for portraits now?",
+    "second": "What is the door at the {bridge} studio made of?",
+    "question": "What is the door at my current portrait studio made of?",
+    "paraphrase": "What sort of glass is in the door where I get my portraits taken these days?",
+    "old": "Paper Kite",
+    "new": "South Star",
+    "before": "frosted glass",
+    "after": "plain glass"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "Gio Tan paints faces at my street fair booth."
+      ],
+      [
+        "user",
+        "Ava Noor paints faces at my street fair booth."
+      ],
+      [
+        "user",
+        "Gio Tan is best known for painting a dragon design."
+      ],
+      [
+        "user",
+        "Ava Noor is best known for painting a owl design."
+      ],
+      [
+        "user",
+        "The painter at the next booth is known for a butterfly design."
+      ]
+    ],
+    "first": "Who paints faces at my street fair booth now?",
+    "second": "What design is {bridge} best known for painting?",
+    "question": "What is the signature design of the person painting faces at my street fair booth?",
+    "paraphrase": "Which picture is my current fair booth face painter famous for?",
+    "old": "Gio Tan",
+    "new": "Ava Noor",
+    "before": "dragon",
+    "after": "owl"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My favorite candle scent is Jasper Bay."
+      ],
+      [
+        "user",
+        "My favorite candle scent is Lowland Green."
+      ],
+      [
+        "user",
+        "The base note in Jasper Bay is cedar."
+      ],
+      [
+        "user",
+        "The base note in Lowland Green is oak."
+      ],
+      [
+        "user",
+        "The base note in my room spray is sandalwood."
+      ]
+    ],
+    "first": "Which candle scent is my favorite now?",
+    "second": "What is the base note in {bridge}?",
+    "question": "What is the base note in my current favorite candle scent?",
+    "paraphrase": "Which fragrance forms the base of the candle I like most these days?",
+    "old": "Jasper Bay",
+    "new": "Lowland Green",
+    "before": "cedar",
+    "after": "oak"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I practice languages online with opal42."
+      ],
+      [
+        "user",
+        "I practice languages online with zephyr."
+      ],
+      [
+        "user",
+        "opal42 teaches French on weekends."
+      ],
+      [
+        "user",
+        "zephyr teaches Italian on weekends."
+      ],
+      [
+        "user",
+        "I listen to a weekend podcast that teaches German."
+      ]
+    ],
+    "first": "Who is my online language practice partner now?",
+    "second": "What language does {bridge} teach on weekends?",
+    "question": "What language does my online practice partner teach on weekends?",
+    "paraphrase": "Which language is taught at weekends by the person I currently practice with online?",
+    "old": "opal42",
+    "new": "zephyr",
+    "before": "French",
+    "after": "Italian"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My local history group meets at West Meadow Hall."
+      ],
+      [
+        "user",
+        "My local history group meets at Little Brook Center."
+      ],
+      [
+        "user",
+        "At West Meadow Hall the sign-in table is in the foyer."
+      ],
+      [
+        "user",
+        "At Little Brook Center the sign-in table is in the courtyard."
+      ],
+      [
+        "user",
+        "The sign-in table for the history museum is in the lobby."
+      ]
+    ],
+    "first": "Where does my local history group meet now?",
+    "second": "Where is the sign-in table at {bridge}?",
+    "question": "Where is the sign-in table at my current local history group venue?",
+    "paraphrase": "Where can I sign in at the place our neighborhood history club gathers these days?",
+    "old": "West Meadow Hall",
+    "new": "Little Brook Center",
+    "before": "foyer",
+    "after": "courtyard"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I am using edition K7 for my bookbinding course."
+      ],
+      [
+        "user",
+        "I am using edition V15 for my bookbinding course."
+      ],
+      [
+        "user",
+        "Edition K7 is a hardcover."
+      ],
+      [
+        "user",
+        "Edition V15 is a paperback."
+      ],
+      [
+        "user",
+        "The book I use for my calligraphy course is a spiral notebook."
+      ]
+    ],
+    "first": "Which edition do I use for my bookbinding course now?",
+    "second": "What binding does edition {bridge} have?",
+    "question": "What binding does the edition I use for my bookbinding course have?",
+    "paraphrase": "What type of cover is on my current bookbinding class book?",
+    "old": "K7",
+    "new": "V15",
+    "before": "hardcover",
+    "after": "paperback"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My jam making partner is Iris Bell."
+      ],
+      [
+        "user",
+        "My jam making partner is Theo Shaw."
+      ],
+      [
+        "user",
+        "Iris Bell picks strawberries for jam."
+      ],
+      [
+        "user",
+        "Theo Shaw picks blackberries for jam."
+      ],
+      [
+        "user",
+        "The pie baker picks cherries for pies."
+      ]
+    ],
+    "first": "Who is my partner for making jam now?",
+    "second": "Which fruit does {bridge} pick for jam?",
+    "question": "Which fruit does my current jam making partner pick?",
+    "paraphrase": "What berries does the person who makes preserves with me gather?",
+    "old": "Iris Bell",
+    "new": "Theo Shaw",
+    "before": "strawberries",
+    "after": "blackberries"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I volunteer for the Bay Watchers beach cleanup crew."
+      ],
+      [
+        "user",
+        "I volunteer for the Dawn Patrol beach cleanup crew."
+      ],
+      [
+        "user",
+        "The Bay Watchers crew issues binoculars to each volunteer."
+      ],
+      [
+        "user",
+        "The Dawn Patrol crew issues a clipboard to each volunteer."
+      ],
+      [
+        "user",
+        "The river cleanup crew issues gloves to everyone."
+      ]
+    ],
+    "first": "Which beach cleanup crew do I volunteer for now?",
+    "second": "What does the {bridge} crew issue to each volunteer?",
+    "question": "What does my beach cleanup crew issue to each volunteer?",
+    "paraphrase": "What equipment do I get from the group I help clean the beach with these days?",
+    "old": "Bay Watchers",
+    "new": "Dawn Patrol",
+    "before": "binoculars",
+    "after": "a clipboard"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I order bracelets from an online seller called mika."
+      ],
+      [
+        "user",
+        "I order bracelets from an online seller called sol5."
+      ],
+      [
+        "user",
+        "mika strings the beads on braided cord."
+      ],
+      [
+        "user",
+        "sol5 strings the beads on copper wire."
+      ],
+      [
+        "user",
+        "The necklace seller strings beads on nylon thread."
+      ]
+    ],
+    "first": "Which online seller do I order bracelets from now?",
+    "second": "What does {bridge} string the beads on?",
+    "question": "What does my current online bracelet seller string the beads on?",
+    "paraphrase": "What holds the beads together on the bracelets I get from the web these days?",
+    "old": "mika",
+    "new": "sol5",
+    "before": "braided cord",
+    "after": "copper wire"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I go to trivia night at Amber Room."
+      ],
+      [
+        "user",
+        "I go to trivia night at The Lantern Loft."
+      ],
+      [
+        "user",
+        "Amber Room seats trivia teams at round tables."
+      ],
+      [
+        "user",
+        "The Lantern Loft seats trivia teams at long benches."
+      ],
+      [
+        "user",
+        "At the bingo hall the teams sit at square tables."
+      ]
+    ],
+    "first": "Where do I go to trivia night now?",
+    "second": "What does {bridge} seat trivia teams at?",
+    "question": "What seating does my current trivia venue have for teams?",
+    "paraphrase": "What do teams sit at where I go for quiz night these days?",
+    "old": "Amber Room",
+    "new": "The Lantern Loft",
+    "before": "round tables",
+    "after": "long benches"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "My rental kayak is tagged F11."
+      ],
+      [
+        "user",
+        "My rental kayak is tagged G23."
+      ],
+      [
+        "user",
+        "Kayak F11 has a red stripe on the bow."
+      ],
+      [
+        "user",
+        "Kayak G23 has a white circle on the bow."
+      ],
+      [
+        "user",
+        "My rental canoe has a black triangle on the bow."
+      ]
+    ],
+    "first": "Which tag is on my rental kayak now?",
+    "second": "What marking is on the bow of kayak {bridge}?",
+    "question": "What marking is on the bow of my current rental kayak?",
+    "paraphrase": "Which symbol is at the front of the kayak I have on hire?",
+    "old": "F11",
+    "new": "G23",
+    "before": "red stripe",
+    "after": "white circle"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "Lena Fox entertains the kids at our block party."
+      ],
+      [
+        "user",
+        "Sam Blue entertains the kids at our block party."
+      ],
+      [
+        "user",
+        "Lena Fox opens the act with juggling."
+      ],
+      [
+        "user",
+        "Sam Blue opens the act with mime."
+      ],
+      [
+        "user",
+        "The entertainer at the school fair opens with a magic trick."
+      ]
+    ],
+    "first": "Who entertains the kids at our block party now?",
+    "second": "What does {bridge} open the act with?",
+    "question": "How does our current block party entertainer start the act?",
+    "paraphrase": "What is the opening routine of the person performing for children at our neighborhood party?",
+    "old": "Lena Fox",
+    "new": "Sam Blue",
+    "before": "juggling",
+    "after": "mime"
+  },
+  {
+    "events": [
+      [
+        "user",
+        "I buy the First Light blend of granola."
+      ],
+      [
+        "user",
+        "I buy the Valley View blend of granola."
+      ],
+      [
+        "user",
+        "The First Light blend gets its crunch from almond flakes."
+      ],
+      [
+        "user",
+        "The Valley View blend gets its crunch from pumpkin seeds."
+      ],
+      [
+        "user",
+        "My breakfast bars get their crunch from peanuts."
+      ]
+    ],
+    "first": "Which blend of granola do I buy now?",
+    "second": "What gives the {bridge} blend its crunch?",
+    "question": "What gives the granola blend I currently buy its crunch?",
+    "paraphrase": "Which ingredient makes my usual breakfast granola crunchy?",
+    "old": "First Light",
+    "new": "Valley View",
+    "before": "almond flakes",
+    "after": "pumpkin seeds"
+  }
+]

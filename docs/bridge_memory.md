@@ -26,3 +26,27 @@ PYTHONPATH=experiments python -m unittest test_bridge_reader
 /usr/bin/time -lo results/bridge-blind.time python experiments/bridge_trial.py \
   --reader "$SPAN_MODEL" --out results/bridge-blind.json
 ```
+
+## Do the fixes carry over to new stories?
+
+The [revised reader](../experiments/current_link.py) resolves a personal assignment before looking for the current value. It recognizes some usernames and quoted names, checks for retractions and shortens selected location phrases. We kept the original nine checks and added five more controls.
+
+| Test | Exact answers | Exact with both sources | Correct refusals | Passed all original checks |
+|---|---:|---:|---:|---:|
+| [Revised on the 24 development stories](../runs/research/link-dev.json) | 116/120 | 116/120 | 96/96 | 21/24 |
+| [Single message on 40 fresh stories](../runs/research/link-fresh.json) | 49/200 | — | 0/160 | 0/40 |
+| Original join, fresh | 119/200 | 111/200 | **160/160** | 16/40 |
+| Revised join, fresh | **135/200** | **131/200** | 154/160 | **19/40** |
+
+- We froze the code before opening the [second agent-written set](../experiments/fixtures/bridges2.json). The new stories include multiword names, lowercase handles and more confusing alternatives. These small synthetic sets do not estimate accuracy on real users.
+- **Fresh control cases** · The revised reader refused 38/40 simultaneous conflicting assignments, 38/40 withdrawals and 38/40 canceled details. Moving the withdrawal into the future or attributing it to an assistant left all 40 responses and their sources unchanged in each test. An unchanged refusal counts as stable.
+- **Remaining errors** · Two lowercase names were missed. Each caused three stale answers when the current detail was inaccessible. Shortening locations also removed useful words. The original and revised readers remain available for comparison.
+- **Cost** · The [development run](../runs/research/link-dev.time) took 25 seconds. The [fresh run](../runs/research/link-fresh.time) took 41 seconds and peaked at 0.18 GB. Times include all three readers and use the same per-family score cache as above.
+
+```bash
+PYTHONPATH=experiments python -m unittest test_current_link
+/usr/bin/time -lo results/link-dev.time python experiments/link_trial.py \
+  --reader "$SPAN_MODEL" --out results/link-dev.json
+/usr/bin/time -lo results/link-fresh.time python experiments/link_trial.py \
+  --fresh --reader "$SPAN_MODEL" --out results/link-fresh.json
+```
