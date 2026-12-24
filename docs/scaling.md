@@ -1,0 +1,65 @@
+# Querying 524,288 tokens with full attention
+
+**The fastest first prediction took 5.92 s by median.** The fastest four predictions took 15.27 s with weights kept in memory. Both used the same 11.28 GB of KV files. Neither met our warm single-query target of under 2 s to start and at least one more token per second.
+
+[Benchmarks](benchmarks.md) · [Independent check at 262,144](extended_cache.md#independent-check) · [Reproduce](#reproduce)
+
+## What matched?
+
+- **Input** · We recovered the first 524,288 token IDs from the 4,194,304-token Python archive and ran all 28 layers over those 524,288 positions. Qwen2.5-1.5B BF16 on an M5 MacBook Air, 512 rows per call, no retraining.
+- **Position settings** · Full causal attention, RoPE base 1,000,000, no scaling or sliding window. Positions beyond 131,072 extrapolate past Qwen’s configuration.
+- **Prefill** · The final 512-row block at each of four segment boundaries matched the [separate million-token run](../runs/overnight/million-build.json) by hidden-state and logit digest.
+- **Queries** · We appended three different prompts after position 524,288 and generated four greedy predictions each. All seven readers agreed on **12/12 token IDs** and the digests of **1,823,232 logits** and **66,048 hidden values**.
+- **Scope** · The readers shared the same historical KV files. This checks reopening and decoding. The [independent reference from zero](extended_cache.md#independent-check) reached 262,144. Neither test measures answer quality.
+
+## What did it cost?
+
+| Build | Result |
+|---|---:|
+| [Append from 262,144 to 524,288](../runs/research/seg-524288.json) | 59 min 38 s |
+| [Peak process during append](../runs/research/seg-524288.time) | 1.38 GB |
+| Total of the [three successful build commands](extended_cache.md#what-fits-in-ram) | 1 h 20 min 35 s |
+| Raw BF16 tensors | 15,032,385,536 bytes |
+| Packed KV files | 11,281,098,628 bytes |
+| Manifest | 70,818 bytes |
+
+Each row below reports query medians across the same three prompts. Opening includes integrity checks. We also verified the last prefill block before timing the prompts. The rate covers the last three predictions. Each process peak includes setup. macOS accounts for the process separately from the system file cache.
+
+| Reader and weights | Open | First | Four | Later tokens/s | Peak process |
+|---|---:|---:|---:|---:|---:|
+| [Split heads, staged](../runs/research/probe-524288-after.json) | 7.59 s | 7.09 s | 21.42 s | 0.21 | [1.58 GB](../runs/research/probe-524288-after.time) |
+| [Full width, staged](../runs/research/wide-524288.json) | 7.53 s | 6.17 s | 20.62 s | 0.21 | [1.32 GB](../runs/research/wide-524288.time) |
+| [Two workers, staged](../runs/research/parallel-524288.json) | 6.33 s | 6.55 s | 18.16 s | 0.25 | [1.58 GB](../runs/research/parallel-524288.time) |
+| [Two workers, resident](../runs/research/fast-524288.json) | 10.85 s | 6.70 s | 19.14 s | 0.23 | [3.82 GB](../runs/research/fast-524288.time) |
+| [Mapped, resident](../runs/research/mapped-524288.json) | 9.34 s | 16.26 s | 56.47 s | 0.08 | [3.83 GB](../runs/research/mapped-524288.time) |
+| [No-cache hint, staged](../runs/research/stream-524288.json) | 7.55 s | 5.92 s | 17.36 s | 0.26 | [1.46 GB](../runs/research/stream-524288.time) |
+| [No-cache hint, resident](../runs/research/stream-resident-524288.json) | 8.04 s | 6.05 s | 15.27 s | 0.33 | [3.86 GB](../runs/research/stream-resident-524288.time) |
+
+- **Why latency matters** · Each query skipped full-history model replay but still read **45.12 GB** of packed data across four steps. These are logical bytes. OS caching can change physical disk traffic.
+- **Reader choice** · Mapping was fastest [at 262,144](extended_cache.md#query-latency) and slowest here. Four workers using the macOS `F_NOCACHE` hint gave the lowest medians here. These small sequential trials cannot isolate the cause of the slowdown. We use staged weights for longer runs to leave room for attention buffers.
+
+## Reproduce
+
+[Finish the 262,144-token experiment](extended_cache.md#reproduce) before extending its directory. Use fresh output filenames. Run in Bash on macOS.
+
+```bash
+dir=results/long
+build=results/seg-524288.json
+probe=results/probe-524288-after.json
+/usr/bin/time -lo results/seg-524288.time python experiments/segmented_dense.py \
+  --native runs/overnight/native-reference.json --tokens 4194304 --through 524288 \
+  --extrapolate --checkpoint-layers 4 --reserve-gb 24 --directory "$dir" --resume --out "$build"
+run_probe() {
+  local name=$1
+  shift
+  /usr/bin/time -lo "results/$name.time" python experiments/packed_probe.py \
+    --directory "$dir" --build "$build" --after --extrapolate --out "results/$name.json" "$@"
+}
+run_probe probe-524288-after
+run_probe wide-524288 --wide --reference "$probe"
+run_probe mapped-524288 --mapped --resident --reference "$probe"
+run_probe parallel-524288 --parallel --reference "$probe"
+run_probe fast-524288 --parallel --resident --reference "$probe"
+run_probe stream-524288 --uncached --reference "$probe"
+run_probe stream-resident-524288 --uncached --resident --reference "$probe"
+```

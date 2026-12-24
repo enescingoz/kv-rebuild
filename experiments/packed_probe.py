@@ -22,7 +22,13 @@ from dense_heads import split_step
 from dense_reference import BLOCK, CONTEXT, QUESTIONS, digest, identity, measure, raw
 from experiment import encode
 from native import BYTES_PER_POSITION, DEFAULT_MODEL, LAYERS, load_model
-from packed_archive import HEAD_ROW, MappedArchive, PackedArchive, ParallelArchive
+from packed_archive import (
+    HEAD_ROW,
+    MappedArchive,
+    PackedArchive,
+    ParallelArchive,
+    UncachedArchive,
+)
 from staged_dense import decoder, head
 from unified_head import UnifiedHead
 
@@ -142,6 +148,8 @@ def query(args, pool=None):
         raise ValueError("Stage decoder weights beyond the tested resident range")
     resident = load_model(args.model)[0] if args.resident else None
     loader = MappedArchive if args.mapped else ParallelArchive
+    if args.uncached:
+        loader = UncachedArchive
     archive = (
         PackedArchive(args.directory, info)
         if pool is None
@@ -190,6 +198,8 @@ def query(args, pool=None):
         output["parallel"] = True
         if args.mapped:
             output["mapped_workers"] = 4
+        if args.uncached:
+            output["uncached_workers"] = 4
     if args.after:
         output["after_all_tokens"] = True
         output["extrapolated"] = any(
@@ -224,6 +234,11 @@ if __name__ == "__main__":
     p.add_argument("--reference", type=Path)
     p.add_argument("--wide", action="store_true")
     p.add_argument(
+        "--uncached",
+        action="store_true",
+        help="Four concurrent reads with macOS F_NOCACHE",
+    )
+    p.add_argument(
         "--mapped",
         action="store_true",
         help="Decode immutable local segments with four workers",
@@ -247,12 +262,14 @@ if __name__ == "__main__":
         or (a.prompt is not None and a.reference)
     ):
         p.error("Use a fresh path and compare only fixed benchmark prompts")
-    if a.mapped:
+    if a.mapped and a.uncached:
+        p.error("Choose one file reader")
+    if a.mapped or a.uncached:
         a.parallel = True
     if a.wide and (a.resident or a.parallel):
         p.error("Resident weights and parallel loading require the split reader")
     if a.parallel:
-        with ThreadPoolExecutor(4 if a.mapped else 1) as pool:
+        with ThreadPoolExecutor(4 if a.mapped or a.uncached else 1) as pool:
             result = query(a, pool)
     else:
         result = query(a)

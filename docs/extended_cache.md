@@ -57,6 +57,8 @@ The [file benchmark](../experiments/packed_bandwidth.py) reads the same 224 file
 
 The [two-worker reader](../experiments/packed_archive.py) loads K and V separately. The four-worker version also splits work by segment. It maps each immutable file privately and writes disjoint output ranges directly in MLX-compatible buffers. Never modify cache files while reading them. A mapped file can be served from RAM. These numbers are **logical file bytes**, not physical SSD bandwidth.
 
+**At [524,288 tokens](scaling.md)**, the mapped reader was the slowest of seven. Its median first prediction took 16.26 s. Four workers using a no-cache hint with staged weights took 5.92 s.
+
 **Why this still matters at 4M.** At the same compression ratio a single pass would read about 90.25 GB. A two-second first prediction would require at least 45 GB/s of logical KV throughput with this algorithm. Linear extrapolation of 0.554 s gives about 8.9 s just to decode at 4M. A 90 GB cache would exceed this laptop's RAM. The timing projection is neither a measurement nor a lower bound for other algorithms.
 
 ## Reproduce

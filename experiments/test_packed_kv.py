@@ -1,5 +1,6 @@
 """Bit preservation, framing, validation and partial reads across segments."""
 
+import fcntl
 import io
 import json
 import tempfile
@@ -16,6 +17,7 @@ from packed_archive import (
     MappedArchive,
     PackedArchive,
     ParallelArchive,
+    UncachedArchive,
     segment_path,
     write_segment,
 )
@@ -175,6 +177,15 @@ class PackedKVTests(unittest.TestCase):
                 np.testing.assert_array_equal(mv, v)
                 self.assertEqual(mapped.packed_read, parallel.packed_read)
                 self.assertEqual(mapped.bytes_read, parallel.bytes_read)
+                if hasattr(fcntl, "F_NOCACHE"):
+                    direct = UncachedArchive(root, identity, pool)
+                    mk.fill(0)
+                    mv.fill(0)
+                    direct.read_pair(17, 1, mk, mv)
+                    np.testing.assert_array_equal(mk, k)
+                    np.testing.assert_array_equal(mv, v)
+                    self.assertEqual(direct.packed_read, parallel.packed_read)
+                    self.assertEqual(direct.bytes_read, parallel.bytes_read)
                 with self.assertRaises(ValueError):
                     mapped.read_pair(17, 1, mk, mv[:1])
             with self.assertRaises(ValueError):

@@ -87,6 +87,7 @@ class PrivateStreamTests(unittest.TestCase):
                 probe=root / "probe.json",
                 wide=False,
                 mapped=False,
+                uncached=False,
                 resident=False,
                 after=True,
                 prompt=None,

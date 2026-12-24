@@ -255,6 +255,82 @@ class IndependentChecks(unittest.TestCase):
                 seconds = median(x[col] for x in record["rounds_s"])
                 self.assertIn(f"{seconds:.3f} s", doc)
 
+    def test_half_million_readers(self):
+        build = self.run_data("seg-524288")
+        earlier = self.run_data("seg-262144")
+        control = json.loads((ROOT / "overnight/million-build.json").read_bytes())
+        self.assertEqual(build["tokens_verified"], 524_288)
+        self.assertEqual(build["segments"][:2], earlier["segments"])
+        self.assertEqual(len(build["segments"]), 4)
+        for i, segment in enumerate(build["segments"], 1):
+            self.assertEqual(segment["end"], i * 131_072)
+            self.assertEqual(
+                segment["last"], control["suffix_blocks"][str(segment["end"])]
+            )
+        doc = (ROOT.parent / "docs/scaling.md").read_text()
+        for n in (
+            build["identity"]["kv_bytes"],
+            build["packed_bytes"],
+            build["manifest_bytes"],
+        ):
+            self.assertIn(f"{n:,} bytes", doc)
+
+        def peak(name):
+            lines = (DATA / f"{name}.time").read_text().splitlines()
+            (value,) = (
+                int(r.split()[0]) for r in lines if r.endswith("peak memory footprint")
+            )
+            self.assertLess(value, 5_000_000_000)
+            return f"{value / 1e9:.2f} GB"
+
+        self.assertIn(peak("seg-524288"), doc)
+        primary = "probe-524288-after"
+        reference = self.run_data(primary)
+        build_hash = sha256((DATA / "seg-524288.json").read_bytes()).hexdigest()
+        ref_hash = sha256((DATA / f"{primary}.json").read_bytes()).hexdigest()
+        for name in (
+            primary,
+            "wide-524288",
+            "parallel-524288",
+            "fast-524288",
+            "mapped-524288",
+            "stream-524288",
+            "stream-resident-524288",
+        ):
+            with self.subTest(reader=name):
+                run = self.run_data(name)
+                self.assertEqual(run["build_sha256"], build_hash)
+                self.assertEqual(run["identity"], build["identity"])
+                self.assertTrue(run["after_all_tokens"] and run["extrapolated"])
+                self.assertEqual(
+                    run["suffix"]["scores"], [build["segments"][-1]["last"]]
+                )
+                if name != primary:
+                    self.assertEqual(run["reference_sha256"], ref_hash)
+                if name.startswith("stream"):
+                    self.assertEqual(run["uncached_workers"], 4)
+                branches = run["branches"]
+                self.assertEqual(len(branches), 3)
+                for a, b in zip(reference["branches"], branches, strict=True):
+                    self.assertEqual(b["prefix"], 524_288)
+                    self.assertEqual(len(b["scores"]), 4)
+                    self.assertEqual(b["packed_bytes_read"], 4 * build["packed_bytes"])
+                    for k in ("question", "input_tokens", "scores"):
+                        self.assertEqual(a[k], b[k])
+                scores = [s for b in branches for s in b["scores"]]
+                self.assertEqual(sum(s["logits_elements"] for s in scores), 1_823_232)
+                self.assertEqual(sum(s["hidden_elements"] for s in scores), 66_048)
+                (row,) = (r for r in doc.splitlines() if f"/{name}.json)" in r)
+                timings = [run["open_s"]] + [
+                    median(b[k] for b in branches) for k in ("first_s", "seconds")
+                ]
+                speed = median(3 / (b["seconds"] - b["first_s"]) for b in branches)
+                self.assertIn(
+                    " | ".join(f"{t:.2f} s" for t in timings)
+                    + f" | {speed:.2f} | [{peak(name)}]",
+                    row,
+                )
+
     def test_stock_after_all_ids(self):
         expected = self.run_data("stock-2560")
         baseline = self.run_data("segment-reference")

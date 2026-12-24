@@ -136,6 +136,8 @@ class ParallelArchive(PackedArchive):
 class MappedArchive(ParallelArchive):
     """Give each worker disjoint rows. Synchronize even on a decode error."""
 
+    read_file = staticmethod(map_head)
+
     def read_pair(self, layer, head, keys, values):
         n = memoryview(keys).nbytes
         if (
@@ -156,11 +158,25 @@ class MappedArchive(ParallelArchive):
                 for key, buf in (("k", keys), ("v", values)):
                     path = segment_path(self.root, segment["start"], layer, head, key)
                     target = memoryview(buf).cast("B")[start : start + size]
-                    tasks.append(self.pool.submit(map_head, path, size, target))
+                    tasks.append(self.pool.submit(self.read_file, path, size, target))
         finally:
             wait(tasks)
         self.packed_read += sum(t.result() for t in tasks)
         self.bytes_read += 2 * n
+
+
+class UncachedArchive(MappedArchive):
+    """Read into private buffers with a per-descriptor macOS cache hint."""
+
+    @staticmethod
+    def read_file(path, size, target):
+        import fcntl
+
+        if not hasattr(fcntl, "F_NOCACHE"):
+            raise ValueError("This system lacks F_NOCACHE")
+        with path.open("rb") as stream:
+            fcntl.fcntl(stream, fcntl.F_NOCACHE, 1)
+            return read_head(stream, size, target)
 
 
 def convert(root, reference, directory):
