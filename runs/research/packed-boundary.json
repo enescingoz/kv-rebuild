@@ -1,0 +1,32 @@
+{
+  "identity": {
+    "tokens": 4194304,
+    "input_sha256": "f12bb1b3cb35239be3407f9a113f82eb3fa065c0786b3f0bdfdf13aa999ab3d4",
+    "tape_sha256": "8050a57015cc7d3a87424f8210fab5445bffec318f1f543287181d69097513be",
+    "tape_bytes": 2930444,
+    "weights_sha256": "a961db72e75d52b18e6b0c9d379e51a26973b233385e0e127fdda7d648aec796",
+    "config_sha256": "0e8c8aa86468aba09c9d32157ff4bc2301c7e6c50e4398960425b2ea71e66f77",
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.2",
+    "block": 512,
+    "qwen_context": 131072,
+    "kv_bytes": 120259084288
+  },
+  "control_sha256": "2b4eec6c9ff2d22e5dd53736fa7937a87497d2f9916c5b92629b0c213d00e3d5",
+  "layers_tested": 1,
+  "verified_ids": 4194304,
+  "prefix_packed_bytes": 3237062820,
+  "packed_layer_bytes": 3237457860,
+  "decoded_layer_bytes": 4294967296,
+  "build_prefix_s": 7.211023458003183,
+  "last_block": {
+    "seconds": 5.418397665998782,
+    "kv_sha256": [
+      "de05d9776fe83438348e5ab1bd60d54f02238acca7ed557f29c90fbf31eaa235",
+      "6df1b0721985cd4ede98a46e4836959dedcd5b7c05df2012c2cc83755b93c81b"
+    ],
+    "hidden": "58e05fe72ba5838a9037ed13405913511e959cb7aa8eaea91fdbc47f547a9dce",
+    "elements": 786432
+  },
+  "peak_mlx_bytes": 2754570252
+}

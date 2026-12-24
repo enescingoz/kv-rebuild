@@ -40,6 +40,65 @@ class ReaderControl(unittest.TestCase):
         )
 
 
+class SegmentControls(unittest.TestCase):
+    def test_boundary(self):
+        p = ROOT / "overnight/aligned-full.json"
+        ref = json.loads(p.read_bytes())
+        row = next(x for x in ref["rows"] if x["n"] == 4_194_304)
+        r = json.loads((DATA / "packed-boundary.json").read_bytes())
+        self.assertEqual(r["control_sha256"], sha256(p.read_bytes()).hexdigest())
+        self.assertEqual(r["identity"], ref["identity"])
+        self.assertEqual(r["verified_ids"], 4_194_304)
+        self.assertEqual(r["layers_tested"], 1)
+        self.assertEqual(r["decoded_layer_bytes"], 4_294_967_296)
+        self.assertEqual(r["packed_layer_bytes"], 3_237_457_860)
+        b = r["last_block"]
+        self.assertEqual(b["elements"], 786_432)
+        self.assertEqual(b["kv_sha256"], row["kv_sha256"])
+        self.assertEqual(b["hidden"], row["outputs"]["512"]["hidden"])
+
+    def verify_native_build(self, reference, name, probes):
+        ref = json.loads(reference.read_bytes())
+        path = DATA / f"{name}.json"
+        run = json.loads(path.read_bytes())
+        self.assertEqual(
+            run["reference_sha256"], sha256(reference.read_bytes()).hexdigest()
+        )
+        self.assertEqual(run["identity"], ref["identity"])
+        n = ref["identity"]["tokens"]
+        self.assertEqual(run["tokens_verified"], n)
+        self.assertEqual(run["native_checked"], n)
+        self.assertFalse(run["extrapolated"])
+        self.assertEqual(sum(x["stock_blocks"] for x in run["segments"]), n // 512)
+        end = run["segments"][-1]
+        self.assertEqual(end["end"], n)
+        self.assertEqual(end["last"], ref["blocks"][-1])
+        self.assertEqual([s["kv_sha256"] for s in end["layers"]], ref["layer_sha256"])
+        for reader in probes:
+            probe = json.loads((DATA / f"{reader}.json").read_bytes())
+            self.assertEqual(
+                probe["build_sha256"], sha256(path.read_bytes()).hexdigest()
+            )
+            self.assertEqual(probe["reference_sha256"], run["reference_sha256"])
+            self.assertEqual(probe["identity"], ref["identity"])
+            self.assertEqual(probe["suffix"]["scores"], [end["last"]])
+            expected = [b for b in ref["branches"] if b["prefix"] == n - 512]
+            self.assertEqual(len(expected), 3)
+            for b, s in zip(probe["branches"], expected, strict=True):
+                for k in ("prefix", "question", "scores"):
+                    self.assertEqual(b[k], s[k])
+
+    def test_full_native_prefix(self):
+        self.verify_native_build(REF, "seg-131072", ["seg-131072-wide"])
+
+    def test_two_segments(self):
+        self.verify_native_build(
+            DATA / "segment-reference.json",
+            "segment-smoke",
+            ["probe-smoke", "probe-smoke-wide"],
+        )
+
+
 class DenseControls(unittest.TestCase):
     def setUp(self):
         self.stock = json.loads(REF.read_bytes())

@@ -20,8 +20,8 @@ def gb(size):
     return f"{size / 1e9:.2f} GB"
 
 
-def peak(name):
-    lines = (DATA / f"{name}.time").read_text().splitlines()
+def peak(name, directory=DATA):
+    lines = (directory / f"{name}.time").read_text().splitlines()
     (size,) = (
         line.split()[0] for line in lines if line.endswith("peak memory footprint")
     )
@@ -70,16 +70,30 @@ class BenchmarkTables(unittest.TestCase):
         self.assertEqual(scores(stock["branches"]), scores(batch["branches"]))
         self.assertEqual(len(batch["branches"]), 15)
         self.assertTrue(all(len(r["scores"]) == 4 for r in batch["branches"]))
-        vectors = [s for r in batch["branches"] for s in r["scores"]]
+        research = RUNS / "research"
+        packed = report("seg-131072", research)
+        queries = report("seg-131072-query", research)
+        for run in (packed, queries):
+            self.assertEqual(run["identity"], stock["identity"])
+            self.assertEqual(run["reference_sha256"], digest)
+        self.assertEqual(queries["packed_bytes"], packed["packed_bytes"])
+        self.assertEqual(scores(stock["branches"]), scores(queries["branches"]))
+        vectors = [s for r in queries["branches"] for s in r["scores"]]
         tokens = f"{stock['identity']['tokens']:,}"
         expected = {
             "Input tokens": [tokens, tokens],
             "Peak process memory, reference / staged build": [
                 peak("native-reference"),
-                peak("staged-native"),
+                peak("seg-131072", research),
             ],
-            "Peak process memory, separate query batch": ["—", peak("native-heads")],
-            "Dense KV stored on disk": ["0 GB", gb(build["kv_file_bytes"])],
+            "Peak process memory, separate query batch": [
+                "—",
+                peak("seg-131072-query", research),
+            ],
+            "Dense KV stored on disk": [
+                "0 GB",
+                gb(packed["packed_bytes"] + packed["manifest_bytes"]),
+            ],
         }
         for key, n in [
             ("Layers with matching keys and values", len(build["layers"])),

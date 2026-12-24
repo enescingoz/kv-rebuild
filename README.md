@@ -20,7 +20,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 | [Skip full-history inference at a known offset](docs/direct_seek.md) | At most **1,920** input positions replayed. **192/192** predictions matched at six checkpoints | 🟢 Verified |
 | [Integrated search and inference (A+B)](docs/public_qa.md#live-search-rewind-and-inference) | **38/39** evidence hits on single-session questions. **4.12 GB** peak, **1.51 s** median through four predictions | 🟢 Demonstrated |
 | [Reliable general memory](docs/reader_trial.md) | **461/470** evidence sets in the top ten within each history. Reading the top five gave **110/470** exact text matches with Qwen2.5-1.5B and **141/470** with Qwen3-4B | 🟡 Open |
-| [Full-attention equivalence at 4M](docs/first_layer.md) | Only **1 of 28** dense layers tested at 4M | 🔴 Open |
+| [Full-attention equivalence at 4M](docs/segmented_dense.md) | Only **1 of 28** dense layers tested at 4M | 🔴 Open |
 
 ## Stock Qwen vs KV Rebuild
 
@@ -29,16 +29,16 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 | Measurement | [Stock Qwen](runs/overnight/native-reference.json) | KV Rebuild |
 |---|---:|---:|
 | Input tokens | 131,072 | 131,072 |
-| Peak process memory, reference / staged build | 🔴 [7.63 GB](runs/overnight/native-reference.time) | 🟢 [1.27 GB](runs/overnight/staged-native.time) |
-| Peak process memory, separate query batch | — | 🟢 [0.95 GB](runs/overnight/native-heads.time) |
-| Dense KV stored on disk | 0 GB | [3.76 GB](runs/overnight/staged-native.json) |
+| Peak process memory, reference / staged build | 🔴 [7.63 GB](runs/overnight/native-reference.time) | 🟢 [1.27 GB](runs/research/seg-131072.time) |
+| Peak process memory, separate query batch | — | 🟢 [0.90 GB](runs/research/seg-131072-query.time) |
+| Dense KV stored on disk | 0 GB | [2.82 GB](runs/research/seg-131072.json) |
 | Layers with matching keys and values | Reference | **28/28** |
-| Greedy predictions matched | Reference | [**60/60**](runs/overnight/native-heads.json) |
+| Greedy predictions matched | Reference | [**60/60**](runs/research/seg-131072-query.json) |
 | BF16 logits matched by digest | Reference | **9,116,160/9,116,160** |
 | Retraining required | No | No |
 
-- **How we measured memory.** Stock ran prefill and 15 prompts in one process. The two KV Rebuild peaks come from [separate runs](docs/dense_archive.md#how-much-ram-does-each-implementation-use). The batch read files from a second build with identical KV. We have no isolated stock batch measurement.
-- **What it costs.** At 130,560 tokens, four predictions took a median **0.80 s** with stock Qwen and **4.18 s** with the [single-query disk reader](docs/dense_archive.md#what-it-costs-to-branch).
+- **How we measured memory.** Stock ran prefill and 15 prompts in one process. KV Rebuild [built the packed cache and reopened it](docs/segmented_dense.md) in separate processes. These peaks exclude the OS file cache.
+- **What it costs.** The packed batch took **14.99 s** after opening. For single prompts at 130,560 tokens, four predictions took a median **0.80 s** with stock Qwen and **2.03 s** with our [uncompressed direct reader](docs/packed_attention.md).
 - **How far we got.** The [extended dense run](docs/staged_attention.md) reached **1,179,648 tokens** using **33.82 GB** of KV files. Independent stock comparisons stop at 131,072.
 
 **Which path should I use?**

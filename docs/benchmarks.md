@@ -11,6 +11,7 @@
 | Test | Reference | Result | Records |
 |---|---|---|---|
 | [Native cache](dense_archive.md) | Stock Qwen, 131,072 tokens | 🟢 **28/28** KV layers and **256/256** prefill blocks matched | [Stock](../runs/overnight/native-reference.json) · [Staged](../runs/overnight/staged-native.json) |
+| [Grow a packed cache](segmented_dense.md) | Stock MLX-LM at 131,072 tokens | **2.82 GB** on disk, **1.27 GB** build peak and **0.90 GB** batch peak. All 60 predictions matched | [Build](../runs/research/seg-131072.json) · [Batch](../runs/research/seg-131072-query.json) |
 | [Direct reads into MLX](packed_attention.md) | Copying, 28.36 s for 15 individual prompts | **17.86 s** with resident weights, 60/60 predictions matched stock | [Copy](../runs/research/copy-single.json) · [Direct](../runs/research/direct-single.json) |
 | [Pack full BF16 KV](packed_attention.md#what-did-lossless-compression-save) | 3.76 GB raw, 131,072 tokens | **2.82 GB** on disk, 28/28 layers matched after decoding | [Storage](../runs/research/packed-control.json) |
 | [New prompts](dense_archive.md#how-we-checked-it) | 3 prompts at each of 5 positions, 4 predictions each | 🟢 **60/60** greedy IDs and **9,116,160/9,116,160** logits matched | [Batch](../runs/overnight/native-heads.json) · [Individual](../runs/overnight/native-single.json) |
