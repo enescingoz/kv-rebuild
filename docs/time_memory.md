@@ -39,6 +39,25 @@ We treated the question timestamp as an inclusive cutoff to the minute. This is 
 - The earlier neural search returned **164** later-dated hits in **57** questions. This shows exposure to those messages. The effect on individual answers is unknown. The [paired audit](../runs/research/time-paired.time) measured retrieval separately from answer generation.
 - **Live use** · Pass `hits=None` to [reader_choices.answer](../experiments/reader_choices.py) for a new search restricted to one authorized history. With fewer than five eligible sessions it returns `insufficient_history`. If supplying hits, select them using only eligible data. Trusted dates and turns must correspond to the token ranges. Supply dates in a common time zone.
 
+## Can future messages influence the restricted prompts?
+
+**0 of 500 inputs changed** when we replaced the contents of every later session with ten copies of the question. This checks retrieval and prompt construction. The paired reader experiment still needs its answer scores.
+
+| [Preparation](../runs/research/strict-pack.json) and [decoy check](../runs/research/strict-check.json) | Count |
+|---|---:|
+| Later sessions replaced across 76 histories | 1,475 |
+| Excerpts in the 494 restricted prompts | 15,153 |
+| Histories with fewer than five eligible sessions | 6 |
+| Prompts that change if we allow all dates | 59 |
+| Of those, prompts available only with all dates | 6 |
+| Reordered hits with identical messages and source turns | 2 |
+
+- [Prepare](../experiments/time_pack.py) one local tape per question from the top five sessions. The 6,899,309 token IDs are the sum across these tapes. [Preparation time and memory](../runs/research/strict-pack.time).
+- [Rebuild](../experiments/time_check.py) the tapes with decoys. Check every ID, message, source turn, selected span, rank and tape digest against the original. Then restore the original messages and run the same search with all dates. The question timestamp remains fixed. [Check time and memory](../runs/research/strict-check.time).
+- [Read](../experiments/time_trial.py) the 494 restricted prompts, then the 59 changed all-date prompts. Reuse a reply only if the chat, session IDs, source turns and excerpts match. A rank change can move a verified token span on the second tape. The comparison includes effects on ranking and availability.
+- Use Qwen3-4B-Instruct with citations and one formatting retry. Keep the existing 80-token limit. The first attempt can accept a clipped answer that parses. This trial omits the short-answer filter. Earlier results used different retrieval and cannot isolate the cutoff effect.
+- Score after both passes. Count **429** with available evidence, **41** requiring at least one later session and **30** official missing answers separately. Track required sessions, excerpts from marked turns, citations and normalized exact answers. A marked turn can contain several facts. Citing a fragment alone does not prove the answer. Missing history, malformed outputs and explicit refusals are distinct.
+
 ## Do alternative answers help?
 
 We replayed the [existing short and cited predictions](cited_reader.md#can-the-same-reader-catch-missing-facts). The two prompts use the same frozen reader. An explicit short-answer refusal stops all four policies. The other choices use only reply status, retry status and optionally excerpt relevance.
@@ -80,7 +99,20 @@ python experiments/time_swap.py --reader "$reader" --out results/time-swap.json
 python experiments/time_scope.py --data data/longmemeval_s.json \
   --rankings runs/overnight/public-qa.json --out results/time-paired.json
 python experiments/reader_choices.py --out results/reader-choices.json
-PYTHONPATH=experiments python -m unittest test_reader_choices
+PYTHONPATH=experiments python -m unittest test_reader_choices test_time_trial
+```
+
+Run the paired experiment in order. Use a new output directory for a different model or code revision. An interrupted reader resumes from its private checkpoint every five cases.
+
+```bash
+reader="$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit"
+mkdir -p results
+inputs=(--data data/longmemeval_s.json --pack results/strict.reader-pack.json)
+checks=(--manifest results/strict-pack.json --controls results/all-dates.reader-pack.json)
+python experiments/time_pack.py "${inputs[@]}" --out results/strict-pack.json
+python experiments/time_check.py "${inputs[@]}" "${checks[@]}" --out results/strict-check.json
+python experiments/time_trial.py "${inputs[@]}" "${checks[@]}" --audit results/strict-check.json \
+  --reader "$reader" --out results/strict-reader.json
 ```
 
 For the fourth replay policy, add `--pack results/citations.reader-pack.json --progress results/message-neural.progress` from the [MiniLM experiment](cited_reader.md). Use the matching original inputs. The [calendar commands](duration_trial.md#calendar-with-verified-user-turns) reproduce the new reader. The earlier version is available at commit `05c7c79`.

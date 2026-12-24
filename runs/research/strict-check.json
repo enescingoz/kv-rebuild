@@ -1,0 +1,12 @@
+{
+  "pack": "e3fffc87eaed672568401457f56bec53fd5c4597409a331ea8a26681de101a65",
+  "script": "3e87b86a3ffbe11a6f84cbd1b38ddd82184054b3835d9b7930777e9bb21b6d04",
+  "controls": "1dfc4ee4eda92601b29e6459330e817c6367e9b0f6067bb50fb78502a8426d05",
+  "reconstructed": 500,
+  "decoy_sessions": 1475,
+  "affected_histories": 76,
+  "changed_chats": 59,
+  "reordered_same_chat": 2,
+  "newly_available": 6,
+  "seconds": 83.79751654100255
+}

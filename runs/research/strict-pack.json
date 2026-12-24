@@ -1,0 +1,20 @@
+{
+  "scripts": {
+    "time_pack": "4c7c1e28beb04af29c5add0ab954cc93a60449d24e318a6dc70bb78b341a9f3f",
+    "time_scope": "d44ed8ee9518d7a9ae8fbe3ea71acbaa98d532202fa64079cfe4ae290e719101",
+    "turn_calendar": "b9601be7240d2c7c940150452a1f1e62bb59ca0eaf093e9b9c6844a703724c7f",
+    "contrast_memory": "833840ba7934fa956a6b68a93c7dfc763fb5d2d84990a60431610205e19159dc",
+    "lexical_archive": "d0fef26c853adaf74e290624a33b3ac31443cfd0066cdb3b7df3400706ff6907",
+    "cited_reader": "0211781227b1e3b7fdeb3dc358eee079192c442134827fe547dd016c4490381d",
+    "longmemeval": "f9aeac3fae2e42a025044fadfa255c1e0b815d8c2ce6c4d7f9433d593f0247a5",
+    "cone": "4045c31f6572a69865747db814fd1f3fe1ed3a60033dca5401183b5c2ce06b47"
+  },
+  "data": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+  "tokenizer": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+  "pack": "e3fffc87eaed672568401457f56bec53fd5c4597409a331ea8a26681de101a65",
+  "rows": 500,
+  "insufficient": 6,
+  "records": 15153,
+  "tokens": 6899309,
+  "seconds": 71.91603325000324
+}
