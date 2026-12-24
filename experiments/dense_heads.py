@@ -95,22 +95,28 @@ def project(block, h, cache):
     return q
 
 
-def split_step(path, output, slab, caches, inputs):
+def split_step(path, output, slab, caches, inputs, *, scratch=None, layers=None):
     h = [output.embed_tokens(mx.array(x, dtype=mx.int32)[None]) for x in inputs]
     order = sorted(range(len(caches)), key=lambda j: -caches[j][0].prefix)
     for i in range(LAYERS):
-        block = decoder(path, i)
+        block = decoder(path, i) if layers is None else layers[i]
         a = block.self_attn
         queries = [project(block, x, c[i]) for x, c in zip(h, caches, strict=True)]
         outputs = [[] for _ in h]
         for head in range(HEADS):
-            view = Head(
-                slab.archive, i, head, slab.end, max(c[i].offset for c in caches)
-            )
+            if scratch is None:
+                view = Head(
+                    slab.archive, i, head, slab.end, max(c[i].offset for c in caches)
+                )
+            else:
+                scratch.load(slab.archive, i, head, slab.end)
             for j in order:
                 c = caches[j][i]
-                keys, values = view.branch(c.prefix, c.tail)
                 q = queries[j][:, head * GROUP : (head + 1) * GROUP]
+                if scratch is not None:
+                    outputs[j].append(scratch.attend(q, a.scale, c.prefix, c.tail))
+                    continue
+                keys, values = view.branch(c.prefix, c.tail)
                 result = mx.fast.scaled_dot_product_attention(
                     q,
                     keys,
@@ -121,7 +127,8 @@ def split_step(path, output, slab, caches, inputs):
                 mx.eval(result)
                 outputs[j].append(result)
                 del keys, values, result
-            del view
+            if scratch is None:
+                del view
         for j, pieces in enumerate(outputs):
             joined = (
                 mx.concatenate(pieces, axis=1).transpose(0, 2, 1, 3).reshape(h[j].shape)

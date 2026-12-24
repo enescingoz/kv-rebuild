@@ -11,6 +11,8 @@
 | Test | Reference | Result | Records |
 |---|---|---|---|
 | [Native cache](dense_archive.md) | Stock Qwen, 131,072 tokens | 🟢 **28/28** KV layers and **256/256** prefill blocks matched | [Stock](../runs/overnight/native-reference.json) · [Staged](../runs/overnight/staged-native.json) |
+| [Direct reads into MLX](packed_attention.md) | Copying, 28.36 s for 15 individual prompts | **17.86 s** with resident weights, 60/60 predictions matched stock | [Copy](../runs/research/copy-single.json) · [Direct](../runs/research/direct-single.json) |
+| [Pack full BF16 KV](packed_attention.md#what-did-lossless-compression-save) | 3.76 GB raw, 131,072 tokens | **2.82 GB** on disk, 28/28 layers matched after decoding | [Storage](../runs/research/packed-control.json) |
 | [New prompts](dense_archive.md#how-we-checked-it) | 3 prompts at each of 5 positions, 4 predictions each | 🟢 **60/60** greedy IDs and **9,116,160/9,116,160** logits matched | [Batch](../runs/overnight/native-heads.json) · [Individual](../runs/overnight/native-single.json) |
 | [Reopen at eight lengths](staged_attention.md#what-was-verified) | Saved dense run through 1,048,576 | 🟡 **8/8** final blocks matched using the same historical KV | [Build](../runs/overnight/million-build.json) · [Reopen](../runs/overnight/million-fork.json) |
 | [Append 131,072 tokens](staged_attention.md#can-we-extend-the-archive) | Original 1,048,576-token cache | 🟡 **28/28** layers matched over 8,192 overlapping positions. The new final block matched after reopening | [Append](../runs/overnight/million-extension.json) · [Small control](../runs/overnight/extension-control.json) |
@@ -103,6 +105,7 @@ These are whole-command measurements. Wall time includes startup and verificatio
 
 ```bash
 python3 experiments/test_benchmark_tables.py -v
+python3 experiments/test_research_results.py -v
 ```
 
 The [audit](../experiments/test_benchmark_tables.py) compares saved IDs and tensor fingerprints, reads the macOS memory logs and checks the headline numbers against the Markdown tables. It can catch inconsistent reports. Independent reproduction requires fresh model runs.

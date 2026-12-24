@@ -22,6 +22,8 @@
 
 ## What it costs to branch
 
+[Follow-up with direct reads](packed_attention.md) · At 130,560 tokens, keeping the model resident and reading directly into MLX cut the median for four predictions to **2.03 s**. The table below records the earlier implementations.
+
 Each row is the median of three individual prompts. All three readers start with the model or archive ready. Timings cover four predictions per prompt. Both disk readers fetch the whole prefix for each prediction. The OS can serve some of those reads from cached pages.
 
 | Prefix tokens | [Stock](../runs/overnight/native-reference.json) | [Weights resident](../runs/overnight/native-fork.json) | [One KV head at a time](../runs/overnight/native-single.json) | KV read per disk branch |

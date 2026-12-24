@@ -16,8 +16,10 @@ from dense_archive import DenseArchive, ForkLayer, verify_scores
 from dense_heads import split_step
 from dense_reference import CONTEXT, QUESTIONS, digest, measure
 from experiment import encode
-from native import BYTES_PER_POSITION, DEFAULT_MODEL, LAYERS
+from native import BYTES_PER_POSITION, DEFAULT_MODEL, LAYERS, load_model
+from packed_archive import PackedArchive
 from staged_dense import MAX, decoder, head
+from unified_head import UnifiedHead
 
 
 class LayerView:
@@ -60,7 +62,18 @@ def step(path, output, slab, caches, inputs):
     return [measure(output, output.norm(h)) for h in hidden]
 
 
-def batch(path, tok, output, archive, queries, steps, *, split=False):
+def batch(
+    path,
+    tok,
+    output,
+    archive,
+    queries,
+    steps,
+    *,
+    split=False,
+    direct=False,
+    resident=False,
+):
     if not queries or steps < 1:
         raise ValueError("Empty batch")
     start = perf_counter()
@@ -76,9 +89,19 @@ def batch(path, tok, output, archive, queries, steps, *, split=False):
     outputs = [[] for _ in inputs]
     rounds = []
     before = archive.bytes_read
+    if (direct or resident) and not split:
+        raise ValueError("Choose split heads for direct reads or resident weights")
     advance = split_step if split else step
+    options = {}
+    if direct:
+        capacity = max(
+            p + len(x) + steps - 1 for (p, _), x in zip(queries, inputs, strict=True)
+        )
+        options["scratch"] = UnifiedHead(capacity)
+    if resident:
+        options["layers"] = output.layers
     for _ in range(steps):
-        values = advance(path, output, slab, caches, inputs)
+        values = advance(path, output, slab, caches, inputs, **options)
         for rows, new in zip(outputs, values, strict=True):
             rows.append(new)
         rounds.append(perf_counter() - start)
@@ -116,14 +139,20 @@ def run(a):
     ):
         raise ValueError("Wrong model")
     tok = Tokenizer.from_file(str(a.model / "tokenizer.json"))
-    output = head(a.model)
+    if a.resident and info["tokens"] > MAX:
+        raise ValueError("Stage the model at long lengths")
+    output = load_model(a.model)[0] if a.resident else head(a.model)
+    options = {"split": a.split_heads, "direct": a.direct, "resident": a.resident}
     start = perf_counter()
-    archive = DenseArchive(a.directory, info, max_tokens=MAX)
+    archive = (
+        PackedArchive(a.directory, info)
+        if a.packed
+        else DenseArchive(a.directory, info, max_tokens=MAX)
+    )
     opened = perf_counter() - start
     if a.serial:
         results = [
-            batch(a.model, tok, output, archive, [q], steps, split=a.split_heads)
-            for q in queries
+            batch(a.model, tok, output, archive, [q], steps, **options) for q in queries
         ]
         data = {
             "serial": True,
@@ -137,9 +166,14 @@ def run(a):
             ],
         }
     else:
-        data = batch(a.model, tok, output, archive, queries, steps, split=a.split_heads)
+        data = batch(a.model, tok, output, archive, queries, steps, **options)
     if a.split_heads:
         data["split_heads"] = True
+    data.update(direct=a.direct, resident=a.resident)
+    if a.packed:
+        data.update(
+            packed_bytes_read=archive.packed_read, packed_bytes=archive.packed_bytes
+        )
     for actual, target in zip(data["branches"], expected, strict=True):
         actual["verification"] = verify_scores(actual["scores"], target["scores"])
     data.update(
@@ -170,7 +204,20 @@ def main():
         action="store_true",
         help="Read just one KV head per layer at a time",
     )
+    p.add_argument(
+        "--direct", action="store_true", help="Read KV into reusable MLX storage"
+    )
+    p.add_argument(
+        "--resident", action="store_true", help="Retain decoder weights between steps"
+    )
+    p.add_argument(
+        "--packed", action="store_true", help="Decode a losslessly packed archive"
+    )
     a = p.parse_args()
+    if a.packed and not a.direct:
+        p.error("Packed archives require --direct and --split-heads")
+    if (a.direct or a.resident) and not a.split_heads:
+        p.error("Direct and resident modes require --split-heads")
     if a.out.exists() or not a.out.parent.is_dir():
         p.error("Use a fresh report file")
     result = run(a)
