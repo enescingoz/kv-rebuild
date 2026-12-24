@@ -65,6 +65,18 @@ The [lexical archive experiment](../experiments/lexical_archive.py) uses Qwen’
 3. Retrieve excerpts of the five highest-ranked sessions. Validate speaker, date, message and token ranges against the tape. Compare word overlap with the speaker-aware rule at five and ten excerpts.
 4. Save ten word-overlap matches per question, or all available excerpts if fewer, in source order for a separate reader. Score annotated turns only after selecting the excerpts for the pool.
 
+### What did the word index recover?
+
+| [LongMemEval-S within each history](../runs/research/lexical-archive.json) | 5 results | 10 results |
+|---|---:|---:|
+| All required conversations | 415/470 | 439/470 |
+| A marked turn per required conversation, word overlap | 322/470 | **367/470** |
+| Same test, speaker-aware message ranking | 318/470 | 364/470 |
+
+- All 13 reconstructed 4,194,304-token archives matched their original digests. The search was restricted to the question's own history. This run used all dated messages, including messages later than the question. The [time-limited experiment](time_memory.md) evaluates a stricter setting.
+- Among the passages selected from five conversations, **393/470** had evidence from every required conversation before the final excerpt limit. The ten-excerpt overlap rule lost 26 of those. Thirty missing facts are excluded from these scores.
+- Median search took **687 ms** with the tape and index ready. The [CPU process](../runs/research/lexical-archive.time) took 744 seconds end to end and peaked at **0.29 GB**. Median archive size was 4.94 MB. The separate indexes for the evaluated histories in each archive took a median 4.84 MB.
+
 The benchmark harness keeps the underlying structured messages for boundary checks. Index sizes cover the word postings for the evaluated histories. They exclude the archive, source metadata and private prompts. The score measures evidence retrieval. Answer generation needs a reader.
 
 Use the [pinned dataset and tokenizer](conversation_search.md#reproduce). Keep the pack and progress file private. Repeat the same command after an interruption to resume from the last verified archive.
