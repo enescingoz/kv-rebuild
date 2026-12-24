@@ -88,6 +88,7 @@ class BuildTests(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as d,
             patch.object(build, "LAYERS", 2),
+            patch.object(build, "peak_bytes", side_effect=[111, 222, 333, 444]),
             patch.object(build, "decoder", decoder),
             patch.object(
                 build, "embed_all", side_effect=lambda _, ids: [inputs[ids[0] // BLOCK]]
@@ -129,6 +130,14 @@ class BuildTests(unittest.TestCase):
             self.assertEqual(codes, [fingerprint(x) for x in final])
             self.assertNotIn("current", state)
             self.assertEqual(state["reports"][-1]["layers"][1]["kv_sha256"], h2)
+            self.assertEqual(
+                [
+                    layer["process_peak_through_checkpoint"]
+                    for r in state["reports"]
+                    for layer in r["layers"]
+                ],
+                [111, 222, 333, 444],
+            )
 
 
 if __name__ == "__main__":

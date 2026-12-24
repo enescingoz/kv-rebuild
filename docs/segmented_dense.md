@@ -29,6 +29,12 @@ The [4M boundary test](../experiments/packed_boundary.py) regenerated the first 
 
 The configured limit is **131,072 positions**. Above it we explicitly extrapolate absolute positions with the original RoPE base of 1,000,000, no scaling, no sliding window and no weight changes. Comparing two readers of the same extended cache checks consistency. Independent verification requires a separate construction of the prefix.
 
+## How do we account for restarts?
+
+- Keep the macOS `/usr/bin/time -l` output for every process. The highest peak among all successful stages is the build peak when the stages run one at a time.
+- New macOS builds also record `process_peak_through_checkpoint` on each saved layer. This is the process lifetime peak in bytes from [Darwin's resource counter](../experiments/footprint.py) at the time of that save. Earlier checkpoints keep their readings after a restart.
+- An interrupted command can leave an empty time report. A checkpoint covers work up to that save. If later work has no measurement, repeat the affected stages before reporting a complete build peak. The separate MLX allocator counter excludes other process memory.
+
 ## Reproduce
 
 Use the [pinned environment](method.md#reproduce) and a C11 compiler. Results contain timings and tensor fingerprints. Keep the input archive, model and KV files private.

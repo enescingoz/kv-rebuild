@@ -23,6 +23,7 @@ from check_seek import N, save_progress
 from cone import Tape
 from dense_heads import GROUP, project
 from dense_reference import BLOCK, CONTEXT, digest, identity, measure, prepare
+from footprint import peak_bytes
 from native import DEFAULT_MODEL, LAYERS
 from packed_archive import FORMAT, HEAD_ROW, PackedArchive, segment_path, write_segment
 from staged_dense import HIDDEN, decoder, embed_all, head, load_rows, save_rows
@@ -145,6 +146,11 @@ def layer_checkpoint(root, state, chunks, previous):
     tmp.unlink(missing_ok=True)
     part["hidden_sha256"] = save_rows(tmp, chunks)
     tmp.replace(dest)
+    # A force-terminated process may never produce its external time report.
+    # Attach a high-water mark only to the layer this process just saved.
+    peak = peak_bytes()
+    if peak is not None:
+        part["results"][-1]["process_peak_through_checkpoint"] = peak
     save_progress(root / "progress.json", state)
     if previous:
         hidden_file(root, start, previous).unlink(missing_ok=True)
