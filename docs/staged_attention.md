@@ -52,6 +52,33 @@ Batch requests for different positions on the same history. Keep each branch's o
 
 These are total times, including the decoder weight reads, excluding model setup and archive validation. First-token latency can get worse. The mixed batch returned its first predictions after 28.89 s. Near 1M, individual requests took a median 14.94 s for one prediction and 50.31 s for four. Logical read volume can exceed physical disk traffic when the OS caches pages. Run-to-run timings on a shared laptop vary.
 
+## One KV head at a time
+
+The [split reader](../experiments/dense_heads.py) executes all 28 layers. Each of Qwen’s two KV heads serves six query heads. We keep the stock projections, process each group separately and join the outputs before the output projection. For each shared read, the longest prefix goes first. A branch may replace only the suffix of its own temporary buffer. The cache files remain unchanged.
+
+| Same four predictions per branch | [15 stock-range branches](../runs/overnight/native-heads.json) | [6 branches including three near 1M](../runs/overnight/million-heads.json) |
+|---|---:|---:|
+| Batch peak, both KV heads → one | 1.36 → [0.95 GB](../runs/overnight/native-heads.time) | 4.89 → [2.07 GB](../runs/overnight/million-heads.time) |
+| Batch time, both heads → one | 18.25 → 15.96 s | 80.97 → 72.06 s |
+| First prediction for the split batch | 7.32 s | 29.91 s |
+| Predictions, hidden and logits digests | 60/60 matched stock | 24/24 matched the earlier dense run |
+| Logical KV reads per split batch | 14.97 GB | 120.20 GB |
+
+These numbers cover **query processes** with prebuilt archives. The 0.95 GB run uses 3.76 GB of KV files plus the model checkpoint. The 2.07 GB run uses 30.06 GB of KV files plus the checkpoint. Opening and verifying the files took another 1.39 s and 11.57 s respectively. We measured total throughput on a shared laptop. No speedup is guaranteed for a new prompt.
+
+### One question at a time
+
+With one head at a time, the same 15 native branches took [39.31 s](../runs/overnight/native-single.json) in series and 15.96 s together. The six mixed-length branches took [112.83 s](../runs/overnight/million-single.json) in series and 72.06 s together. All scores matched the same references. Each standalone branch still needs four full prefix reads to predict four tokens.
+
+| Median of three individual prompts | Prefix 130,560 in the native archive | Prefix 1,048,064 in the extended range |
+|---|---:|---:|
+| First prediction | 1.29 s | 11.71 s |
+| Four predictions | 4.18 s | 33.98 s |
+| Process peak across all individual prompts | [1.04 GB](../runs/overnight/native-single.time) | [2.14 GB](../runs/overnight/million-single.time) |
+| Open and validate once, outside query timing | 1.41 s | 11.07 s |
+
+All batches and individual queries reused an existing archive. With the same BF16 layout, a single 4,194,304-token prefix read would be **120.26 GB**. The split lowers peak RAM while leaving this volume unchanged.
+
 ## Does mapping the KV files help?
 
 The [memory-mapped reader](../runs/overnight/million-mapped.json) maps one contiguous head at a time. All eight suffix checks and all 24 predicted tokens, hidden and vocabulary-score fingerprints agreed with the separate buffered run. An earlier strided version was stopped early because even a short branch took over 100 seconds.
@@ -107,6 +134,14 @@ python experiments/dense_batch.py --reference "$ref" --directory results/dense-c
 For the follow-ups, keep those archives and use new output directories for the two incremental writes.
 
 ```bash
+python experiments/dense_batch.py --reference "$ref" --directory results/dense-cache \
+  --split-heads --out results/native-heads.json
+python experiments/dense_batch.py --reference "$ref" --directory results/dense-cache \
+  --split-heads --serial --out results/native-single.json
+python experiments/dense_batch.py --reference results/million-fork.json --directory results/million \
+  --split-heads --out results/million-heads.json
+python experiments/dense_batch.py --reference results/million-fork.json --directory results/million \
+  --split-heads --serial --out results/million-single.json
 /usr/bin/time -l python experiments/staged_fork.py --native "$ref" --mapped \
   --build results/million-build.json --directory results/million --out results/million-mapped.json
 python experiments/dense_extend.py --base results/staged-native --build results/staged-native.json \

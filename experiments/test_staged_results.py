@@ -151,3 +151,27 @@ class StagedResults(unittest.TestCase):
                 self.assertEqual(left[key], right[key])
         self.assertLess(peak("million-mapped"), 5_000_000_000)
         self.assertGreater(peak("million-fork"), 5_000_000_000)
+
+    def test_one_head_per_read_keeps_exact_dense_scores(self):
+        for name, target, field in (
+            ("native-heads", "native-reference", "branches"),
+            ("native-single", "native-reference", "branches"),
+            ("million-heads", "million-fork", "queries"),
+            ("million-single", "million-fork", "queries"),
+        ):
+            test = report(name)
+            expected = report(target)
+            self.assertTrue(test["split_heads"])
+            self.assertEqual(
+                test["reference_sha256"], digest(ROOT / (target + ".json"))
+            )
+            self.assertEqual(test["identity"], expected["identity"])
+            self.assertLess(peak(name), 5_000_000_000)
+            for actual, prior in zip(test["branches"], expected[field], strict=True):
+                for key in ("prefix", "question", "scores"):
+                    self.assertEqual(actual[key], prior[key])
+            lengths = [q["prefix"] * len(q["scores"]) for q in expected[field]]
+            expected_positions = sum(lengths) if test.get("serial") else max(lengths)
+            self.assertEqual(
+                test["read_bytes"], expected_positions * BYTES_PER_POSITION
+            )
