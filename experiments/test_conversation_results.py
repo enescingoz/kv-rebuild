@@ -121,3 +121,31 @@ class PublicResults(unittest.TestCase):
                     )
                 for key in ("text", "answer", "question", "evidence"):
                     self.assertNotIn(key, observed)
+
+    def test_live_search_restores_the_original_first_pool_decisions(self):
+        data = report("live-query")
+        ranked = report("public-qa")
+        frozen = report("conversation-rewind")
+        self.assertEqual(
+            data["reference_sha256"], digest(ROOT / "conversation-rewind.json")
+        )
+        pool = ranked["archives"][0]
+        self.assertEqual(data["tokens"], 4194304)
+        self.assertEqual(len(data["rows"]), pool["histories"])
+        self.assertEqual(data["archive_bytes"], pool["archive_bytes"])
+        self.assertEqual(data["index_bytes"], pool["index_bytes"])
+        for i, r in enumerate(data["rows"]):
+            prior = frozen["rows"][i]
+            self.assertEqual(r["row"], i)
+            self.assertEqual(r["same_session"], prior["session"] == r["session"])
+            self.assertEqual(r["same_branch"], prior["candidate"] == r["candidate"])
+            self.assertEqual(
+                r["all_evidence_in_top_one"],
+                r["same_session"]
+                and ranked["queries"][i]["methods"]["fused"]["own"] == 1,
+            )
+            self.assertEqual(ranked["queries"][i]["type"], "single-session-user")
+        for field in ("same_branch", "same_session", "all_evidence_in_top_one"):
+            self.assertEqual(
+                data["summary"][field], sum(r[field] for r in data["rows"])
+            )
