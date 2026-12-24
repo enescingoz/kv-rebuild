@@ -48,12 +48,22 @@ To repeat the negative control, omit `--aligned` from both the full and dictiona
 
 The table above checks the last 512 positions *inside* the input. The [follow-up experiment](../experiments/query_boundary.py) appends three prompts separately *after* all 4,194,304 positions. Each prompt is followed by the same fixed newline so both readers see identical inputs. This checks prompt and one-token attention shapes. A fixed newline gives no information about which token the model would generate.
 
+**All 56,832 first-layer hidden values matched by digest** across the three prompts and three fixed newline steps. Only the direct reader stayed under 5 GB.
+
+| After the full 4M input | Peak process | Median prompt | Median newline |
+|---|---:|---:|---:|
+| [Full-width reference](../runs/research/boundary-reference.json) | 🔴 [7.35 GB](../runs/research/boundary-reference.time) | 0.369 s | 0.075 s |
+| [Direct](../runs/research/boundary-direct.json) | 🟢 [4.48 GB](../runs/research/boundary-direct.time) | 1.090 s | 0.290 s |
+| [Keys read ahead](../runs/research/boundary-keys.json) | 🔴 [5.33 GB](../runs/research/boundary-keys.time) | 1.822 s | 0.770 s |
+
+The direct reader built 3,237,457,904 bytes of temporary packed KV for **one layer** in 7.07 s. Each packed reader requested 19,424,747,424 bytes across the six steps. These are logical reads. Prompt timing includes workspace allocation and the first layer's computation. The context setup, packing and verification are separate. Peak process memory covers the entire command. These measurements exclude the other 27 layers and cannot predict whole-model latency.
+
 - **Control** · Project all positions in 512-row batches. Keep both KV heads in the MLX-LM cache and use the stock first decoder block for the new inputs.
 - **Direct** · Build 32 temporary packed segments by gathering projected keys and values. Read one head at a time through the disk-backed decoder.
 - **Keys** · Load the next head’s keys while computing attention for the current head. Reuse the value buffer only after the GPU finishes.
 - **Checks** · Require identical prefix K and V digests, then compare the hidden-state digests and element counts at both steps for all three prompts. Each packed reader must read six full copies of the first layer’s packed payload.
 
-Run after the aligned full projection above. The control needs more memory than the readers. The explicit extrapolation flag keeps the original rotary settings beyond 131,072 positions. This is a test protocol. The table above contains only results from the earlier final-block test.
+Run after the aligned full projection above. The control needs more memory than the readers. The explicit extrapolation flag keeps the original rotary settings beyond 131,072 positions. The process peaks include both preparing the cache and running the queries.
 
 ```bash
 control=results/aligned-full.json

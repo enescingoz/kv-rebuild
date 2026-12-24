@@ -39,7 +39,7 @@ We paired each [answer](../runs/research/reader-4b.json) with its [own-history s
 
 For “how many days” questions a [calendar tool](duration_trial.md) improved date arithmetic. We report the original exact-text score and a separate duration check for both methods.
 
-The [cited reader experiment](cited_reader.md) checks whether a reader can point to individual messages inside those five sessions.
+The [cited reader experiment](cited_reader.md) got 144/470 exact matches. On 86 it also pointed to a marked turn in every required session. Correct refusals dropped to 1/30.
 
 ## What changed?
 

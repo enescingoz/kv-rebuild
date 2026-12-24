@@ -2,6 +2,33 @@
 
 A search hit identifies a conversation. The [cited reader](../experiments/cited_reader.py) can return individual excerpts with their speaker, date and positions in the lossless token archive.
 
+## How often did the answer and the source agree?
+
+**86 of 470 answerable questions** had an exact answer and a citation to a marked turn in every required session. The model saw numbered excerpts from five retrieved sessions. It could cite only those excerpts.
+
+| LongMemEval-S, same questions | [Short answer](../runs/research/reader-4b.json) | [Answer with citations](../runs/research/citation-4b.json) |
+|---|---:|---:|
+| Normalized exact answers | 141/470 | 144/470 |
+| Mean word F1 | 45.16% | 40.53% |
+| Correctly said “Unknown” | 14/30 | 1/30 |
+| Declined answerable questions | 35/470 | 14/470 |
+| Malformed replies | No format check | 59/500 |
+| Median reader time | 3.14 s | 5.34 s |
+| Peak process | [3.86 GB](../runs/research/reader-4b.time) | [4.10 GB](../runs/research/citation-4b.time) |
+
+**What changed?** Both used the same Qwen3-4B checkpoint, five ranked conversations and greedy decoding. The second run numbered and quoted the messages, changed the instructions and examples, and allowed 80 generated tokens instead of 40. It gained 33 exact matches and lost 30. Of the 30 unanswerable questions, the model attempted 10, declined one and returned 19 malformed replies. We count malformed replies as failures. The short-answer reader remains the better choice for the tested refusal score.
+
+### Where did we lose the evidence?
+
+| First failed check | Questions | Exact answers |
+|---|---:|---:|
+| Retrieval missed a required session | 35 | 3 |
+| A required session lacked a marked turn in the excerpts | 26 | 6 |
+| Marked turns were available but citations missed at least one required session’s evidence | 187 | 49 |
+| All required sessions had a marked turn cited | 222 | 86 |
+
+The [audit](../runs/research/citation-4b-audit.json) verified **2,232 cited ranges** against the original input pack. **409/470** prompts included excerpts of marked turns from every required conversation. The reader cited such turns in **222/470** cases. Even among those, 136 replies missed the reference wording. The [audit process](../runs/research/citation-4b-audit.time) used the private data after inference and peaked at 1.85 GB.
+
 ## What do the checks prove?
 
 | Check | What it establishes |

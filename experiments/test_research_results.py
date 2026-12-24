@@ -12,6 +12,132 @@ DATA = ROOT / "research"
 
 
 class ReaderControl(unittest.TestCase):
+    def check_citations(self, name):
+        result = json.loads((DATA / f"{name}.json").read_bytes())
+        audit = json.loads((DATA / f"{name}-audit.json").read_bytes())
+        ranks = json.loads((ROOT / "overnight/public-qa.json").read_bytes())
+        prev = json.loads((DATA / "reader-4b.json").read_bytes())
+        files = {
+            "trial": DATA / f"{name}.json",
+            "baseline": DATA / "reader-4b.json",
+            "rankings": ROOT / "overnight/public-qa.json",
+        }
+        for key, path in files.items():
+            self.assertEqual(
+                audit["sha256"][key], sha256(path.read_bytes()).hexdigest()
+            )
+        for key in ("rankings", "pack"):
+            self.assertEqual(result["sha256"][key], audit["sha256"][key])
+        self.assertEqual(result["sha256"]["reader"], prev["sha256"]["reader"])
+        self.assertEqual(result["sha256"]["dataset"], audit["sha256"]["data"])
+        for key, file in (
+            ("script", "citation_trial"),
+            ("selection_code", "cited_reader"),
+            ("pack_code", "citation_pack"),
+            ("retry_code", "retry_trial"),
+            ("mask_code", "bounded_citations"),
+        ):
+            if key in result["sha256"]:
+                self.assertEqual(
+                    result["sha256"][key],
+                    sha256(
+                        Path(__file__).with_name(file + ".py").read_bytes()
+                    ).hexdigest(),
+                )
+        self.assertEqual(len(result["queries"]), 500)
+        stream = zip(
+            result["queries"],
+            ranks["queries"],
+            audit["queries"],
+            prev["queries"],
+            strict=True,
+        )
+        for i, (x, r, y, old) in enumerate(stream):
+            for item in (x, r, y, old):
+                self.assertEqual(item["row"], i)
+            self.assertEqual(x["status"], y["status"])
+            self.assertEqual(x["unanswerable"], old["unanswerable"])
+            self.assertEqual(x["type"], old["type"])
+            self.assertEqual(x["status"] == "answered", bool(x["sources"]))
+            self.assertEqual(x["unanswerable"], y["stage"] == "missing_answer")
+            if not x["unanswerable"]:
+                self.assertEqual(x["exact"], y["exact"])
+                self.assertEqual(old["exact"], y["previous_exact"])
+                self.assertEqual(x["labelled_turns"], y["stage"] == "cited_turn")
+                self.assertEqual(
+                    r["methods"]["fused"]["own"] > 5, y["stage"] == "missing_session"
+                )
+            n = ranks["archives"][x["archive"]]["tokens_verified"]
+            self.assertEqual(n, 4_194_304)
+            for source in x["sources"]:
+                self.assertEqual(set(source), {"span", "session", "turn"})
+                self.assertIn(source["session"], r["methods"]["fused"]["sessions"])
+                self.assertGreaterEqual(source["turn"], 0)
+                a, b = source["span"]
+                self.assertTrue(0 <= a < b <= n)
+        for name_, stage in audit["stages"].items():
+            rows = [r for r in audit["queries"] if r["stage"] == name_]
+            self.assertEqual(stage["n"], len(rows))
+            for key in ("unknown", "answered", "invalid"):
+                self.assertEqual(
+                    stage.get(key, 0), sum(r["status"] == key for r in rows)
+                )
+            if name_ != "missing_answer":
+                self.assertEqual(stage["exact"], sum(r["exact"] for r in rows))
+                self.assertEqual(
+                    stage["gained"],
+                    sum(r["exact"] and not r["previous_exact"] for r in rows),
+                )
+                self.assertEqual(
+                    stage["lost"],
+                    sum(r["previous_exact"] and not r["exact"] for r in rows),
+                )
+        pos = [q for q in result["queries"] if not q["unanswerable"]]
+        neg = [q for q in result["queries"] if q["unanswerable"]]
+        s = result["summary"]
+        self.assertEqual((len(pos), len(neg)), (470, 30))
+        self.assertEqual(s["invalid"], sum(q["status"] == "invalid" for q in pos + neg))
+        self.assertEqual(
+            s["correct_refusal"], sum(q["status"] == "unknown" for q in neg)
+        )
+        self.assertEqual(s["verified_spans"], sum(len(q["sources"]) for q in pos + neg))
+        self.assertEqual(s["exact"], sum(q["exact"] for q in pos))
+        self.assertEqual(
+            s["exact_with_labelled_turns"],
+            sum(q["exact"] and q["labelled_turns"] for q in pos),
+        )
+        return result, audit["stages"]
+
+    def test_first_citation_trial(self):
+        result, stages = self.check_citations("citation-4b")
+        summary = result["summary"]
+        self.assertEqual(
+            [
+                summary[k]
+                for k in (
+                    "exact",
+                    "labelled_turns",
+                    "exact_with_labelled_turns",
+                    "correct_refusal",
+                    "invalid",
+                    "verified_spans",
+                )
+            ],
+            [144, 222, 86, 1, 59, 2232],
+        )
+        self.assertEqual(
+            [
+                stages[k]["n"]
+                for k in (
+                    "missing_session",
+                    "missing_turn",
+                    "uncited_turn",
+                    "cited_turn",
+                )
+            ],
+            [35, 26, 187, 222],
+        )
+
     def test_archived_date_sources(self):
         dated = json.loads((DATA / "dated-trial.json").read_bytes())
         trial = json.loads((DATA / "duration-trial.json").read_bytes())
@@ -379,6 +505,89 @@ class IndependentChecks(unittest.TestCase):
         self.assertIn(f"**{observed:.2f} GB/s**", doc)
         self.assertIn(f"**{projected:.2f} GB**", doc)
         self.assertIn(f"**{projected / observed:.2f}×**", doc)
+
+    def test_first_layer_after_all_tokens(self):
+        control = ROOT / "overnight/aligned-full.json"
+        wide = json.loads(control.read_bytes())
+        reference = self.run_data("boundary-reference")
+        ref_path = DATA / "boundary-reference.json"
+        doc = (ROOT.parent / "docs/first_layer.md").read_text()
+        n = 4_194_304
+        self.assertEqual(reference["identity"], wide["identity"])
+        self.assertEqual(reference["identity"]["tokens"], n)
+        self.assertEqual(
+            reference["control_sha256"], sha256(control.read_bytes()).hexdigest()
+        )
+        self.assertEqual(
+            reference["kv_sha256"],
+            next(row["kv_sha256"] for row in wide["rows"] if row["n"] == n),
+        )
+        self.assertEqual(reference["context"], self.run_data("audit-262144")["context"])
+        for mode in ("reference", "direct", "keys"):
+            name = "boundary-" + mode
+            run = self.run_data(name)
+            self.assertEqual(run["method"], mode)
+            self.assertEqual(run["layers_tested"], 1)
+            self.assertTrue(run["extrapolated"])
+            for key in (
+                "identity",
+                "context",
+                "control_sha256",
+                "input_ids",
+                "kv_sha256",
+            ):
+                self.assertEqual(run[key], reference[key])
+            if mode != "reference":
+                self.assertEqual(
+                    run["reference_sha256"], sha256(ref_path.read_bytes()).hexdigest()
+                )
+                self.assertEqual(run["segments"], 32)
+                self.assertEqual(run["packed_bytes_read"], 6 * run["packed_bytes"])
+                for key in ("packed_bytes", "packed_bytes_read"):
+                    self.assertIn(f"{run[key]:,} bytes", doc)
+            self.assertEqual(len(run["queries"]), 3)
+            elements = 0
+            for prompt, pair, ref in zip(
+                run["input_ids"], run["queries"], reference["queries"], strict=True
+            ):
+                self.assertEqual(len(pair), 2)
+                self.assertEqual(prompt[1], [198])
+                for ids, a, b in zip(prompt, pair, ref, strict=True):
+                    self.assertEqual(a["hidden"], b["hidden"])
+                    self.assertEqual(a["elements"], len(ids) * 1536)
+                    elements += a["elements"]
+            self.assertEqual(elements, 56_832)
+            (peak,) = (
+                int(row.split()[0])
+                for row in (DATA / f"{name}.time").read_text().splitlines()
+                if row.endswith("peak memory footprint")
+            )
+            self.assertEqual(peak < 5_000_000_000, mode == "direct")
+            (line,) = (s for s in doc.splitlines() if f"/{name}.json)" in s)
+            self.assertIn(f"{peak / 1e9:.2f} GB", line)
+            for step in (0, 1):
+                duration = median(q[step]["seconds"] for q in run["queries"])
+                self.assertIn(f"{duration:.3f} s", line)
+
+    def test_new_prompts_after_six_segments(self):
+        run = self.run_data("probe-786432-after")
+        build = self.run_data("seg-786432")
+        self.assertEqual(run["identity"], build["identity"])
+        self.assertEqual(
+            run["build_sha256"],
+            sha256((DATA / "seg-786432.json").read_bytes()).hexdigest(),
+        )
+        self.assertEqual(run["suffix"]["scores"], [build["segments"][-1]["last"]])
+        self.assertTrue(run["after_all_tokens"] and run["extrapolated"])
+        doc = (ROOT.parent / "docs/scaling.md").read_text()
+        self.assertEqual(len(run["branches"]), 3)
+        for b in run["branches"]:
+            self.assertEqual(b["prefix"], 786_432)
+            self.assertEqual(len(b["scores"]), 4)
+            self.assertEqual(b["packed_bytes_read"], 4 * build["packed_bytes"])
+            self.assertIn(f"{b['packed_bytes_read']:,} packed bytes", doc)
+        for key in ("first_s", "seconds"):
+            self.assertIn(f"{median(b[key] for b in run['branches']):.2f} s", doc)
 
     def test_interrupted_append(self):
         build = self.run_data("seg-786432")

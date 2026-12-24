@@ -1,0 +1,130 @@
+{
+  "method": "keys",
+  "identity": {
+    "tokens": 4194304,
+    "input_sha256": "f12bb1b3cb35239be3407f9a113f82eb3fa065c0786b3f0bdfdf13aa999ab3d4",
+    "tape_sha256": "8050a57015cc7d3a87424f8210fab5445bffec318f1f543287181d69097513be",
+    "tape_bytes": 2930444,
+    "weights_sha256": "a961db72e75d52b18e6b0c9d379e51a26973b233385e0e127fdda7d648aec796",
+    "config_sha256": "0e8c8aa86468aba09c9d32157ff4bc2301c7e6c50e4398960425b2ea71e66f77",
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.2",
+    "block": 512,
+    "qwen_context": 131072,
+    "kv_bytes": 120259084288
+  },
+  "layers_tested": 1,
+  "control_sha256": "2b4eec6c9ff2d22e5dd53736fa7937a87497d2f9916c5b92629b0c213d00e3d5",
+  "context": {
+    "max_position_embeddings": 131072,
+    "rope_theta": 1000000.0,
+    "rope_scaling": null,
+    "use_sliding_window": false
+  },
+  "extrapolated": true,
+  "input_ids": [
+    [
+      [
+        198,
+        2,
+        36518,
+        398,
+        62079,
+        279,
+        1429,
+        3213,
+        729,
+        624,
+        2,
+        21806,
+        25
+      ],
+      [
+        198
+      ]
+    ],
+    [
+      [
+        198,
+        2,
+        3988,
+        279,
+        4688,
+        1660,
+        24928,
+        1588,
+        624,
+        2,
+        13711,
+        25
+      ],
+      [
+        198
+      ]
+    ],
+    [
+      [
+        198,
+        2,
+        576,
+        1790,
+        3019,
+        304,
+        419,
+        2025,
+        374
+      ],
+      [
+        198
+      ]
+    ]
+  ],
+  "pack_s": 9.653929916996276,
+  "reference_sha256": "8d636eac52c00d7ff267a750200eb34cda3a10a273fb9b366e254d6f0306df9d",
+  "packed_bytes": 3237457904,
+  "packed_bytes_read": 19424747424,
+  "segments": 32,
+  "queries": [
+    [
+      {
+        "elements": 19968,
+        "hidden": "d8c62b6aae4f1aecf26a57d5ebc83ce47754a1f642ed7fa3c7dfca06d9edf3ac",
+        "seconds": 1.5496727080026176
+      },
+      {
+        "elements": 1536,
+        "hidden": "b4e8c65d343b547731e0ca1bf19776674b08bf3a4135d8b8d792061ca6cfe6e1",
+        "seconds": 0.7695629170048051
+      }
+    ],
+    [
+      {
+        "elements": 18432,
+        "hidden": "706fb987449f5926899c13fa8831428dcc2d0ea5c0a157cb0718f9466833c1b7",
+        "seconds": 1.8222459170065122
+      },
+      {
+        "elements": 1536,
+        "hidden": "e6ae9e8fe43e109a2a962305c3053737858944c6487fe275170717e17347786a",
+        "seconds": 0.5700399159977678
+      }
+    ],
+    [
+      {
+        "elements": 13824,
+        "hidden": "45a77ffb2aba2f2866ad9da470a7d9a7ce6cb5c18896a086adb557b886293b7e",
+        "seconds": 1.8703692500130273
+      },
+      {
+        "elements": 1536,
+        "hidden": "12739858a2f1be0274202244849bfdb867fc556a3ba61271e633e9abefe667d7",
+        "seconds": 0.8510189999942668
+      }
+    ]
+  ],
+  "kv_sha256": [
+    "de05d9776fe83438348e5ab1bd60d54f02238acca7ed557f29c90fbf31eaa235",
+    "6df1b0721985cd4ede98a46e4836959dedcd5b7c05df2012c2cc83755b93c81b"
+  ],
+  "peak_mlx_bytes": 3782564872
+}
