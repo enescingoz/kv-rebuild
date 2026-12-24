@@ -54,3 +54,19 @@ Use the [pinned BGE-small files](history.md#reproduce-locally) and MiniLM setup 
   --encoder "$HOME/models/kv-rebuild/dense" --reader "$SPAN_MODEL" \
   --out results/relations-4m.json
 ```
+
+## Do lowercase handles explain the stale guesses?
+
+**Six of eight stale guesses disappeared on a repeat run.** We added an optional rule for single-word lowercase names in phrases like “I play chess with sage”. A relationship with a very different description still returned an old value twice.
+
+| [Same 96 stories, after inspecting failures](../runs/research/relations-lower.json) | Earlier search | With lowercase handles |
+|---|---:|---:|
+| Previous answer with both quotes | 79/96 | 79/96 |
+| Current answer with both quotes | 76/96 | 79/96 |
+| Paraphrase with both quotes | 67/96 | 70/96 |
+| Correct refusals | 184/192 | 190/192 |
+| Passed all five checks | 60/96 | 61/96 |
+
+- The timeline digest and every response from the word-only control were unchanged. This is a development result. The 32 stories above have now influenced the implementation.
+- The additional index grew from 198 to 213 names. Combined storage was 5,580,221 bytes. The [CPU run](../runs/research/relations-lower.time) peaked at 0.55 GB.
+- Reuse the previous command with `--lowercase` and a fresh output path. The original reader remains the default. Ordinary lowercase nouns can be mistaken for names.

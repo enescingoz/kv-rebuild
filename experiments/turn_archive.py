@@ -100,6 +100,7 @@ class Timeline:
         ):
             raise ValueError("Wrong tokenizer or layout")
         start = HEADER.size
+        self.archive_id = sha256(blob).hexdigest()
         self.tok = tok
         self.tape = Tape(body[start : start + a])
         self.meta = np.frombuffer(

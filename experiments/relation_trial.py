@@ -43,7 +43,7 @@ def run(args):
         "timeline", len(archive.meta), len(blob), round(created - begin, 2), flush=True
     )
     encoder_model = encoder(args.encoder)
-    index = build(archive, aid, encoder_model)
+    index = build(archive, aid, encoder_model, lowercase=args.lowercase)
     relations = Relations(archive, aid, index, encoder_model)
     indexed = perf_counter()
     print("index", len(index), round(indexed - created, 2), flush=True)
@@ -82,7 +82,9 @@ def run(args):
         times = durations[k]
         scores[k] = {
             "development": evaluate(cases, truth, values, range(64)),
-            "fresh": evaluate(cases, truth, values, range(64, 96)),
+            ("repeat" if args.lowercase else "fresh"): evaluate(
+                cases, truth, values, range(64, 96)
+            ),
             "median_s": median(times),
             "p95_s": sorted(times)[int(0.95 * len(times))],
             "quotes_verified": sum(
@@ -91,6 +93,7 @@ def run(args):
         }
     return {
         "tokens_verified": archive.tape.size,
+        "lowercase": args.lowercase,
         "noise": n,
         "padding_tokens": pad,
         "messages": len(archive.meta),
@@ -137,6 +140,7 @@ if __name__ == "__main__":
         p.add_argument("--" + name, type=Path, required=True)
     p.add_argument("--tokenizer", type=Path, default=DEFAULT_MODEL / "tokenizer.json")
     p.add_argument("--save", type=Path)
+    p.add_argument("--lowercase", action="store_true")
     args = p.parse_args()
     paths = [args.out]
     if args.save:

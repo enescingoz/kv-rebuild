@@ -34,7 +34,32 @@ def encoder(path):
     return PassageModel(path)
 
 
-def names_in(body):
+HANDLE = re.compile(
+    r"\b(?:I|we)\s+(?:follow|use|choose|pay|hire|read|subscribe to|book with|order from)\s+([a-z][a-z_0-9-]{1,45})\s+(?:for|on|as|at|to|in|with)\b",
+    re.IGNORECASE,
+)
+GENERIC = {
+    "the",
+    "it",
+    "a",
+    "an",
+    "me",
+    "him",
+    "her",
+    "them",
+    "my",
+    "our",
+    "you",
+    "this",
+    "that",
+    "us",
+    "by",
+    "to",
+    "myself",
+}
+
+
+def names_in(body, *, lowercase=False):
     if (
         not PERSONAL.search(body)
         or SKIP.search(body)
@@ -42,22 +67,34 @@ def names_in(body):
         or "?" in body
     ):
         return
+    found = False
     for a, b, confidence in labels(body):
         if confidence == 2 and not re.fullmatch(r"[\d_-]+", body[a:b]):
+            found = True
             yield a, b
+    if lowercase and not found:
+        explicit = HANDLE.search(body)
+        if explicit and explicit[1].casefold() not in GENERIC:
+            yield explicit.span(1)
+            return
+        for a, b, _ in labels(body):
+            if body[a:b].islower() and body[a:b].casefold() not in GENERIC:
+                yield a, b
 
 
 def masked(body, a, b):
     return " ".join(TIMEWORDS.sub("", body[:a] + "someone" + body[b:]).split())
 
 
-def build(archive, archive_id, model):
+def build(archive, archive_id, model, *, lowercase=False):
     """Index subject spans once, before any questions. Keep source text in the tape."""
+    if archive_id != archive.archive_id:
+        raise ValueError("Wrong timeline")
     records = []
     for i in np.flatnonzero(archive.meta["user"]):
         when = EPOCH + timedelta(minutes=int(archive.meta["date"][i]))
         e = archive.entry(i, when.strftime("%Y/%m/%d (%a) %H:%M"))
-        for a, b in names_in(e.body):
+        for a, b in names_in(e.body, lowercase=lowercase):
             text = masked(e.body, a, b)
             if len(model.tok.encode(text).ids) > 512:
                 continue
@@ -82,7 +119,12 @@ class Relations:
         if len(blob) < 32 + HEADER.size or sha256(blob[32:]).digest() != blob[:32]:
             raise ValueError("Invalid relation index")
         magic, identity, weights = HEADER.unpack_from(blob, 32)
-        if magic != b"REL1" or identity.hex() != archive_id or weights.hex() != WEIGHTS:
+        if (
+            magic != b"REL1"
+            or identity.hex() != archive_id
+            or weights.hex() != WEIGHTS
+            or archive_id != archive.archive_id
+        ):
             raise ValueError("Relation index identity mismatch")
         self.items = np.frombuffer(blob, DT, offset=32 + HEADER.size)
         if (

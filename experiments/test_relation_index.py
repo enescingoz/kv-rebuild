@@ -67,6 +67,28 @@ class RelationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Relations(self.archive, self.sha, self.idx[:-1], self.model)
 
+    def test_reject_borrowed_digest(self):
+        self.make(self.base)
+        other = Timeline(Text(), pack(Text(), self.base[:-1]))
+        with self.assertRaises(ValueError):
+            Relations(other, self.sha, self.idx, self.model)
+        with self.assertRaises(ValueError):
+            build(other, self.sha, self.model)
+
+    def test_optional_handles(self):
+        for body, name in [
+            ("I play chess with sage.", "sage"),
+            ("I follow lucid for chess games.", "lucid"),
+            ("My current chess coach is river.", "river"),
+        ]:
+            es = [self.original, replace(self.new, body=body)]
+            self.make(es)
+            data = build(self.archive, self.sha, self.model, lowercase=True)
+            idx = Relations(self.archive, self.sha, data, self.model)
+            found = idx.locate(self.q, self.now)
+            self.assertEqual(found.row, 1)
+            self.assertEqual(body[found.start : found.end], name)
+
     def test_mask(self):
         self.assertEqual(
             masked(self.original.body, 20, 24), "My chess teacher is someone."
