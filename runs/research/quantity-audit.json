@@ -1,0 +1,59 @@
+{
+  "inputs": {
+    "data": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+    "synthetic": false,
+    "tasks": "c55d97ff9df072a35d7f2e858c030ea2fe862d82a5d8e3c506b0d3eaabcd61d3",
+    "scripts": {
+      "quantity_trial": "a5765d502ad1b960891d088054052410807e2b5dfea42a3ae97dacef34f8e7f3",
+      "quantity_plan": "a0d3d433fafcaf524eccdf98c3d113a878a8ea00e071cd9c9d57f1ba0d92b63d",
+      "operand_trial": "289b94a2e404afdb2bc08122df9f874e4f81044184628ad8758233897d73be7c",
+      "operands": "3643a285c5e5f6b33edef6abc28401384e33d296e60c766e977b4a1511ca3759",
+      "time_scope": "d44ed8ee9518d7a9ae8fbe3ea71acbaa98d532202fa64079cfe4ae290e719101"
+    }
+  },
+  "coverage": {
+    "count_eligible": {
+      "questions": 89,
+      "statements": 1201,
+      "empty": 0,
+      "all_marked": 58,
+      "all_dated": 2,
+      "all_quantified": 38
+    },
+    "duration_eligible": {
+      "questions": 55,
+      "statements": 739,
+      "empty": 0,
+      "all_marked": 51,
+      "all_dated": 34,
+      "all_quantified": 4
+    },
+    "count_missing": {
+      "questions": 8,
+      "statements": 116,
+      "empty": 0
+    },
+    "duration_missing": {
+      "questions": 3,
+      "statements": 27,
+      "empty": 0
+    },
+    "duration_late": {
+      "questions": 7,
+      "statements": 60,
+      "empty": 1,
+      "all_marked": 0,
+      "all_dated": 0,
+      "all_quantified": 0
+    },
+    "count_late": {
+      "questions": 1,
+      "statements": 0,
+      "empty": 1,
+      "all_marked": 0,
+      "all_dated": 0,
+      "all_quantified": 0
+    }
+  },
+  "seconds": 17.52079754100123
+}

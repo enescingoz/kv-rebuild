@@ -78,3 +78,27 @@ The optional `--scoped` check compares uncertainty and corrections against the s
 All four attempted real answers had the correct number, unit and support. None matched the exact reference text. The earlier embedding-assisted reader got 10 supported durations. We retained it as the stronger baseline. The scoped rule still leaves the large majority unanswered.
 
 To reproduce, add `--scoped` to the three commands above and change the output filenames to `corrected-repeat.json`, `corrected-repeat2.json` and `corrected-real.json`, respectively.
+
+## Can Qwen choose the operands?
+
+The [input check](../runs/research/quantity-audit.json) found a date in a marked message from every required session for **34 of 55** eligible duration questions. This limits the coverage of a strict date calculator. A marked message can contain several statements, so the selected clause may still be irrelevant.
+
+| Eligible cases | All required sessions represented by marked turns | Each also has a recognized date | Each also has an explicit number outside a date |
+|---|---:|---:|---:|
+| Durations | 51/55 | 34/55 | 4/55 |
+| Counts | 58/89 | 2/89 | 38/89 |
+
+- **Inputs** · Select up to 16 statements from the top ten sessions of one history. Only user statements available by the question timestamp can enter a prompt. Reopen each statement by session, turn and character range. The [audit](../runs/research/quantity-audit.time) took about 18 seconds with 0.36 GB peak process memory.
+- **Comparison** · The [paired trial](../experiments/quantity_trial.py) asks Qwen3-4B to cite statements and provide either a number or an operation. Both prompts share the same evidence and question, alternate order and allow 64 generated tokens. The input check alone measures no answer accuracy.
+- **Checks** · The [calculator](../experiments/quantity_plan.py) accepts four operations. Count distinct cited IDs, add explicit quantities, compare one date with the question date, or compare two dates. It checks the requested operation type, sources, dates, units and integer syntax. It cannot establish that two different statements describe different events. A wrong choice can yield a perfectly computed wrong answer.
+- **Failures** · Empty arrays count as refusals. Malformed replies, repeated IDs, unsupported numbers and partial weeks or months count separately as invalid. No model-generated code runs.
+
+Use the same [dataset](conversation_search.md#reproduce) and [Qwen3 checkpoint](reader_trial.md#repeat-locally).
+
+```bash
+python experiments/quantity_trial.py --audit --data data/longmemeval_s.json \
+  --out results/quantity-audit.json
+python experiments/quantity_trial.py --data data/longmemeval_s.json \
+  --model "$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit" \
+  --out results/quantity-real.json
+```
