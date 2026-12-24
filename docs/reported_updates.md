@@ -77,3 +77,47 @@ python experiments/report_real.py --reader "$SPAN_MODEL" --ranker "$ranker" \
   --pack results/strict.reader-pack.json --manifest results/strict-pack.json \
   --data data/longmemeval_s.json --out results/report-real.json
 ```
+
+## Can Qwen quote the right statement?
+
+**Three of 36 stories passed all 26 checks.** On the same second set, [Qwen3-4B](../experiments/quoted_reports.py) received one question and one statement per call. We kept a reply only if it appeared verbatim with unique character offsets. Each statement had a trusted timestamp. We reused identical requests when changing the dates or presentation order.
+
+| [Scoring on 36 stories](../runs/research/quoted-gpu-second.json) | Correct quote and source / 576 | Wrong version | Wrong subject | Correct report, imprecise quote | Declined | Passed all 26 / 36 |
+|---|---:|---:|---:|---:|---:|---:|
+| Choose by presentation order | 154 | 198 | 148 | 44 | 32 | 0 |
+| Choose by report time | **300** | 14 | 148 | 82 | 32 | **3** |
+
+- **Ambiguity** · The dated reader declined 35/72 missing questions, 45/72 simultaneous conflicts and 72/72 fixed withdrawals. It got 104/144 earlier cutoff answers. A refusal here includes an unlocatable generated answer. This is a system decision, not necessarily the model recognizing an absence.
+- **Cost** · The [process](../runs/research/quoted-gpu-second.time) peaked at 3.01 GB. Median generation took 2.89 s per unique question and statement pair with weights loaded, across 288 calls on a shared GPU. The data had already been used to test BGE, so these are development results.
+- **Boundary** · The exact-span check can detect invented wording. It cannot tell which of two similarly named subjects the user meant. These short stories test quote selection and versioning separately from context retrieval.
+
+Use the [same 4-bit Qwen3 reader](reader_trial.md#repeat-locally). Keep the progress file with raw text outside the tracked results.
+
+```bash
+reader="$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit"
+python experiments/quoted_reports.py --fixtures experiments/fixtures/reports2.json \
+  --model "$reader" --out results/quoted-gpu-second.json
+```
+
+## Does a second model reject a quote about the wrong subject?
+
+**Strong filtering helped on the original wording and hurt on paraphrases.** We chose a margin above 2 on these development stories for a separate test. Only 4/36 stories passed all 26 checks.
+
+| [Rule before comparing dates](../runs/research/filter-second.json) | Original / 288 | Reworded / 288 | Wrong subject / 576 | Wrong version / 576 | Declined / 576 | Missing declined / 72 |
+|---|---:|---:|---:|---:|---:|---:|
+| No filter | 154 | **146** | 148 | 14 | 32 | 35 |
+| Above 0 | 158 | 140 | 116 | 16 | 72 | 43 |
+| Above 2 | **184** | 136 | **72** | 24 | 88 | **51** |
+| Decline an uncertain update | 154 | 136 | 108 | **10** | 96 | 45 |
+
+- **Check** · [Qwen3-Reranker-0.6B](role_search.md) sees the question, statement and proposed quote. The score is the logit for yes minus the logit for no. The [verifier](../experiments/quote_filter.py) reconstructs the original answers before checking 190 distinct quotes. No reference answer goes into either prompt.
+- **Tradeoff** · Removing a weak update can make an older answer appear current. The last rule discards margins at or below −2. It declines if the remaining first or last candidate scores at or below zero. The stronger threshold improved total correct answers from 300 to 320 while losing nine earlier-cutoff answers.
+- **Repeat** · Two runs produced identical score and answer fingerprints. The [second run](../runs/research/filter-second.time) peaked at 2.05 GB in a separate process after quote generation. Requests share results across dates and wordings when inputs are identical.
+
+Use the [ranker setup](role_search.md) and keep the private progress file beside the previous JSON result.
+
+```bash
+python experiments/quote_filter.py --fixtures experiments/fixtures/reports2.json \
+  --ranker "$HOME/models/kv-rebuild/reranker" --baseline results/quoted-gpu-second.json \
+  --out results/filter-second.json
+```
