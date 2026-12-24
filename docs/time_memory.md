@@ -150,3 +150,28 @@ python experiments/broad_evidence.py --data data/longmemeval_s.json \
   --pack results/strict.reader-pack.json --manifest results/strict-pack.json \
   --out results/broad-test.json
 ```
+
+## Does following nearby turns improve coverage?
+
+**The best new rule recovered five evidence sets and lost eight.** We kept the original ten-session word-overlap selector. The [500-question experiment](../runs/research/deep-turns.json) capped each alternative at the token count of that question's ten-session input, measured on the final user message with the Qwen3 reader tokenizer.
+
+| Rule | All marked sessions / 429 | Recovered / lost vs overlap | Count subset / 90 | Input tokens across 500 |
+|---|---:|---:|---:|---:|
+| Ten-session overlap | **372** | — | **74** | 1,271,273 |
+| Ten, deeper text search | 367 | 2 / 7 | 73 | 1,266,892 |
+| Ten, related words and replies | 369 | 5 / 8 | 72 | 1,264,600 |
+| Twenty, deeper text search | 362 | 3 / 13 | 71 | 1,265,917 |
+| Twenty, related words and replies | 365 | 7 / 14 | 71 | 1,265,216 |
+
+- The [deeper search](../experiments/evidence_completion.py) reopens eligible conversations, considers the full turns in chunks of up to 800 characters and keeps at most one excerpt per turn. It weighs words by rarity in the pool. For questions directed at the assistant, reply turns are eligible too.
+- The related-word variant boosts excerpts sharing less common words with up to eight user messages. It also favors direct replies to those messages on assistant-directed questions. We checked the final serialized token budget after restoring chronological order.
+- [CPU run](../runs/research/deep-turns.time) · 791 seconds and 0.43 GB peak. These are turn-level evidence scores on development data. They do not establish that a selected excerpt contains the actual answer or that a generator can use it.
+
+Use the same private pack as above and point `reader` to the Qwen3-4B-Instruct-2507-4bit directory.
+
+```bash
+/usr/bin/time -lo results/deep-turns.time python experiments/evidence_completion.py \
+  --data data/longmemeval_s.json --pack results/strict.reader-pack.json \
+  --manifest results/strict-pack.json --reader-tokenizer "$reader/tokenizer.json" \
+  --out results/deep-turns.json
+```
