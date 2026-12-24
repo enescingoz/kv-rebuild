@@ -1,4 +1,4 @@
-"""Pack a UTF-8 file or branch local Qwen after a selected historical token."""
+"""Pack a UTF-8 file, then branch with local or disk-backed dense attention."""
 
 import argparse
 import json
@@ -10,6 +10,9 @@ import numpy as np
 from tokenizers import Tokenizer
 
 from cone import Tape
+from dense_reference import CONTEXT
+from dense_session import build as dense_build
+from dense_session import resume as dense_resume
 from event_memory import EventMemory, build_events
 from experiment import encode
 from native import DEFAULT_MODEL, load_model
@@ -61,6 +64,11 @@ def main():
         help="Write a verified token archive, optionally indexing assignment comments",
     )
     create.add_argument("source", type=Path)
+    compute = sub.add_parser(
+        "precompute", help="Write a private dense KV cache for an existing tape"
+    )
+    compute.add_argument("archive", type=Path)
+    compute.add_argument("--dense-cache", type=Path, required=True)
     resume = sub.add_parser(
         "resume",
         help="Predict after a token count, exact token phrase or matching assignment",
@@ -78,6 +86,11 @@ def main():
         "--question", help="English assignment question used only to locate a note"
     )
     resume.add_argument("--reranker", type=Path)
+    resume.add_argument(
+        "--dense-cache",
+        type=Path,
+        help="Use a precomputed dense cache within the stock context",
+    )
     resume.add_argument(
         "--suffix",
         default="",
@@ -116,7 +129,21 @@ def main():
             "archive_bytes": len(tape.data),
             "index_bytes": len(index or b""),
         }
+    elif args.action == "precompute":
+        tape = Tape(args.archive.read_bytes())
+        if (
+            args.dense_cache.exists()
+            or not args.dense_cache.parent.is_dir()
+            or not 0 < tape.size <= CONTEXT
+        ):
+            p.error(f"Choose a new directory and a tape with 1 to {CONTEXT} positions")
+        model, _ = load_model(args.model)
+        result = dense_build(model, args.model, tape, args.dense_cache)
     else:
+        if args.dense_cache and args.answer:
+            p.error(
+                "Use --suffix to append a question to a dense branch. --answer is a local QA control."
+            )
         if args.answer and (not args.question or args.suffix):
             p.error("--answer requires --question and no --suffix")
         if not 1 <= args.steps <= 256:
@@ -131,19 +158,38 @@ def main():
             end = locate(tok, tape, args)
         except ValueError as e:
             p.error(str(e))
-        model, tok = load_model(args.model)
-        cursor = rewind(model, tape, end)
-        if args.suffix:
-            cursor = cursor.consume(model, encode(tok, args.suffix))
-        pred = cursor.signature(model, args.steps)
-        if args.answer:
-            pred["answer"] = answer(model, tok, cursor.cache, args.question)
-        result = {
-            "end": end,
-            "suffix_tokens": cursor.end - end,
-            "text": tok.decode(pred["tokens"], skip_special_tokens=False),
-            **pred,
-        }
+        if args.dense_cache:
+            if not 0 < tape.size <= CONTEXT:
+                p.error(f"Dense caches require at most {CONTEXT} positions")
+            model, tok = load_model(args.model)
+            try:
+                result = dense_resume(
+                    model,
+                    args.model,
+                    tape,
+                    args.dense_cache,
+                    end,
+                    encode(tok, args.suffix),
+                    args.steps,
+                )
+            except ValueError as e:
+                p.error(str(e))
+            result["text"] = tok.decode(result["tokens"], skip_special_tokens=False)
+        else:
+            model, tok = load_model(args.model)
+            cursor = rewind(model, tape, end)
+            if args.suffix:
+                cursor = cursor.consume(model, encode(tok, args.suffix))
+            pred = cursor.signature(model, args.steps)
+            if args.answer:
+                pred["answer"] = answer(model, tok, cursor.cache, args.question)
+            result = {
+                "attention": "local",
+                "end": end,
+                "suffix_tokens": cursor.end - end,
+                "text": tok.decode(pred["tokens"], skip_special_tokens=False),
+                **pred,
+            }
     print(
         json.dumps({**result, "tape_sha256": sha256(tape.data).hexdigest()}, indent=2)
     )

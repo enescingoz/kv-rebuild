@@ -32,6 +32,19 @@ Each row is the median for three new prompts from the same prefix. Timers start 
 
 [Cache offloading](https://huggingface.co/docs/transformers/en/kv_cache#cache-offloading) is an established memory tradeoff. This control retains the full dense KV. Its storage and read volume grow linearly with length. At 4,194,304 tokens each full read would be **120.26 GB**. Dense prefill also still performs quadratic attention work. The 4M local replay experiment uses a different attention pattern.
 
+## Does exact local replay reproduce full attention?
+
+**No.** We ran the [local stream](../experiments/attention_gap.py) on the stock reference’s identical 131,072 token IDs, checkpoint and runtime. Rewinding from the tape restored the local cursor at all five branch points. Predictions still differed from stock.
+
+| [Matched comparison](../runs/overnight/attention-gap.json) | Local attention | Stock full attention |
+|---|---:|---:|
+| Correct next ID at every 512th position with a known next token | 166/255 (65.1%) | 198/255 (77.6%) |
+| Same top prediction as stock at block ends | 201/256 (78.5%) | 256/256 |
+| Same top prediction after new prompts | 38/60 (63.3%) | 60/60 |
+| Same complete BF16 logit vector, both tests combined | 0/316 | 316/316 |
+
+Each prompt starts from one of five matching **input** prefixes. For the last three predictions per prompt, both paths receive the preceding stock token, even when the local model chose something else. That prevents errors from compounding through different inputs. The 256th source position has no next-token label. These are sparse samples from one Python stream. They measure agreement between two inference procedures, without scoring the quality of natural-language answers.
+
 ## Can one value vector represent each token ID?
 
 The first layer's input embedding depends only on the token ID. We checked the dense **value** vectors of all 123,388 repeated tokens against the first occurrence of each ID. [All 123,388 matched in layer 1. Zero matched in each of layers 2–28.](../runs/overnight/shared-values.json) Later layers see contextualized hidden states. This rules out that simple dictionary on this input. It says nothing about other exact compression methods.
@@ -45,6 +58,7 @@ mkdir -p results
 ref=results/native-reference.json
 cache=results/dense-cache
 /usr/bin/time -l python experiments/dense_reference.py --out "$ref"
+python experiments/attention_gap.py --native "$ref" --out results/attention-gap.json
 /usr/bin/time -l python experiments/dense_archive.py build --reference "$ref" \
   --directory "$cache" --out results/native-build.json
 /usr/bin/time -l python experiments/dense_archive.py fork --reference "$ref" \
@@ -52,3 +66,20 @@ cache=results/dense-cache
 python experiments/value_sharing.py --reference "$ref" --directory "$cache" \
   --out results/shared-values.json
 ```
+
+## Branch on your own file
+
+Use a trusted UTF-8 file with at most 131,072 tokens. The dense session keeps the full 28,672 bytes per position on disk. Precomputing is optional. Without a dense cache, the same [resume command](semantic_rewind.md#try-a-branch) uses local attention.
+
+```bash
+mkdir -p results
+python experiments/reopen.py pack README.md results/readme.qbc
+python experiments/reopen.py precompute results/readme.qbc --dense-cache results/readme-kv
+python experiments/reopen.py resume results/readme.qbc --dense-cache results/readme-kv \
+  --end 512 --suffix ' What was the memory budget?' --steps 4
+```
+
+- Replace `--end 512` with any valid token count, an exact `--quote` or an [indexed assignment question](semantic_rewind.md#try-a-branch). The locator selects a position. Use `--suffix` for text you want Qwen to see after that position. The model is a base checkpoint, so a continuation may be a poor answer.
+- At a 512-token boundary with new text, the [dense branch](../experiments/dense_session.py) reuses every earlier KV entry. Within a block, it recomputes the partial block in the same shape as a fresh stock prefill ending there. Without new text it also needs the final hidden vector. At most 512 original positions run again.
+- The output includes the number of original positions replayed, dense KV file size, logical query reads and timing. Opening validates the tape, model and cache files. This reads the cache once before the additional per-prediction reads. **Keep the tape and dense KV private.**
+- A [model-backed regression test](../experiments/test_dense_session.py) compares both modes with stock at offsets 1, 178, 512, 519, 1,024 and 1,167 on a deterministic test input. Run it with `CHECK_MODEL=1 python -m unittest discover -s experiments -p test_dense_session.py`.
