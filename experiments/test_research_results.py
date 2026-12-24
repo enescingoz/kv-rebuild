@@ -138,6 +138,47 @@ class ReaderControl(unittest.TestCase):
             [35, 26, 187, 222],
         )
 
+    def test_citation_retries(self):
+        previous = DATA / "citation-4b.json"
+        original = json.loads(previous.read_bytes())
+        combined, stages = self.check_citations("retry-4b")
+        self.assertEqual(
+            combined["sha256"]["trial"], sha256(previous.read_bytes()).hexdigest()
+        )
+        retry = []
+        for old, row in zip(original["queries"], combined["queries"], strict=True):
+            if old["status"] != "invalid":
+                self.assertEqual(old, row)
+            else:
+                retry.append(row)
+                self.assertEqual(row["prompt"], old["prompt"])
+                self.assertGreater(row["retry_s"], 0)
+                self.assertAlmostEqual(row["seconds"], old["seconds"] + row["retry_s"])
+        self.assertEqual(len(retry), combined["retried"])
+        self.assertEqual(len(retry), 59)
+        self.assertEqual(
+            sum(x["unanswerable"] and x["status"] == "answered" for x in retry), 8
+        )
+        self.assertEqual(
+            sum(x.get("exact", False) and x["labelled_turns"] for x in retry), 4
+        )
+        self.assertEqual(stages["missing_answer"]["answered"], 18)
+        summary = combined["summary"]
+        self.assertEqual(
+            [
+                summary[k]
+                for k in (
+                    "exact",
+                    "labelled_turns",
+                    "exact_with_labelled_turns",
+                    "correct_refusal",
+                    "invalid",
+                    "verified_spans",
+                )
+            ],
+            [148, 228, 90, 5, 21, 2337],
+        )
+
     def test_archived_date_sources(self):
         dated = json.loads((DATA / "dated-trial.json").read_bytes())
         trial = json.loads((DATA / "duration-trial.json").read_bytes())

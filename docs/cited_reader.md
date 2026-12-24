@@ -69,6 +69,19 @@ reader="$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit"
 
 ## Retry a malformed reply
 
+**Four additional exact answers, eight new guesses where the history lacked an answer.** We retried all 59 malformed replies. On the 40 answerable items this produced 12 answers, 14 refusals and 14 further failures. Four of the 12 matched exactly and cited marked turns. On the 19 unanswerable items the retry answered eight, declined four and failed on seven.
+
+| Across all 500 questions | First attempt | [With one retry](../runs/research/retry-4b.json) |
+|---|---:|---:|
+| Malformed replies | 59 | 21 |
+| Exact answer | 144/470 | 148/470 |
+| Exact with marked evidence in all required sessions | 86/470 | 90/470 |
+| Correct refusals | 1/30 | 5/30 |
+| Attempted answers on missing facts | 10/30 | 18/30 |
+| Median reader time including retries | 5.34 s | 5.69 s |
+
+The [second evidence audit](../runs/research/retry-4b-audit.json) checked 2,337 cited ranges. The [retry process](../runs/research/retry-4b.time) peaked at **3.88 GB** and the [offline audit](../runs/research/retry-4b-audit.time) at **1.85 GB**. Against the short-answer baseline this approach gained 33 exact matches and lost 26. Its refusal performance and mean word F1 (41.62%) were worse. We keep this as a development experiment.
+
 The [retry](../experiments/bounded_citations.py) uses the same model, question, excerpts and prompt. It permits either `Unknown` or unique record numbers from the current question. After the source line and the word `Answer`, the model chooses the answer text freely. We take the first complete answer line. A reply that reaches the 80-token limit without completing that line fails.
 
 - The [paired trial](../experiments/retry_trial.py) retries only rows whose first reply failed validation. It preserves every valid reply and every explicit abstention. The model receives no scores or labels.
