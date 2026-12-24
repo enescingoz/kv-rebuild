@@ -1,0 +1,43 @@
+# Checking predictions after every input token
+
+**Where does the prompt start?** The [earlier benchmark](segmented_dense.md) reserved the final 512 positions for prompts. The new `--after` option appends each question after the last archived token. With a 262,144-token input, the first new token has zero-based position 262,144.
+
+[Benchmarks](benchmarks.md) · [Independent reference](../experiments/full_reference.py) · [Packed reader](../experiments/packed_probe.py) · [Reproduce](#reproduce)
+
+## How can we check an entire prefix?
+
+1. **Run the reader first.** A new process verifies the token archive, reloads the final 512 positions for a consistency check and runs three separate four-step greedy continuations from the complete cache. No earlier transformer pass is repeated for these questions. Each prediction reads the full KV prefix.
+2. **Build a reference separately.** In the from-zero mode, regenerate all input IDs from source. Load MLX-LM's original Qwen decoder blocks in order with a regular, two-head `KVCache`. Compute every 512-position block with the original causal mask. This process receives no packed files, saved hidden states or historical KV. It compares both KV digests at every layer and the normalized final block and its last-position logits.
+3. **Check every step.** To avoid storing a second full cache, evaluate each proposed continuation one layer at a time. The reference gets the question and the earlier proposed IDs as inputs. It computes the argmax, all vocabulary scores and normalized hidden states itself. The first prediction depends only on the question and prefix. Every subsequent step is valid only if all earlier choices matched. A single mismatch fails the run.
+4. **Optional extension.** A later audit can load an earlier prefix from disk when all 56 decoded tensors match a separate full-width reference. The script checks each tensor before use and recomputes every new position. An anchored audit depends on the earlier reference. Its report gives the anchor hash and the number of new positions.
+
+The verifier checks agreement with **MLX-LM on the same device and precision**. Both paths use MLX kernels and the same BF16 checkpoint. Agreement says nothing about whether the generated text answers a question correctly.
+
+## Does the verifier agree with an ordinary stock run?
+
+| 2,048-token control | Compared with stock | Peak process |
+|---|---|---:|
+| [Stock run through 2,560](../runs/research/stock-2560.json) | Branch at 2,048 with ordinary MLX-LM cache | [3.77 GB](../runs/research/stock-2560.time) |
+| [Packed reader after 2,048](../runs/research/probe-2048-after.json) | 12/12 predictions, hidden and logit fingerprints | [1.20 GB](../runs/research/probe-2048-after.time) |
+| [Full-width reference from position zero](../runs/research/audit-2048.json) | Same 12/12 and all 28 layer hashes from the [2,048 control](../runs/research/segment-reference.json) | [1.10 GB](../runs/research/audit-2048.time) |
+| [Anchor from stock at 1,024](../runs/research/stock-1024.json) | Supplies independent hashes of the first 1,024 positions | [3.71 GB](../runs/research/stock-1024.time) |
+| [Full-width check from 1,024](../runs/research/audit-anchored.json) | Same 12/12 and all 28 layer hashes, 1,024 new rows | [1.09 GB](../runs/research/audit-anchored.time) |
+
+## Reproduce
+
+Start with the [two-segment example](segmented_dense.md#reproduce). Use a separate output file for each run. Capture memory with `/usr/bin/time -l -o results/name.time` before each Python command on macOS.
+
+```bash
+for n in 1024 2560; do
+  python experiments/dense_reference.py --tokens "$n" --steps 4 --out "results/stock-$n.json"
+done
+build=results/segment-smoke.json
+probe=results/probe-2048-after.json
+python experiments/packed_probe.py --build "$build" --directory results/segment-smoke \
+  --after --out "$probe"
+python experiments/full_reference.py --build "$build" --probe "$probe" --out results/audit-2048.json
+python experiments/full_reference.py --build "$build" --probe "$probe" --anchor results/stock-1024.json \
+  --directory results/segment-smoke --out results/audit-anchored.json
+```
+
+Run `python3 experiments/test_research_results.py` to check the archived digests without loading the model. The [failure tests](../experiments/test_full_reference.py) cover wrong offsets, corrupted anchors, invalid extrapolation and changed early predictions.

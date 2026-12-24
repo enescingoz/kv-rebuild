@@ -137,15 +137,20 @@ def query(args):
     suffix = predict(args.model, archive, end, tokens[end:].tolist(), 1, args.wide)
     if suffix["scores"][0] != report["segments"][-1]["last"]:
         raise ValueError("Last block differs after reopening")
+    if args.after:
+        end = tape.size
     prompts = [args.prompt] if args.prompt is not None else QUESTIONS
     rows = []
     for j, text in enumerate(prompts):
         gc.collect()
         mx.clear_cache()
         ids = encode(tok, text)
-        if len(ids) + args.steps - 1 > BLOCK:
+        width = len(ids) + args.steps - 1
+        if width > BLOCK:
+            raise ValueError("Use at most 512 new positions per branch")
+        if end + width > CONTEXT and not args.extrapolate:
             raise ValueError(
-                "Keep the prompt and continuation within the last 512 positions"
+                "Appending beyond the configured limit needs --extrapolate"
             )
         row = predict(args.model, archive, end, ids, args.steps, args.wide)
         row.update(question=j, input_tokens=len(ids))
@@ -160,6 +165,11 @@ def query(args):
         "branches": rows,
         "peak_mlx_bytes": mx.get_peak_memory(),
     }
+    if args.after:
+        output["after_all_tokens"] = True
+        output["extrapolated"] = any(
+            end + b["input_tokens"] + args.steps - 1 > CONTEXT for b in rows
+        )
     if args.reference:
         ref = json.loads(args.reference.read_bytes())
         if ref["identity"] != info or args.prompt is not None:
@@ -188,6 +198,11 @@ if __name__ == "__main__":
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--reference", type=Path)
     p.add_argument("--wide", action="store_true")
+    p.add_argument(
+        "--after",
+        action="store_true",
+        help="Append prompts after every input ID instead of replacing the last block",
+    )
     p.add_argument("--extrapolate", action="store_true")
     p.add_argument("--steps", type=int, default=4)
     p.add_argument("--prompt")

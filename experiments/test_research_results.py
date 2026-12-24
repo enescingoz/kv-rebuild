@@ -40,6 +40,58 @@ class ReaderControl(unittest.TestCase):
         )
 
 
+class IndependentChecks(unittest.TestCase):
+    def run_data(self, name):
+        return json.loads((DATA / f"{name}.json").read_bytes())
+
+    def verify_audit(self, build, probe, name):
+        src = self.run_data(build)
+        test = self.run_data(probe)
+        ref = self.run_data(name)
+        n = src["tokens_verified"]
+        self.assertTrue(test["after_all_tokens"])
+        self.assertEqual(test["identity"], src["identity"])
+        self.assertEqual(ref["identity"], src["identity"])
+        self.assertEqual(test["build_sha256"], ref["build_sha256"])
+        for key, source in (("build_sha256", build), ("probe_sha256", probe)):
+            self.assertEqual(
+                ref[key], sha256((DATA / f"{source}.json").read_bytes()).hexdigest()
+            )
+        self.assertTrue(ref["passed"])
+        self.assertEqual(ref["last"], src["segments"][-1]["last"])
+        self.assertEqual(ref["anchor_tokens"] + ref["independently_computed_rows"], n)
+        self.assertEqual(len(ref["layer_sha256"]), 28)
+        self.assertEqual(
+            ref["layer_sha256"],
+            [row["kv_sha256"] for row in src["segments"][-1]["layers"]],
+        )
+        self.assertEqual(len(ref["branches"]), 3)
+        for a, b in zip(ref["branches"], test["branches"], strict=True):
+            self.assertEqual(a["prefix"], n)
+            self.assertEqual(len(a["scores"]), 4)
+            for k in ("scores", "prefix", "question", "input_tokens"):
+                self.assertEqual(a[k], b[k])
+        self.assertEqual(ref["predictions"], 12)
+        return ref
+
+    def test_stock_after_all_ids(self):
+        expected = self.run_data("stock-2560")
+        baseline = self.run_data("segment-reference")
+        for name in ("audit-2048", "audit-anchored"):
+            ref = self.verify_audit("segment-smoke", "probe-2048-after", name)
+            self.assertEqual(ref["last"], expected["blocks"][3])
+            self.assertEqual(ref["layer_sha256"], baseline["layer_sha256"])
+            self.assertEqual(ref["anchor_tokens"], 0 if name == "audit-2048" else 1024)
+            if name == "audit-anchored":
+                self.assertEqual(
+                    ref["anchor_sha256"],
+                    sha256((DATA / "stock-1024.json").read_bytes()).hexdigest(),
+                )
+            for a, b in zip(ref["branches"], expected["branches"], strict=True):
+                for k in ("scores", "prefix", "question", "input_tokens"):
+                    self.assertEqual(a[k], b[k])
+
+
 class SegmentControls(unittest.TestCase):
     def test_boundary(self):
         p = ROOT / "overnight/aligned-full.json"
