@@ -77,16 +77,16 @@ class PackedArchive:
                     for key in ("k", "v"):
                         meta = entries[f"{head}{key}"]
                         path = segment_path(root, self.size, layer, head, key)
-                        if (
-                            path.stat().st_size != meta["bytes"]
-                            or file_hash(path) != meta["sha256"]
-                        ):
-                            raise ValueError("Packed segment checksum mismatch")
+                        self._check_file(path, meta)
                         self.packed_bytes += meta["bytes"]
             self.size += part["rows"]
         if identity is not None and self.size != identity["tokens"]:
             raise ValueError("Wrong archive length")
         codec()
+
+    def _check_file(self, path, meta):
+        if path.stat().st_size != meta["bytes"] or file_hash(path) != meta["sha256"]:
+            raise ValueError("Packed segment checksum mismatch")
 
     def read_head_into(self, layer, head, key, target):
         consumed = self.decode(layer, head, key, target)

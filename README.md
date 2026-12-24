@@ -24,6 +24,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** with Qwen2.5-1.5B and MLX
 
 - [**When facts change**](docs/time_memory.md) · On two synthetic facts in a 4M archive, the reader declined both questions before the facts appeared and answered all four later questions with citations. A separate test swapped timestamps and got **8/8** correct.
 - [**Checking attention at 4M**](docs/attention_checks.md) · Both attention implementations passed 16 synthetic cases at **4.43 GB** peak. This isolates one operation. The full model remains unverified at 4M.
+- [**First full-attention prediction at 262K**](docs/attention_checks.md#can-we-verify-the-archive-and-answer-in-one-pass) · Combining verification and inference cut packed reads from **16.92 to 5.64 GB** and mean time from **15.97 to 12.92 s** on one prompt. Later tokens still need a full cache scan.
 
 ## What can we recover from the 4M archive?
 

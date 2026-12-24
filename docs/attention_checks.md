@@ -161,3 +161,30 @@ python experiments/history_readback.py --directory results/long --build results/
   --first "$old/aligned-full.json" --base "$old/staged-native.json" \
   --extension "$old/extension-control.json" --out results/readback-786432.json
 ```
+
+## Can we verify the archive and answer in one pass?
+
+**At 262,144 tokens the first prediction took 12.92 s instead of 15.97 s on average.** The [joined reader](../experiments/first_reply.py) cut logical packed reads by two thirds. It also checked all **14,680,064** bytes of the regenerated final 512 positions against the stored K and V across all 28 layers.
+
+| History | Separate checks, then prompt | Joined checks and prompt | Packed bytes to first prediction | Whole-process peak |
+|---|---:|---:|---:|---:|
+| [3,072 tokens](../runs/research/first-3072.json) | 1.38, 1.94 s | 1.46, 1.26 s | 198 → 66 MB | [0.88 GB](../runs/research/first-3072.time) |
+| [262,144 tokens](../runs/research/first-262144.json) | 16.20, 15.75 s | 12.93, 12.91 s | 16.92 → 5.64 GB | [1.48 GB](../runs/research/first-262144.time) |
+
+- Both readers used the same four file workers, prefetched heads, staged decoder weights and prompt 0. We ran separate, joined, joined, separate. File caching and other workloads were uncontrolled. Treat the **19%** improvement at 262K as a pilot.
+- Timing starts at opening the packed manifest. Shared setup took another 2.95 s at 3K and 3.22 s at 262K for token recovery, model identity, codec and loading the output head. Logical reads count compressed payloads. Actual SSD traffic may differ.
+- Separate mode checks file hashes, replays the final block, then runs the prompt. Joined mode hashes and decodes the same bytes, computes the prompt with all historical rows, then checks the replay branch with its shorter prefix. It releases a prediction only after every check passes. Each subsequent generated token still reads the entire packed prefix.
+- Predictions, normalized hidden-state digests and all 151,936 final logits per step matched [two saved steps at 3K](../runs/research/chain-probe.json) and [one at 262K](../runs/research/probe-262144-after.json). This reuses the histories from the [stock comparison](#can-a-chain-of-checks-reproduce-a-fresh-run) and [independent 262K check](extended_cache.md#independent-check). The longer run extrapolates the original RoPE settings beyond 131,072. It adds no new independent context length or answer-quality evidence.
+
+### Reproduce the joined reader
+
+Use the matching local build and probe from the 3K control above or the [262K experiment](extended_cache.md). Both commands use the same default ABBA order.
+
+```bash
+python experiments/first_reply.py --directory "$dir" --build "$build" --reference "$probe" \
+  --steps 2 --out results/first-3072.json
+
+# After setting dir, build and probe to the 262K run
+python experiments/first_reply.py --directory "$dir" --build "$build" --reference "$probe" \
+  --extrapolate --out results/first-262144.json
+```
