@@ -1,0 +1,578 @@
+[
+  {
+    "question": "What finish was on my hallway bench?",
+    "paraphrase": "How did I describe the surface treatment of the seat by the front door?",
+    "reports": [
+      "My hallway bench has a wax finish. The grain really shows up in the daylight.",
+      "My hallway bench is coated in clear lacquer. It feels quite smooth under my hand."
+    ],
+    "answers": [
+      "wax",
+      "clear lacquer"
+    ],
+    "distractors": [
+      "The bench on my patio has a coat of green paint. I like it against the brick.",
+      "I use an oil finish on the hallway coat rack. It's easy to touch up."
+    ]
+  },
+  {
+    "question": "Which pattern did my guest towels have?",
+    "paraphrase": "What design was on the linens I put out for visitors to dry their hands?",
+    "reports": [
+      "I keep my guest towels on the open shelf. They have narrow stripes along the edge.",
+      "My guest towels have a pattern of little moons. I fold them so you can see it."
+    ],
+    "answers": [
+      "narrow stripes",
+      "little moons"
+    ],
+    "distractors": [
+      "The towels in my gym bag have a wave pattern. They're easy to spot.",
+      "The guest room curtains have white dots. The fabric is quite heavy."
+    ]
+  },
+  {
+    "question": "What was the label on my tea tin?",
+    "paraphrase": "How did I mark the metal container for my loose leaf blend?",
+    "reports": [
+      "I keep my loose leaf tea in a tin by the kettle. The label reads dusk.",
+      "The label on my loose leaf tea tin says mist. The lettering is a bit crooked."
+    ],
+    "answers": [
+      "dusk",
+      "mist"
+    ],
+    "distractors": [
+      "My coffee tin has a label that says morning. It's on the same shelf as the tea.",
+      "I keep the tea strainers in a jar marked tools. The lid is always sticking."
+    ]
+  },
+  {
+    "question": "How many shelves were in my sewing cupboard?",
+    "paraphrase": "What was the shelf count inside the cabinet for my stitching supplies?",
+    "reports": [
+      "My sewing cupboard has 3 shelves inside. I keep the tallest reels on top.",
+      "There are 5 shelves in my sewing cupboard. The bottom one holds my scrap basket."
+    ],
+    "answers": [
+      "3",
+      "5"
+    ],
+    "distractors": [
+      "I have 4 shelves in the cupboard for knitting yarn. They fill up fast.",
+      "My sewing desk has 2 drawers. The top one is for pins."
+    ]
+  },
+  {
+    "question": "Where did I keep the spare bike light?",
+    "paraphrase": "Which spot held my backup lamp for cycling?",
+    "reports": [
+      "I store my spare bike light in the saddlebag. It's wrapped in a cloth to keep it from rattling.",
+      "My spare bike light lives in the porch basket. I keep it close to the charger."
+    ],
+    "answers": [
+      "saddlebag",
+      "porch basket"
+    ],
+    "distractors": [
+      "My spare bike lock stays in the garage locker. It's heavy enough to dent the floor.",
+      "I leave the camping light on the windowsill. It gets plenty of sun."
+    ]
+  },
+  {
+    "question": "What was the name of my drawing group?",
+    "paraphrase": "What did the people I meet to sketch call our club?",
+    "reports": [
+      "My drawing group is called Paper Pines. We mostly sketch things we see outdoors.",
+      "I belong to a drawing group called Ink Ferry. We meet around a big wooden table."
+    ],
+    "answers": [
+      "Paper Pines",
+      "Ink Ferry"
+    ],
+    "distractors": [
+      "My printmaking group calls itself Copper Mill. We share a little press.",
+      "I keep my drawing exercises in a folder called Quick Lines. It's full of loose paper."
+    ]
+  },
+  {
+    "question": "Which font did I use for my recipe cards?",
+    "paraphrase": "What typeface was my kitchen instruction deck set in?",
+    "reports": [
+      "I use Garamond for all the text on my recipe cards. It prints nicely on cream stock.",
+      "My recipe cards are set in Verdana. I like how distinct the numbers are."
+    ],
+    "answers": [
+      "Garamond",
+      "Verdana"
+    ],
+    "distractors": [
+      "I use Georgia on the cover of my recipe binder. It's easy to read from a distance.",
+      "I print my place cards in Arial. The guests can read them across the table."
+    ]
+  },
+  {
+    "question": "What scent was my desk candle?",
+    "paraphrase": "Which fragrance did I choose for the candle at my workstation?",
+    "reports": [
+      "My desk candle smells of cedar. I keep the lid on when I'm working with paper.",
+      "I have a basil scented candle on my desk. It's a very light fragrance."
+    ],
+    "answers": [
+      "cedar",
+      "basil"
+    ],
+    "distractors": [
+      "My bath candle smells of lavender. It comes in a blue jar.",
+      "I keep a mint sachet in the desk drawer. It's tucked under the envelopes."
+    ]
+  },
+  {
+    "question": "What was my pottery shelf code?",
+    "paraphrase": "How was the rack assigned to me at the ceramics studio identified?",
+    "reports": [
+      "My pottery shelf has the code K7. There's room for a couple of bowls on it.",
+      "My shelf at the pottery studio is marked R12. I use the whole width when I make plates."
+    ],
+    "answers": [
+      "K7",
+      "R12"
+    ],
+    "distractors": [
+      "My locker at the pottery studio is marked J4. My apron hangs inside.",
+      "I use shelf D8 in the shared woodshop. It's just right for small offcuts."
+    ]
+  },
+  {
+    "question": "What was the main ingredient in my sandwich spread?",
+    "paraphrase": "What made up most of the filling paste I put on bread?",
+    "reports": [
+      "My sandwich spread is mostly white beans. I mash it by hand to keep some texture.",
+      "The main ingredient in my sandwich spread is avocado. I keep it in a small glass bowl."
+    ],
+    "answers": [
+      "white beans",
+      "avocado"
+    ],
+    "distractors": [
+      "I make my salad dressing mostly from yogurt. I serve it on the side.",
+      "My usual sandwich bread is made mostly from rye. It slices very thin."
+    ]
+  },
+  {
+    "question": "Which side of my greenhouse held the peppers?",
+    "paraphrase": "Whereabouts in the glass growing house was my capsicum crop?",
+    "reports": [
+      "I grow my peppers along the east wall of my greenhouse. The pots are up on blocks.",
+      "My peppers are on the south side of my greenhouse. I have them all in one neat row."
+    ],
+    "answers": [
+      "east wall",
+      "south side"
+    ],
+    "distractors": [
+      "My tomatoes sit on the west side of my greenhouse. They're tied to canes.",
+      "I keep dried peppers on the north wall of the pantry. They hang from hooks."
+    ]
+  },
+  {
+    "question": "How long was my piano practice session?",
+    "paraphrase": "How much time did I spend at the keyboard in a typical sitting?",
+    "reports": [
+      "My usual piano practice session lasts 20 minutes. I spend a good part of it on scales.",
+      "I practice piano for 35 minutes per session. I like to finish with a short tune."
+    ],
+    "answers": [
+      "20 minutes",
+      "35 minutes"
+    ],
+    "distractors": [
+      "My singing practice lasts 15 minutes. I do it standing up.",
+      "My piano lesson runs for 50 minutes. I bring a notebook to class."
+    ]
+  },
+  {
+    "question": "Which platform did I use for the garden club chat?",
+    "paraphrase": "Where did I message the other members of my gardening society?",
+    "reports": [
+      "I use Signal for the garden club chat. The seed exchange has its own thread.",
+      "Our garden club chat is on Matrix. I post pictures of new shoots there."
+    ],
+    "answers": [
+      "Signal",
+      "Matrix"
+    ],
+    "distractors": [
+      "Our garden club publishes its newsletter on Ghost. I read it on my tablet.",
+      "My hiking club chat is on Telegram. I keep its notifications muted."
+    ]
+  },
+  {
+    "question": "What was the color of my passport sleeve?",
+    "paraphrase": "What shade was the protective cover for my international travel document?",
+    "reports": [
+      "My passport sleeve is plum. It's easy to see in the lining of my bag.",
+      "I use a sand yellow sleeve for my passport. There's a little slot for a ticket."
+    ],
+    "answers": [
+      "plum",
+      "sand yellow"
+    ],
+    "distractors": [
+      "My luggage tag is silver. I attach it to the outer handle.",
+      "My tablet sleeve is dark brown. It's padded around the corners."
+    ]
+  },
+  {
+    "question": "Which room did I use for remote interviews?",
+    "paraphrase": "Where at home did I conduct my video calls with job candidates?",
+    "reports": [
+      "I conduct my remote job interviews in the study. The door closes tightly enough to keep things quiet.",
+      "I use the spare bedroom for interviews with job candidates over video. The lighting is even in there."
+    ],
+    "answers": [
+      "study",
+      "spare bedroom"
+    ],
+    "distractors": [
+      "I join the team video call from the kitchen. It's a pretty informal meeting.",
+      "I do my audio interviews for the neighborhood podcast in the loft. There's a thick rug up there."
+    ]
+  },
+  {
+    "question": "What was the theme of my sticker collection?",
+    "paraphrase": "What subject linked the adhesive pictures I collected?",
+    "reports": [
+      "My sticker collection is all about deep sea creatures. I sort the sheets by size.",
+      "The theme of my sticker collection is vintage radios. I keep the rare ones in clear pockets."
+    ],
+    "answers": [
+      "deep sea creatures",
+      "vintage radios"
+    ],
+    "distractors": [
+      "My stamp collection focuses on wildflowers. Each page has a handwritten title.",
+      "I decorate my camera case with stickers of mountain peaks. Those are just for decoration."
+    ]
+  },
+  {
+    "question": "What was the strap material on my field watch?",
+    "paraphrase": "What was the band of my outdoor wristwatch made from?",
+    "reports": [
+      "I wear a field watch with a canvas strap. It feels soft even when I tighten it.",
+      "My field watch has a silicone strap. I rinse it off after a dusty walk."
+    ],
+    "answers": [
+      "canvas",
+      "silicone"
+    ],
+    "distractors": [
+      "My dress watch has a leather strap. The buckle is tiny.",
+      "The strap on my field glasses is nylon. I wear it loose around my neck."
+    ]
+  },
+  {
+    "question": "Which file format did I use for lecture audio?",
+    "paraphrase": "How did I encode my sound recordings of classes?",
+    "reports": [
+      "I save my lecture audio as FLAC. The files take up quite a lot of space.",
+      "I use OGG for the audio recordings of my lectures. I tag each one with its topic."
+    ],
+    "answers": [
+      "FLAC",
+      "OGG"
+    ],
+    "distractors": [
+      "My lecture slides are in PDF format. I annotate them by hand.",
+      "My audio diary is in MP3 format. I keep the entries short."
+    ]
+  },
+  {
+    "question": "How many people were on my quiz team?",
+    "paraphrase": "What was the size of the group I played trivia with, including me?",
+    "reports": [
+      "There are 6 people on my quiz team including me. We have a good mix of interests.",
+      "My quiz team has 4 members in all, counting me. Everyone gets a turn with the answer sheet."
+    ],
+    "answers": [
+      "6",
+      "4"
+    ],
+    "distractors": [
+      "My book quiz at home has 8 rounds. We use a different color for each round.",
+      "There are 7 of us on my bowling team. I carry the scorebook."
+    ]
+  },
+  {
+    "question": "What was the title of my bread blog?",
+    "paraphrase": "What did I call the website where I wrote about baking loaves?",
+    "reports": [
+      "My bread blog is called Crumb Map. I post photos of the inside of each loaf.",
+      "I write a blog about baking bread called Flour Static. The header is a drawing of an oven."
+    ],
+    "answers": [
+      "Crumb Map",
+      "Flour Static"
+    ],
+    "distractors": [
+      "My soup blog is called Ladle Notes. The layout is very simple.",
+      "I call my bread recipe notebook Starter Kit. It's a stack of cards on a ring."
+    ]
+  },
+  {
+    "question": "How did I get to my swimming lessons?",
+    "paraphrase": "What mode of transport took me to class at the pool?",
+    "reports": [
+      "I get to my swimming lessons by tram. I can sit down most of the way.",
+      "I ride my scooter to swimming lessons. I carry my gear in a backpack."
+    ],
+    "answers": [
+      "tram",
+      "scooter"
+    ],
+    "distractors": [
+      "I go to my dance lessons by bus. The stop is near the entrance.",
+      "I walk to the outdoor pool for open swim. It's near the park."
+    ]
+  },
+  {
+    "question": "Which tool did I use to cut the foam for my models?",
+    "paraphrase": "How did I slice the lightweight blocks for my miniature buildings?",
+    "reports": [
+      "I use a hot wire cutter on the foam for my model buildings. It makes nice straight edges.",
+      "I cut the foam for my miniature buildings with a craft knife. I work on a large mat."
+    ],
+    "answers": [
+      "hot wire cutter",
+      "craft knife"
+    ],
+    "distractors": [
+      "I cut the cardboard for my model buildings with scissors. The edges are a bit rough.",
+      "I use a bread knife to cut upholstery foam. It's kept with my repair supplies."
+    ]
+  },
+  {
+    "question": "What kind of clasp was on my lunch bag?",
+    "paraphrase": "How did the carrier I packed my midday meal in fasten shut?",
+    "reports": [
+      "My lunch bag closes with a metal snap. The little flap folds over the front.",
+      "I have a lunch bag with a magnetic clasp. It closes with a soft click."
+    ],
+    "answers": [
+      "metal snap",
+      "magnetic clasp"
+    ],
+    "distractors": [
+      "My gym bag has a zipper. It runs the whole length of the top.",
+      "I fasten my lunch box with a rubber band. The lid fits quite snugly."
+    ]
+  },
+  {
+    "question": "Which language did I study in my evening course?",
+    "paraphrase": "What tongue was I learning in class after work?",
+    "reports": [
+      "I'm studying Finnish in my evening course. I keep a list of useful greetings.",
+      "My evening language class is in Italian. I'm learning to order food and ask for directions."
+    ],
+    "answers": [
+      "Finnish",
+      "Italian"
+    ],
+    "distractors": [
+      "I'm learning Dutch in a lunchtime study group. We practice in pairs.",
+      "My evening film club watches movies in Spanish. I use the subtitles."
+    ]
+  },
+  {
+    "question": "What was the usual distance of my charity walk?",
+    "paraphrase": "How far did I normally go on foot for the fundraiser?",
+    "reports": [
+      "My usual charity walk covers 8 km. I enjoy the part through the woods.",
+      "I walk 12 km on my regular fundraising route. I like the stretch along the river."
+    ],
+    "answers": [
+      "8 km",
+      "12 km"
+    ],
+    "distractors": [
+      "My charity bike ride covers 25 km. There are a few steep climbs.",
+      "My lunchtime walk is 2 km. It loops around the office grounds."
+    ]
+  },
+  {
+    "question": "What was my handle in the puzzle forum?",
+    "paraphrase": "Which screen name represented me on the riddle discussion board?",
+    "reports": [
+      "I post on the puzzle forum as mossbyte. My avatar is a tiny fern.",
+      "My handle on the puzzle forum is clue7. I mostly discuss word riddles there."
+    ],
+    "answers": [
+      "mossbyte",
+      "clue7"
+    ],
+    "distractors": [
+      "I go by tilefox on the board game forum. My avatar is a dice cup.",
+      "My solo puzzle app profile is named neatgrid. It keeps my scores in one place."
+    ]
+  },
+  {
+    "question": "What sort of wood was my chessboard made of?",
+    "paraphrase": "Which timber did I have for the board I played chess on?",
+    "reports": [
+      "My chessboard is made entirely of maple. The dark squares are stained.",
+      "I use a chessboard made of walnut. The lighter squares are painted on."
+    ],
+    "answers": [
+      "maple",
+      "walnut"
+    ],
+    "distractors": [
+      "My chess pieces are carved from beech. They're weighted at the base.",
+      "My cutting board is made of oak. It's quite thick."
+    ]
+  },
+  {
+    "question": "Which day was my regular recycling pickup?",
+    "paraphrase": "When in the week did the truck collect my recyclables?",
+    "reports": [
+      "My recycling pickup is on Thursday. I put the bin near the garden gate.",
+      "The truck collects my recycling on Monday. I keep the bins together by the path."
+    ],
+    "answers": [
+      "Thursday",
+      "Monday"
+    ],
+    "distractors": [
+      "My garden waste pickup is on Saturday. The bags go out by the curb.",
+      "I take glass to the recycling center on Wednesday. It's quiet in the morning."
+    ]
+  },
+  {
+    "question": "What was my dance class level?",
+    "paraphrase": "Which ability group was I in at the dance studio?",
+    "reports": [
+      "I'm in the beginner group at my dance class. We spend a lot of time on footwork.",
+      "My dance class is at the intermediate level. I enjoy working on longer sequences."
+    ],
+    "answers": [
+      "beginner",
+      "intermediate"
+    ],
+    "distractors": [
+      "I'm in the advanced group at my drawing class. We do a lot of portraits.",
+      "I use the easy setting on my dance game. I play for fun at home."
+    ]
+  },
+  {
+    "question": "Which section did I sit in at the concert hall?",
+    "paraphrase": "Where were my seats for live music in the auditorium?",
+    "reports": [
+      "I sit in the balcony at the concert hall. I can see the whole orchestra from there.",
+      "My regular seat in the concert hall is in the stalls. The sound is very full down there."
+    ],
+    "answers": [
+      "balcony",
+      "stalls"
+    ],
+    "distractors": [
+      "I sit in the upper circle at the drama theater. I like the view of the stage.",
+      "I meet friends in the foyer of the concert hall. There's a big clock there."
+    ]
+  },
+  {
+    "question": "What did I use as filling for my beanbag chair?",
+    "paraphrase": "What material was stuffed inside my soft floor seat?",
+    "reports": [
+      "My beanbag chair is filled with cork granules. I can shift them around easily.",
+      "I use shredded foam inside my beanbag chair. It springs back when I get up."
+    ],
+    "answers": [
+      "cork granules",
+      "shredded foam"
+    ],
+    "distractors": [
+      "My floor cushion is filled with wool. It's very warm in winter.",
+      "My juggling beanbags are full of lentils. I keep them in a cloth pouch."
+    ]
+  },
+  {
+    "question": "What was the name of my canoe?",
+    "paraphrase": "What did I call the little boat I paddled with a single blade?",
+    "reports": [
+      "My canoe is named Quiet Oak. The name is painted near the bow.",
+      "I call my canoe Skylark. It has the name in neat lettering on both sides."
+    ],
+    "answers": [
+      "Quiet Oak",
+      "Skylark"
+    ],
+    "distractors": [
+      "My sailboat is called Blue Thread. I keep it at the marina.",
+      "My canoe club is called River Bend. Our badge shows two crossed paddles."
+    ]
+  },
+  {
+    "question": "Which type of tea did I serve at book club?",
+    "paraphrase": "What brew did I pour for the reading circle?",
+    "reports": [
+      "I serve oolong tea at my book club. I bring a big pot to the table.",
+      "I pour jasmine tea for my book club. I like the way it scents the room."
+    ],
+    "answers": [
+      "oolong",
+      "jasmine"
+    ],
+    "distractors": [
+      "I serve peppermint tea at the craft circle. The mugs are all different colors.",
+      "I bring ginger biscuits to book club. They're easy to share."
+    ]
+  },
+  {
+    "question": "What was the extension on my workshop timer file?",
+    "paraphrase": "What suffix came after the dot in the filename for my studio countdown utility?",
+    "reports": [
+      "My workshop timer file has the extension py. I keep it in the tools folder.",
+      "The file extension for my workshop countdown timer is js. I keep the name short."
+    ],
+    "answers": [
+      "py",
+      "js"
+    ],
+    "distractors": [
+      "My workshop inventory file has the extension csv. It opens in a spreadsheet.",
+      "The settings file for my kitchen timer ends in ini. It's plain text."
+    ]
+  },
+  {
+    "question": "Which kind of appointment reminder did I get from my dentist?",
+    "paraphrase": "How did the dental office notify me of my bookings?",
+    "reports": [
+      "My dentist sends appointment reminders by email. I keep them in a separate folder.",
+      "I get a text message from my dentist as my appointment reminder. I pin it to the top of my inbox."
+    ],
+    "answers": [
+      "email",
+      "text message"
+    ],
+    "distractors": [
+      "I get a phone call from the optician about my appointments. The recording is very clear.",
+      "My dentist sends receipts by post. I keep the envelopes together."
+    ]
+  },
+  {
+    "question": "What shape was the mirror in my entryway?",
+    "paraphrase": "What outline did the looking glass by my front door have?",
+    "reports": [
+      "The mirror in my entryway is oval. It fits between the coat hooks.",
+      "My entryway mirror is shaped like a hexagon. The frame is quite thin."
+    ],
+    "answers": [
+      "oval",
+      "hexagon"
+    ],
+    "distractors": [
+      "My bathroom mirror is round. It hangs above a small sink.",
+      "The rug in my entryway is a rectangle. It just clears the door."
+    ]
+  }
+]
