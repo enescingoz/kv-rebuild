@@ -27,6 +27,8 @@ LongMemEval-S has 500 questions, including 30 with no answer in the supplied his
 
 For “how many days” questions a [calendar tool](duration_trial.md) improved date arithmetic. We report the original exact-text score and a separate duration check for both methods.
 
+The [cited reader experiment](cited_reader.md) checks whether a reader can point to individual messages inside those five sessions.
+
 ## What changed?
 
 - The [reader experiment](../experiments/reader_trial.py) keeps the original question, date, session ranks and [prompt construction](../experiments/focused_qa.py) fixed. Only the reader checkpoint, its tokenizer and its chat template change. Neither model is retrained.
