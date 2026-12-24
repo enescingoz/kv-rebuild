@@ -39,3 +39,28 @@ models=(--encoder "$HOME/models/kv-rebuild/dense" --reader "$SPAN_MODEL")
 /usr/bin/time -lo results/operand-real.time python experiments/operand_trial.py \
   "${models[@]}" --data data/longmemeval_s.json --out results/operand-real.json
 ```
+
+## Does matching the action help?
+
+**The new rules got 20 of 36 answers with their sources on 48 fresh histories. They answered none of the real questions.** We kept them experimental.
+
+| [Second set of 48 stories](../runs/research/action-fresh.json) | Supported durations / 12 | Supported events / 12 | Supported sums / 12 | Correct refusals / 12 |
+|---|---:|---:|---:|---:|
+| Earlier word-based arithmetic | 8 | 1 | 3 | 9 |
+| Check actor, action and date | 8 | 4 | 7 | 11 |
+| Also check noun categories | **8** | **5** | **7** | **11** |
+
+- [Action matching](../experiments/action_counts.py) uses the original first-person statement and filters by calendar scope. Counts group events by day, distinct objects by wording and increments by date and quantity. Those rules can merge different events or miss a paraphrase.
+- [Optional word categories](../experiments/noun_types.py) use the noun relationships in [WordNet](https://www.nltk.org/howto/wordnet.html). For example, “I played chess” does not add an instrument. A word may have multiple meanings. The dictionary does not resolve intent.
+- On the [48 development stories](../runs/research/action-repeat.json), the category version got **33/36** supported answers and declined all 12 missing ones. In the [fresh histories](../experiments/fixtures/operands2.json), it got **20/36**, answered one incorrectly and declined 15 answerable questions. It also guessed once on the 12 missing cases.
+- In the [LongMemEval-S run](../runs/research/action-real.json), the correction rule screened out unrelated statements containing common words. The count parser recognized just 12 of the 98 question forms. Neither new rule supplied a single answer. Full refusal cannot demonstrate reliability.
+- [Development](../runs/research/action-repeat.time), [fresh](../runs/research/action-fresh.time) and [real](../runs/research/action-real.time) processes peaked at 0.10, 0.10 and 0.40 GB respectively. We repeated each category-based answer under three perturbations after retrieval. All 777 checks preserved the complete result, including abstentions.
+
+Download the [WordNet archive](https://raw.githubusercontent.com/nltk/nltk_data/gh-pages/packages/corpora/wordnet.zip) outside the repository. The script checks the file before reading.
+
+```bash
+export WORDNET="$HOME/models/kv-rebuild/wordnet.zip"
+python experiments/action_trial.py --wordnet "$WORDNET" --out results/action-repeat.json
+python experiments/action_trial.py --wordnet "$WORDNET" --fresh --out results/action-fresh.json
+python experiments/action_trial.py --wordnet "$WORDNET" --data data/longmemeval_s.json --out results/action-real.json
+```
