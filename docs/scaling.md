@@ -58,7 +58,7 @@ At the same bytes per position, a 4,194,304-token pass would read **90.25 GB**. 
 ## Extending to 786,432
 
 - [All 28 layers](../runs/research/seg-786432.json) reached 786,432 input tokens. The final 512-row block matched the earlier million-token run at all **six** segment boundaries. Packed KV occupied **16,921,544,724 bytes**, compared with 22,548,578,304 bytes raw.
-- The [direct query run](../runs/research/probe-786432-after.json) checked the final 512-row block again before appending each of the three questions independently. The median was **7.41 s** to first prediction and **19.95 s** for four, with [1.94 GB peak process memory](../runs/research/probe-786432-after.time). Each prompt requested 67,686,178,896 packed bytes including the three subsequent predictions. These twelve new predictions still need independent verification.
+- The [direct query run](../runs/research/probe-786432-after.json) checked the final 512-row block again before appending each of the three questions independently. The median was **7.41 s** to first prediction and **19.95 s** for four, with [1.94 GB peak process memory](../runs/research/probe-786432-after.time). Each prompt requested 67,686,178,896 packed bytes including the three subsequent predictions. These twelve new predictions still need independent verification. A separate [prediction quality check](position_quality.md) found only 4.50% next-token accuracy on three held-out blocks appended at this length.
 - The [resumed process](../runs/research/seg-786432.time) peaked at **1.50 GB**. It started after 655,360 complete positions plus four layers of the next segment. The interruption left the preceding process without a final peak measurement. We report the resumed process separately.
 
 ## Reproduce

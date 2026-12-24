@@ -11,6 +11,7 @@
 | Test | Reference | Result | Records |
 |---|---|---|---|
 | [Native cache](dense_archive.md) | Stock Qwen, 131,072 tokens | 🟢 **28/28** KV layers and **256/256** prefill blocks matched | [Stock](../runs/overnight/native-reference.json) · [Staged](../runs/overnight/staged-native.json) |
+| [Prediction quality](position_quality.md) | 77.17% next-token accuracy on three Python blocks read alone | Same blocks **8.74%** after 262,144 prior tokens and **4.50%** after 786,432. Six original block checks still matched | [Scores](../runs/research/quality-786432.json) · [Peak](../runs/research/quality-786432.time) |
 | [Packed build at 786,432](scaling.md#extending-to-786432) | Six checkpoints in a separate million-token build | **6/6** final blocks matched. **16.92 GB** on disk | [Build](../runs/research/seg-786432.json) |
 | [Readers at 524,288](scaling.md) | Shared 11.28 GB of packed KV, three prompts | **12/12** predictions matched across readers. Best median to first prediction **3.30 s** | [Build](../runs/research/seg-524288.json) · [Read ahead](../runs/research/prefetch-524288.json) |
 | [Independent extrapolated reference](extended_cache.md#independent-check) | Recompute all 262,144 input rows using stock Qwen decoder blocks | **28/28** KV layers, **12/12** predictions and **1,823,232** logits matched by digest | [Full width](../runs/research/audit-262144.json) · [Mapped](../runs/research/mapped-262144.json) |

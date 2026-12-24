@@ -19,8 +19,8 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 | [Bit-exact local KV reconstruction](docs/method.md#full-run-on-python-source) | **71/71** sampled blocks matched the continuous local run | 🟢 Verified |
 | [Skip full-history inference at a known offset](docs/direct_seek.md) | At most **1,920** input positions replayed. **192/192** predictions matched at six checkpoints | 🟢 Verified |
 | [Integrated search and inference (A+B)](docs/public_qa.md#live-search-rewind-and-inference) | **38/39** evidence hits on single-session questions. **4.12 GB** peak, **1.51 s** median through four predictions | 🟢 Demonstrated |
-| [Reliable general memory](docs/reader_trial.md) | **461/470** evidence sets in the top ten within each history. Reading the top five gave **110/470** exact text matches with Qwen2.5-1.5B and **141/470** with Qwen3-4B | 🟡 Open |
-| [Full-attention equivalence at 4M](docs/extended_cache.md) | **28/28** layers independently checked at 262,144 extrapolated positions. [**1/28** at 4M](docs/segmented_dense.md) | 🔴 Open |
+| [Reliable general memory](docs/reader_trial.md) | **461/470** evidence sets in the top ten within each history. Reading the top five gave **110/470** exact text matches with Qwen2.5-1.5B and **141/470** with Qwen3-4B. [Citations with retries](docs/cited_reader.md) reached **148/470** but refused only **5/30** unanswerable questions | 🟡 Open |
+| [Full-attention equivalence at 4M](docs/extended_cache.md) | **28/28** layers independently checked at 262,144 extrapolated positions. [**1/28** at 4M](docs/first_layer.md#can-we-query-after-the-last-archived-token) | 🔴 Open |
 
 ## Stock Qwen vs KV Rebuild
 
@@ -40,6 +40,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 - **How we measured memory.** Stock ran prefill and 15 prompts in one process. KV Rebuild [built the packed cache and reopened it](docs/segmented_dense.md) in separate processes. These peaks exclude the OS file cache.
 - **What it costs.** The packed batch took **14.99 s** after opening. For single prompts at 130,560 tokens, four predictions took a median **0.80 s** with stock Qwen and **2.03 s** with our [uncompressed direct reader](docs/packed_attention.md).
 - **Beyond the configured window.** At [262,144 tokens](docs/extended_cache.md), an independent full-width run matched **28/28 KV layers, 12/12 predictions and 1,823,232 logits** by digest. We kept Qwen’s original rotary settings and extrapolated positions.
+- **[Prediction quality](docs/position_quality.md)** · On the same three Python blocks, next-token accuracy was **77.17%** with fresh starts, **8.74%** after 262,144 prior tokens and **4.50%** after 786,432. Exact agreement can preserve a degraded model output beyond the configured window.
 - **Warm queries at 262,144.** Median **1.61 s** to first prediction and **2.20 tokens/s** afterward on three four-token prompts. Peak process memory was **3.65 GB** with **5.64 GB** of KV on disk. Each prediction still reads the full cache.
 - **At [524,288 tokens](docs/scaling.md)**, all readers matched the same 12 predictions using shared KV. The best median time to first prediction rose to **3.30 s**, with **11.28 GB** of KV on disk.
 - **Longest build.** An [earlier dense run](docs/staged_attention.md) reached **1,179,648 tokens** using **33.82 GB** of KV files. Its extended checks reused historical KV.

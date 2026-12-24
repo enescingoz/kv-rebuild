@@ -649,6 +649,54 @@ class IndependentChecks(unittest.TestCase):
                 duration = median(q[step]["seconds"] for q in run["queries"])
                 self.assertIn(f"{duration:.3f} s", line)
 
+    def test_quality_after_long_histories(self):
+        data = self.run_data("quality-786432")
+        build = self.run_data("seg-786432")
+        control = json.loads((ROOT / "overnight/million-build.json").read_bytes())
+        doc = (ROOT.parent / "docs/position_quality.md").read_text()
+        self.assertEqual(data["packed_bytes_read"], build["packed_bytes"])
+        self.assertEqual(data["identity"], build["identity"])
+        self.assertEqual(
+            data["build_sha256"],
+            sha256((DATA / "seg-786432.json").read_bytes()).hexdigest(),
+        )
+        self.assertEqual(data["context"], self.run_data("audit-262144")["context"])
+        self.assertTrue(data["extrapolated"])
+        self.assertEqual(len(data["cases"]), 24)
+        offsets = [1048576, 2097152, 3145728]
+        original = [c for c in data["cases"] if c["kind"] == "original"]
+        matched = {}
+        for current, s in zip(original, build["segments"], strict=True):
+            n = s["end"]
+            self.assertEqual(current["offset"], n - 512)
+            self.assertEqual(current["prefix"], n - 512)
+            self.assertEqual(current["scores"], s["last"])
+            self.assertEqual(current["scores"], control["suffix_blocks"][str(n)])
+            if n == 262144:
+                self.assertEqual(
+                    current["scores"], self.run_data("audit-262144")["last"]
+                )
+            self.assertIn(
+                f"| {n:,} | {current['reset']['correct']}/511 | {current['history']['correct']}/511 |",
+                doc,
+            )
+            cases = [
+                r for r in data["cases"] if r["kind"] == "held_out" and r["prefix"] == n
+            ]
+            self.assertEqual([r["offset"] for r in cases], offsets)
+            for row in cases:
+                key = row["offset"]
+                pair = (row["block_sha256"], row["reset"])
+                self.assertEqual(pair, matched.setdefault(key, pair))
+            for mode, label in (("reset", "Fresh block"), ("history", f"{n:,}")):
+                self.assertTrue(all(r[mode]["targets"] == 511 for r in cases))
+                correct = sum(r[mode]["correct"] for r in cases)
+                mean = sum(r[mode]["mean_nll"] for r in cases) / 3
+                self.assertIn(
+                    f"| {label} | {correct:,} | {correct / 1533:.2%} | {mean:.3f} |",
+                    doc,
+                )
+
     def test_new_prompts_after_six_segments(self):
         run = self.run_data("probe-786432-after")
         build = self.run_data("seg-786432")

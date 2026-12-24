@@ -42,6 +42,10 @@ Median of three different prompts. Timings start with the verified archive open,
 
 **The draft failed to save reads.** The [draft reader](../experiments/packed_draft.py) took the first 8 and last 2,048 historical rows at every layer with their original rotary positions. It proposed three tokens per prompt. The full verifier rejected the first proposal in each case. It discarded the affected state and continued from the correction. All 12 final predictions and all hidden and score digests agreed with direct decoding. None of the nine proposals could be used. Timing differences include shared-machine variation.
 
+## Does agreement mean good predictions?
+
+[The quality check](position_quality.md) compared the original final block with and without the preceding history. At 262,144, the original hidden states and last logit vector matched the full-width reference, yet the model predicted only **57/511** next tokens correctly. Reading those same 512 tokens alone yielded **397/511**.
+
 ## What does one cache pass cost?
 
 The [file benchmark](../experiments/packed_bandwidth.py) reads the same 224 files in four rotating orders. It checks decoded tensors against the build separately from timing. Each measured decode includes reading and unpacking, with no model computation. The two runs occurred while another process performed the independent reference calculation.
