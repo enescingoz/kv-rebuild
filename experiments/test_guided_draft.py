@@ -41,3 +41,47 @@ class GuidedTests(unittest.TestCase):
                 self.assertEqual(c.tail[1].reshape(-1).tolist(), list(range(5 + keep)))
                 with self.assertRaises(ValueError):
                     advance([c], 1, scores, guesses)
+
+
+class ContinuationTests(unittest.TestCase):
+    def test_compare_after_live_generation(self):
+        from guided_continuation import compare, trace
+
+        outputs = [
+            {
+                "token": x,
+                "logits_elements": 5,
+                "hidden_elements": 1,
+                "logits_sha256": "a",
+            }
+            for x in (19, 4, 82, 3)
+        ]
+        reads = {
+            "scans": 3,
+            "rounds": [{"drafted": 2, "accepted": 0}, {"drafted": 1, "accepted": 1}],
+        }
+        self.assertEqual(trace([41, 73], outputs), [[41, 73], [19], [4], [82]])
+        self.assertTrue(compare(outputs, outputs, reads)["passed"])
+        changed = outputs[:3] + [dict(outputs[-1], logits_sha256="b")]
+        check = compare(outputs, changed, reads)
+        self.assertFalse(check["passed"])
+        self.assertEqual(check["greedy_token_matches"], 4)
+        self.assertEqual(check["first_mismatch"], 3)
+        with self.assertRaises(ValueError):
+            compare(outputs, outputs[:-1], reads)
+        with self.assertRaises(ValueError):
+            compare(outputs, outputs, dict(reads, scans=2))
+
+    def test_unseen_prompt(self):
+        import numpy as np
+
+        from cone import Tape
+        from guided_continuation import unseen
+
+        tape = Tape.build([np.arange(4096, dtype=np.uint32)])
+        a = unseen(tape, 2048)
+        self.assertEqual(a, unseen(tape, 2048))
+        self.assertGreaterEqual(a[0], 2048)
+        self.assertEqual(a[1], list(range(a[0], a[0] + 37)))
+        with self.assertRaises(ValueError):
+            unseen(tape, 4096)

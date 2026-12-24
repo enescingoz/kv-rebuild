@@ -310,3 +310,30 @@ After [building and auditing the short archive](full_reference.md#reproduce), ru
   --directory results/long --build results/seg-262144.json --extrapolate \
   --audit results/audit-262144.json --rows 8192 --out results/guided-262144.json
 ```
+
+### Can a new prompt sustain the saving?
+
+**Seven complete reads for 16 consecutive predictions.** The [run](../runs/research/continuation-262144.json) used a 37-token source prompt sampled with a fixed seed from beyond the 262,144-token prefix. The answers were repetitive, with five distinct token IDs. One request cannot establish a typical acceptance rate.
+
+| Measurement | Result |
+|---|---:|
+| Guesses accepted | 9/15 |
+| Verified predictions per scan | 2.29 |
+| Logical KV bytes, one scan per step | 90.25 GB |
+| Logical KV bytes with drafts | **39.48 GB** |
+| Steps matching the independent decoder | **16/16** |
+| Logits and hidden values covered by matching digests | 2,430,976 and 79,872 |
+| Candidate time, including first prediction | 228.91 s |
+| First prediction, including 5.93 s of selection | 24.71 s |
+| [Peak process footprint](../runs/research/continuation-262144.time) | 1.63 GB |
+
+- **Control** · After generation, the [checker](../experiments/guided_continuation.py) verifies the stored KV against a full-width audit from position zero. For each prediction it feeds the original prompt and every prior greedy choice to the stock decoder, keeping each generated input at width one. The first prediction depends only on the prompt. By induction, agreement at every step verifies the greedy continuation. A mismatch fails the run.
+- **Accounting** · The independent check adds 46.66 seconds and two separate reads of 5.64 GB each for file validation and decoding. It receives the candidate sequence after generation. Its time cannot be used as a generation baseline. No full-history model replay took place during the request.
+- **Limits** · Other jobs shared the machine. Staging weights, scoring drafts and checking candidates have substantial costs. The latency goal remains open. This test uses an available full-width reference and a longer source tape for the unseen prompt. It is restricted to prefixes through 524,288 positions.
+
+```bash
+/usr/bin/time -lo results/continuation-262144.time python experiments/guided_continuation.py \
+  --directory results/long --build results/seg-262144.json --extrapolate \
+  --audit results/audit-262144.json --rows 8192 --steps 16 --lookahead 3 \
+  --out results/continuation-262144.json
+```
