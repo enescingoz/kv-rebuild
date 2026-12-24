@@ -12,6 +12,56 @@ DATA = ROOT / "research"
 
 
 class ReaderControl(unittest.TestCase):
+    def test_verified_utterance_calendar(self):
+        trial = json.loads((DATA / "turn-calendar.json").read_bytes())
+        old = DATA / "duration-trial.json"
+        ref = json.loads(old.read_bytes())
+        self.assertEqual(
+            trial["sha256"]["baseline"], sha256(old.read_bytes()).hexdigest()
+        )
+        self.assertEqual(trial["sha256"]["data"], ref["dataset"])
+        self.assertEqual(
+            trial["sha256"]["layout"],
+            sha256((ROOT / "overnight/public-qa.json").read_bytes()).hexdigest(),
+        )
+        for stem, h in trial["scripts"].items():
+            self.assertEqual(
+                sha256(Path(__file__).with_name(stem + ".py").read_bytes()).hexdigest(),
+                h,
+            )
+        rows = trial["queries"]
+        answered = [r for r in rows if r["used"]]
+        self.assertEqual((len(rows), len(answered)), (65, 14))
+        for r, base in zip(rows, ref["queries"], strict=True):
+            for key in ("row", "split", "before", "unanswerable"):
+                self.assertEqual(r[key], base[key])
+            self.assertEqual(bool(r["citations"]), r["used"])
+            if not r["used"]:
+                self.assertEqual(r["after"], r["before"])
+            self.assertEqual(len(r["tape_sha256"]), 64)
+            for quote in r["citations"]:
+                self.assertEqual(set(quote), {"session", "turn", "span", "header"})
+                h, j = quote["header"]
+                a, b = quote["span"]
+                self.assertTrue(0 <= h < j <= a < b <= r["tokens"])
+        self.assertFalse(any(r["unanswerable"] for r in answered))
+        self.assertEqual(sum(r["after"] and r["marked"] for r in answered), 13)
+        self.assertEqual(trial["routed_correct"], sum(r["after"] for r in answered))
+        self.assertEqual(trial["routed_marked"], sum(r["marked"] for r in answered))
+        self.assertEqual(trial["routed_complete"], sum(r["complete"] for r in answered))
+        self.assertEqual(
+            trial["verified_quotes"], sum(len(r["citations"]) for r in rows)
+        )
+        self.assertEqual(trial["future_sessions"], sum(r["excluded"] for r in rows))
+        self.assertEqual(
+            trial["median_answered_s"], median(r["seconds"] for r in answered)
+        )
+        for key in ("before", "after"):
+            self.assertEqual(
+                trial["summary"][key],
+                sum(r[key] for r in rows if not r["unanswerable"]),
+            )
+
     def check_citations(self, name):
         result = json.loads((DATA / f"{name}.json").read_bytes())
         audit = json.loads((DATA / f"{name}-audit.json").read_bytes())

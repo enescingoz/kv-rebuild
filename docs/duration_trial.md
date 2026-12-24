@@ -70,3 +70,32 @@ python experiments/duration_trial.py --pack "$pack" --data "$data" \
 python experiments/dated_trial.py --data "$data" --rankings runs/overnight/public-qa.json \
   --out results/dated-trial.json
 ```
+
+## Calendar with verified user turns
+
+**13 correct durations from 14 attempts.** The [CPU reader](../experiments/turn_calendar.py) checks the original role, turn, timestamp and quotation in one authorized history. It uses Qwen’s tokenizer without model weights. It can decline a question without running a language model.
+
+| Same 65 time questions | [Measured result](../runs/research/turn-calendar.json) |
+|---|---:|
+| Questions answered by the calendar | 14/65 |
+| Correct duration and marked turn from every required session | 13/14 attempted |
+| Reopened quotations | 21/21 |
+| Questions with missing answers | Declined all 3 |
+| Sessions excluded because they occurred after the query | 266 across 14 histories |
+| Median time on attempts, after archive construction | 331 ms |
+| [Process peak](../runs/research/turn-calendar.time) | 0.31 GB |
+
+- **History scope** · Rebuild one time-filtered archive per question, from 3,820 to 109,044 tokens here. Scan all eligible user turns. The offsets in this report refer to those files. This experiment uses neither a neural ranker nor a 4M pool.
+- **Evidence** · Structured speaker and turn data must come from a trusted source. The code checks that the selected history decodes to the same messages and reopens the precise occurrence of each quote. Two identical transcripts can have different authors when one embeds a quoted role marker.
+- **Limits** · English rules reject some examples, plans, questions, order reversals and conflicting corrections. They can still miss a correction expressed with pronouns or misidentify who performed an action. One attempted answer failed the quantity check and lacked full marked-turn support. This is a development test.
+- **Combining saved results** · If we use the earlier Qwen3-4B reader’s answer on every deferral, correct durations rise from 10 to 21 out of 62. The earlier top-five retrieval experiment scored 24. The fallback used its own original inputs, so the combined estimate does not establish time-filtered performance for the language model.
+
+[Evaluation code](../experiments/turn_trial.py) · [Regression tests](../experiments/test_turn_calendar.py). Supply the [pinned dataset](reader_trial.md#repeat-locally) and tokenizer. Only the evaluator reads the earlier answers and labels.
+
+```bash
+TOKENIZERS_PARALLELISM=false RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 \
+  /usr/bin/time -lo results/turn-calendar.time python experiments/turn_trial.py \
+  --data "$data" --tokenizer "$HOME/models/Qwen2.5-1.5B/tokenizer.json" \
+  --baseline runs/research/duration-trial.json --layout runs/overnight/public-qa.json \
+  --out results/turn-calendar.json
+```
