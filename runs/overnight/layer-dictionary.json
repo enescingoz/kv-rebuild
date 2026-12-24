@@ -1,0 +1,207 @@
+{
+  "mode": "dictionary",
+  "identity": {
+    "tokens": 4194304,
+    "input_sha256": "f12bb1b3cb35239be3407f9a113f82eb3fa065c0786b3f0bdfdf13aa999ab3d4",
+    "tape_sha256": "8050a57015cc7d3a87424f8210fab5445bffec318f1f543287181d69097513be",
+    "tape_bytes": 2930444,
+    "weights_sha256": "a961db72e75d52b18e6b0c9d379e51a26973b233385e0e127fdda7d648aec796",
+    "config_sha256": "0e8c8aa86468aba09c9d32157ff4bc2301c7e6c50e4398960425b2ea71e66f77",
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.2",
+    "block": 512,
+    "qwen_context": 131072,
+    "kv_bytes": 120259084288
+  },
+  "native_sha256": "6a24db272cfa9aee1b33e56fe891d7ca430c2f9a3c3ad0288c7faf03bc36c03d",
+  "layers_tested": 1,
+  "rows": [
+    {
+      "n": 8192,
+      "outside_native_range": false,
+      "heads_at_once": 1,
+      "dictionary_bytes": 1049600,
+      "dictionary_s": 0.011431167000409914,
+      "kv_s": 0.10131791699677706,
+      "suffix_s": 0.010367208000388928,
+      "elapsed_s": 0.12646158300049137,
+      "native_prefix_kv_exact": null,
+      "kv_sha256": [
+        "379a16452e1a9c45724958060fda1bc434161d6d8e4a467ef7b616881886a516",
+        "5e1a68bb7a95d40c93c36b44227ec643e95a1ee89280be4a6a92843ff0ecf55f"
+      ],
+      "peak_mlx_bytes": 569586696,
+      "outputs": {
+        "1": {
+          "hidden": "da2835a7e74fcd7612e4577b504ced337bbad9e9de379c1f8c70f05bfc9b7355",
+          "elements": 1536
+        },
+        "64": {
+          "hidden": "f1716d343cb354ccf720a4cd8b305265257ab9bacd787fd13ad2e358ca121c52",
+          "elements": 98304
+        }
+      },
+      "kv_exact": true,
+      "hidden_exact": {
+        "1": true,
+        "64": true
+      }
+    },
+    {
+      "n": 131072,
+      "outside_native_range": false,
+      "heads_at_once": 1,
+      "dictionary_bytes": 7868416,
+      "dictionary_s": 0.01265008300106274,
+      "kv_s": 0.03171000000293134,
+      "suffix_s": 0.04561979199934285,
+      "elapsed_s": 0.18881895799859194,
+      "native_prefix_kv_exact": false,
+      "kv_sha256": [
+        "da3880eacb572b642dd5440081f729fe7f4ece953c2646136c56696a1e2692c7",
+        "2ace6ce4cf9bfcbe2e6709f08a963562c09501cbabc7ed437c51cd75b470f7dd"
+      ],
+      "peak_mlx_bytes": 645773848,
+      "outputs": {
+        "1": {
+          "hidden": "287ca15b575918b61863543672fcdc7d3aaef1c7f96249580bf511a023cb8124",
+          "elements": 1536
+        },
+        "64": {
+          "hidden": "143a22ceacb0982ecfbf5b02a3e3d76f1d739db305399e874296fdbff6a43bec",
+          "elements": 98304
+        }
+      },
+      "kv_exact": true,
+      "hidden_exact": {
+        "1": true,
+        "64": true
+      }
+    },
+    {
+      "n": 524288,
+      "outside_native_range": true,
+      "heads_at_once": 1,
+      "dictionary_bytes": 15310848,
+      "dictionary_s": 0.027583999999478692,
+      "kv_s": 0.09966483400057768,
+      "suffix_s": 0.13800470800197218,
+      "elapsed_s": 0.5380264999985229,
+      "native_prefix_kv_exact": false,
+      "kv_sha256": [
+        "652ed2826a06c998d34f282b58fb8f0a3a14027ae62fbda03b477d9136a9bca4",
+        "e8d26d5cf42047d6f05c46a005a5d973399349392db0417482a25f653bb5da8a"
+      ],
+      "peak_mlx_bytes": 858208788,
+      "outputs": {
+        "1": {
+          "hidden": "653c4df02013acd42568c2cfa1cdda978519ddb825e52fc3c37070516a414a74",
+          "elements": 1536
+        },
+        "64": {
+          "hidden": "83388bab5fbde1dd7abc259b17998fd4ec20b22e067fa886fa7c430d4b3adcb3",
+          "elements": 98304
+        }
+      },
+      "kv_exact": true,
+      "hidden_exact": {
+        "1": true,
+        "64": true
+      }
+    },
+    {
+      "n": 1048576,
+      "outside_native_range": true,
+      "heads_at_once": 1,
+      "dictionary_bytes": 19218432,
+      "dictionary_s": 0.05293008400258259,
+      "kv_s": 0.20023945900175022,
+      "suffix_s": 0.26930733300105203,
+      "elapsed_s": 1.1312294590024976,
+      "native_prefix_kv_exact": false,
+      "kv_sha256": [
+        "84cc8ff29a1ee806c762a09f338195427757ee0cd139144fd827ce5c76ef9a4d",
+        "a3031291f0cca4acec0dd8fb6bc33fd054f5c3239c9eb43a0dbcddd84bb23dba"
+      ],
+      "peak_mlx_bytes": 1400845332,
+      "outputs": {
+        "1": {
+          "hidden": "c3e3d4d6216f5494a1ead25156dbad910932658cb852da76042603e4bb7bc4b0",
+          "elements": 1536
+        },
+        "64": {
+          "hidden": "8ece7dce90038221977ff3bfab60844c75aefb409936b71f8c908bbf60db7827",
+          "elements": 98304
+        }
+      },
+      "kv_exact": true,
+      "hidden_exact": {
+        "1": true,
+        "64": true
+      }
+    },
+    {
+      "n": 2097152,
+      "outside_native_range": true,
+      "heads_at_once": 1,
+      "dictionary_bytes": 21668864,
+      "dictionary_s": 0.13768333299958613,
+      "kv_s": 0.46602474999963306,
+      "suffix_s": 0.5098686670025927,
+      "elapsed_s": 2.35651499999949,
+      "native_prefix_kv_exact": false,
+      "kv_sha256": [
+        "5dc7911529f2117e91b486ee92874b1110d174f112252ba59b308cff035dbd5e",
+        "a637ea6cdc9d732cc6aa9e27c06e874a22b7ac43784f8937d9462aa9efd57707"
+      ],
+      "peak_mlx_bytes": 2209921556,
+      "outputs": {
+        "1": {
+          "hidden": "ef610c69e21b1b74c4a039bd04fac90dd5429172304b3d9922cde3bc0931c439",
+          "elements": 1536
+        },
+        "64": {
+          "hidden": "1230628e0579cb9210531332ac75871f95fa351fc3555984d50cfc49693deb5e",
+          "elements": 98304
+        }
+      },
+      "kv_exact": true,
+      "hidden_exact": {
+        "1": true,
+        "64": true
+      }
+    },
+    {
+      "n": 4194304,
+      "outside_native_range": true,
+      "heads_at_once": 1,
+      "dictionary_bytes": 24151040,
+      "dictionary_s": 0.22007454199774656,
+      "kv_s": 1.356322416999319,
+      "suffix_s": 1.1352784160008014,
+      "elapsed_s": 4.970893958998204,
+      "native_prefix_kv_exact": false,
+      "kv_sha256": [
+        "10c6fe1b0e83e932457de5e43244dff835c1bf8194291f7611014c5c106c46a1",
+        "f5455fb6bb941c8abcd2798004e73c1c3275b55e52fbefd13e7259013b208599"
+      ],
+      "peak_mlx_bytes": 3824269844,
+      "outputs": {
+        "1": {
+          "hidden": "8e6fcd115199b127cd05f0d4297a7f4f740842fc81b969a7433bb174bc4930e7",
+          "elements": 1536
+        },
+        "64": {
+          "hidden": "3647c0a2497e29743747ec32f23b62be0e90cd0e88a68dddb645e5055f72cfec",
+          "elements": 98304
+        }
+      },
+      "kv_exact": true,
+      "hidden_exact": {
+        "1": true,
+        "64": true
+      }
+    }
+  ],
+  "control_sha256": "6873c5ce829d88fd0804c56474015977f93d8e2f5e155160e3fdb85abc4386cc"
+}

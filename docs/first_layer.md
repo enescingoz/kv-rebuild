@@ -1,0 +1,42 @@
+# A 4M-token test of one dense layer
+
+**3.60 GB peak process footprint.** At 4,194,304 tokens, the first layer's two KV heads matched the dense control by digest. All 786,432 hidden values in the final 512 positions also matched. Only the first of 28 layers ran. This experiment produces no vocabulary logits or whole-model predictions.
+
+| At 4M tokens | Wide projection | Dictionary with repeated buffer updates | Direct gather |
+|---|---:|---:|---:|
+| Peak process footprint | [7.39 GB](../runs/overnight/aligned-full.time) | [6.49 GB](../runs/overnight/aligned-dictionary.time) | [3.60 GB](../runs/overnight/aligned-gather.time) |
+| KV materialization | 4.47 s | 11.14 s | 0.33 s |
+| Final 512-row forward with prepared KV | 2.53 s | 2.04 s | 2.11 s |
+| Total including verification hashes | [8.85 s](../runs/overnight/aligned-full.json) | [15.57 s](../runs/overnight/aligned-dictionary.json) | [4.96 s](../runs/overnight/aligned-gather.json) |
+
+Times are single observations on a shared machine. They exclude model loading, tokenization and archive preparation. All runs loaded the base model, released layers 2–28 and tested six lengths from 8,192 through 4,194,304. The process peaks include initialization. The JSON identity describes the original checkpoint and its *hypothetical whole-model* KV size.
+
+## How it works
+
+1. At the first layer, the input to a token's key and value projections depends only on its embedding. Compute the projections for each of 23,585 distinct token IDs in the Python sample, in batches of 512. The resulting table occupies 24,151,040 bytes. Direct gather built this table and the array of row indices in 0.26 s.
+2. Use the ID sequence to gather one KV head for every position. Apply the position-dependent rotary embedding to keys. Compute attention over the entire prefix for the last 512 queries of that head's group. Repeat for the second head. Combine all 12 query heads before the output projection and MLP.
+3. Compare the full K, V and final-block hidden digests to a separate process that projected every input token and ran both KV heads together. For all five lengths at or above 131,072, also compare the first 131,072 KV positions to an independent [stock whole-model run](dense_archive.md).
+
+The table alone cannot perform this computation. At 4M one materialized KV head still occupies **2 GiB**, and the dense attention kernel reads it for each batch of queries. We skipped the earlier query outputs because they cannot affect the first layer's K and V. Later layers require those outputs. The [repeated-value check](../runs/overnight/shared-values.json) found zero matching full vectors at repeated tokens in every later layer.
+
+## An important negative control
+
+With 8,192-token projection tiles the [wide](../runs/overnight/layer-full.json) and [dictionary](../runs/overnight/layer-dictionary.json) implementations agreed with each other, yet **both failed** the independent 131,072-token KV checksum. Keeping the original 512-row BF16 projection shape restored agreement. Matching a second implementation alone would have missed the problem.
+
+Above 131,072, these are extrapolated position indices. No result establishes the quality of Qwen outside its trained range. No retraining or position scaling was used.
+
+## Reproduce
+
+Use the [stock reference](dense_archive.md#reproduce). Leave enough memory for the wide control.
+
+```bash
+ref=results/native-reference.json
+python experiments/first_layer.py full --aligned --native "$ref" --out results/aligned-full.json
+for mode in dictionary gather
+do
+  /usr/bin/time -l python experiments/first_layer.py "$mode" --aligned --native "$ref" \
+    --control results/aligned-full.json --out "results/aligned-$mode.json"
+done
+```
+
+To repeat the negative control, omit `--aligned` from both the full and dictionary calls and choose new filenames. The negative control tests one and 64 query rows. The aligned runs test 512 query rows.
