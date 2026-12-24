@@ -1,0 +1,76 @@
+"""Negative controls for multi-length verification from a common prefix."""
+
+import json
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import mlx.core as mx
+import numpy as np
+
+from full_reference import init_cache, tensor_signature
+from prefix_audit import check_branches, check_prefix, control_hashes, prefix_identity
+
+RUNS = Path(__file__).resolve().parents[1] / "runs"
+
+
+class PrefixAuditTests(unittest.TestCase):
+    def test_original_controls_only(self):
+        pilot = json.loads((RUNS / "research/audit-262144.json").read_bytes())
+        info, config = pilot["identity"], pilot["context"]
+        self.assertEqual(control_hashes(pilot, info, config), pilot["layer_sha256"])
+        for change in [
+            {"anchor_tokens": 1},
+            {"independently_computed_rows": 0},
+            {"anchor_sha256": "different"},
+            {"passed": False},
+            {"layer_sha256": pilot["layer_sha256"][:-1]},
+            {"context": {**config, "rope_theta": 1}},
+        ]:
+            with self.assertRaises(ValueError):
+                control_hashes({**pilot, **change}, info, config)
+        staged = json.loads((RUNS / "overnight/million-build.json").read_bytes())
+        self.assertEqual(len(control_hashes(staged, staged["identity"], config)), 28)
+        staged["layers"][7]["native_prefix_verified"] = False
+        with self.assertRaises(ValueError):
+            control_hashes(staged, staged["identity"], config)
+
+    def test_only_changes_inside_the_prefix_matter(self):
+        ids = np.arange(1024, dtype="<u4")
+        info = {"tokens": 1024, "kv_bytes": 1024 * 28672}
+        a = prefix_identity(info, ids, 512)
+        ids[512] += 1
+        self.assertEqual(prefix_identity(info, ids, 512), a)
+        ids[511] += 1
+        self.assertNotEqual(prefix_identity(info, ids, 512), a)
+        for n in (0, 511, 1536):
+            with self.assertRaises(ValueError):
+                prefix_identity(info, ids, n)
+
+    def test_later_writes_leave_shorter_histories_intact(self):
+        cache = init_cache(0, 512, 0, None, None)
+        cache.offset = 512
+        shorter = [tensor_signature(x, 128) for x in (cache.keys, cache.values)]
+
+        def step(block, store, private):
+            for x in private:
+                kv = mx.ones((1, 2, x.shape[1], 128), dtype=mx.bfloat16)
+                store.update_and_fetch(kv, kv)
+                mx.eval(store.keys, store.values)
+
+        with patch("prefix_audit.pass_rows", side_effect=step):
+            prompts = [[mx.zeros((1, 5)), mx.zeros((1, 1))], [mx.zeros((1, 8))]]
+            check_branches(None, cache, 512, prompts)
+            self.assertEqual(cache.offset, 512)
+            check_prefix(cache, 128, shorter)
+            check_branches(None, cache, 128, prompts)
+            self.assertEqual(cache.offset, 128)
+            with self.assertRaisesRegex(ValueError, "descending"):
+                check_prefix(cache, 512, shorter)
+            with self.assertRaisesRegex(ValueError, "digest"):
+                check_prefix(cache, 128, [shorter[0], "changed"])
+        with (
+            patch("prefix_audit.pass_rows"),
+            self.assertRaisesRegex(ValueError, "ending"),
+        ):
+            check_branches(None, cache, 128, prompts)

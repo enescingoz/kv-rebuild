@@ -82,3 +82,27 @@ python experiments/full_reference.py --ids "$ids" --build "$root/build.json" \
 ```
 
 To ask your own question, rerun the probe with `--prompt`, a new output file and up to 64 steps. This is the base completion model. The separate audit compares only the three fixed prompts. The [private stream test](../experiments/test_private_stream.py) uses random IDs and checks that changing one source ID invalidates the comparison.
+
+## Check several prefix lengths in one pass
+
+The [prefix auditor](../experiments/prefix_audit.py) accepts a full-width reference computed from position zero. Each layer reloads the two heads of K and V and verifies their entire byte sequences against that reference by digest. It then runs the original decoder block on three prompts at each length, longest first.
+
+1. At each shorter length, trim the reference cache and verify both tensor digests against that prefix’s build. Discard the prompt suffix after every branch. Processing lengths in descending order protects the data still needed by later branches.
+2. Compare the hidden states, full vocabulary logits and greedy predictions at each of four steps. Previous predicted IDs supply the inputs for subsequent steps. An incorrect first choice invalidates the whole check.
+3. Require one complete read of the packed KV payload for the decoder, in addition to the integrity pass at open. This verifies proposed continuations. It does not make four unknown greedy predictions available in a single pass.
+
+Run the [262,144-token reference](extended_cache.md#independent-check) from zero. Before extending the directory beyond 131,072, save a probe with the questions placed after that entire input. Even the first question here crosses the configured context limit.
+
+```bash
+dir=results/long
+# At 131,072, before extending the cache
+python experiments/packed_probe.py --directory "$dir" --build results/seg-131072.json \
+  --after --extrapolate --uncached --out results/probe-131072-after.json
+
+# After the 262,144-token build, probe and from-zero audit
+python experiments/prefix_audit.py --directory "$dir" --extrapolate \
+  --control results/audit-262144.json \
+  --pair results/seg-131072.json results/probe-131072-after.json \
+  --pair results/seg-262144.json results/probe-262144-after.json \
+  --out results/prefix-audit-262144.json
+```
