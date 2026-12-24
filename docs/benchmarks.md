@@ -1,6 +1,6 @@
 # KV Rebuild benchmarks
 
-**[Five of seven capabilities demonstrated](../README.md#status--5-of-7-capabilities-demonstrated)** on an M5 MacBook Air. State comparisons use Qwen2.5-1.5B BF16. The public answer tests use the 4-bit Instruct model. The two remaining goals are reliable answers to arbitrary questions and stock-equivalent full attention at 4,194,304 tokens.
+**[Five of seven capabilities demonstrated](../README.md#status--5-of-7-capabilities-demonstrated)** on an M5 MacBook Air. State comparisons use Qwen2.5-1.5B BF16. The public answer tests use 4-bit Instruct readers. The two remaining goals are reliable answers to arbitrary questions and stock-equivalent full attention at 4,194,304 tokens.
 
 [Check the numbers](#check-the-numbers) · [Full attention](#full-attention) · [Local replay](#local-replay) · [Finding and answering](#finding-and-answering)
 
@@ -76,6 +76,7 @@ These tests separate locating evidence, restoring a state and producing a correc
 | [Public session retrieval](public_qa.md#search) | [Earlier top ten](conversation_search.md) 455/470 within history, 322/470 mixed | Reranked **461/470** within history, **345/470** mixed | [Search](../runs/overnight/public-qa.json) |
 | [Live conversation branches](public_qa.md#live-search-rewind-and-inference) | Saved choices for 39 single-session questions | **39/39** branches reproduced. **38/39** contained the required evidence | [Live](../runs/overnight/live-query.json) · [Repeat](../runs/overnight/live-api.json) |
 | [Answer from public evidence](public_qa.md#reading-the-top-five-within-the-right-history) | Top session, 101/470 exact | Top five **110/470**. Handing the reader only labeled sessions gave 131/470 | [Top five](../runs/overnight/focused-qa.json) · [Controls](../runs/overnight/evidence-scope.json) |
+| [Stronger reader, same five sessions](reader_trial.md) | Qwen2.5-1.5B, 110/470 exact | Qwen3-4B, **141/470** exact. Correct refusals rose from 2/30 to 14/30. False refusals rose from 2 to 35 | [Reader](../runs/research/reader-4b.json) · [Peak](../runs/research/reader-4b.time) |
 | [Refuse unsupported answers](public_qa.md#can-we-avoid-unsupported-answers) | 2/30 correct refusals | Verifier 29/30, but only 35/470 exact answers retained | [Refusal tradeoff](../runs/overnight/answer-support.json) |
 
 LongMemEval-S answer scores use normalized text matching. They can penalize valid paraphrases. They are separate from the benchmark’s official judging protocol.

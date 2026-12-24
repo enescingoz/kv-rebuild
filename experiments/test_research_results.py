@@ -11,6 +11,35 @@ REF = ROOT / "overnight/native-reference.json"
 DATA = ROOT / "research"
 
 
+class ReaderControl(unittest.TestCase):
+    def test_same_questions_and_evidence(self):
+        prior = json.loads((ROOT / "overnight/focused-qa.json").read_bytes())
+        current = json.loads((DATA / "reader-4b.json").read_bytes())
+        for key in ("dataset", "rankings"):
+            self.assertEqual(prior["sha256"][key], current["sha256"][key])
+        self.assertEqual(prior["sha256"]["script"], current["sha256"]["prompt_script"])
+        gained = lost = declined = correct = positive = 0
+        for i, (x, y) in enumerate(
+            zip(prior["queries"], current["queries"], strict=True)
+        ):
+            self.assertEqual(i, y["row"])
+            self.assertEqual(
+                (x["type"], x["unanswerable"]), (y["type"], y["unanswerable"])
+            )
+            if y["unanswerable"]:
+                correct += y["abstained"]
+            else:
+                self.assertEqual(x["reference_in_evidence"], y["reference_in_evidence"])
+                gained += y["exact"] and not x["exact"]
+                lost += x["exact"] and not y["exact"]
+                declined += y["abstained"]
+                positive += y["exact"]
+        self.assertEqual(len(current["queries"]), 500)
+        self.assertEqual(
+            (positive, gained, lost, correct, declined), (141, 57, 26, 14, 35)
+        )
+
+
 class DenseControls(unittest.TestCase):
     def setUp(self):
         self.stock = json.loads(REF.read_bytes())

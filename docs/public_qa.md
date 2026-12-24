@@ -1,6 +1,6 @@
 # Finding a session and answering a question are different tests
 
-**461/470** answerable questions had every required session in the top ten within the right history. **110/470** generated answers matched the reference under a local word-based rule using only five retrieved sessions. A high search score can coexist with unreliable answers.
+**461/470** answerable questions had every required session in the top ten within the right history. On the same top five sessions, [changing readers](reader_trial.md) raised normalized exact answers from **110/470** to **141/470**. A high search score can coexist with unreliable answers.
 
 These are development runs on the [LongMemEval-S cleaned release](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned/tree/98d7416c24c778c2fee6e6f3006e7a073259d48f). The original [benchmark](https://github.com/xiaowu0162/LongMemEval) uses a different evaluation protocol. We made no external calls to judge outputs. The figures below are local diagnostics and should not be compared to official answer scores.
 

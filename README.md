@@ -19,7 +19,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 | [Bit-exact local KV reconstruction](docs/method.md#full-run-on-python-source) | **71/71** sampled blocks matched the continuous local run | 🟢 Verified |
 | [Skip full-history inference at a known offset](docs/direct_seek.md) | At most **1,920** input positions replayed. **192/192** predictions matched at six checkpoints | 🟢 Verified |
 | [Integrated search and inference (A+B)](docs/public_qa.md#live-search-rewind-and-inference) | **38/39** evidence hits on single-session questions. **4.12 GB** peak, **1.51 s** median through four predictions | 🟢 Demonstrated |
-| [Perfect general memory](docs/public_qa.md) | **461/470** evidence sets in the top ten within each history. Reading the top five gave **110/470** exact text matches | 🟡 Open |
+| [Reliable general memory](docs/reader_trial.md) | **461/470** evidence sets in the top ten within each history. Reading the top five gave **110/470** exact text matches with Qwen2.5-1.5B and **141/470** with Qwen3-4B | 🟡 Open |
 | [Full-attention equivalence at 4M](docs/first_layer.md) | Only **1 of 28** dense layers tested at 4M | 🔴 Open |
 
 ## Stock Qwen vs KV Rebuild
