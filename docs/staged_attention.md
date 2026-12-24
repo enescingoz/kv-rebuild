@@ -2,6 +2,8 @@
 
 **1,048,576 tokens · 28 layers · 4.94 GB peak process footprint during prefill.** This is dense attention extended beyond the [configured 131,072 positions](https://huggingface.co/Qwen/Qwen2.5-1.5B/blob/main/config.json). The model still needed **30.06 GB of KV files**. The run took **4 h 35 min** on an M5 MacBook Air. No weights or rotary settings changed.
 
+[All benchmarks](benchmarks.md) · [Side-by-side reader results](benchmarks.md#which-reader-helps) · [Reproduce](#reproduce)
+
 ## What was verified?
 
 | Evidence | Result |
@@ -108,50 +110,63 @@ No proposed tokens survived at the three near-million prefixes. This version mis
 
 ## Reproduce
 
-First make the [native reference](dense_archive.md#reproduce). Use the pinned software and model. The full million-token experiment needs about 40 GB of free disk space plus room for other runs and 3.76 GB for the append. Choose a fresh output name and keep the generated files private.
+### Stock comparison at 131,072 tokens
+
+Run the [native reference and resident-weight build](dense_archive.md#reproduce) first. Keep the resulting `results/dense-cache` for the query tests. Use a fresh `results/staged-native` directory for the 1.27 GB build. The two builds each write 3.76 GB of KV. This comparison can run independently of the million-token experiment.
 
 ```bash
 ref=results/native-reference.json
-/usr/bin/time -l python experiments/staged_dense.py --native "$ref" \
+/usr/bin/time -l -o results/staged-native.time python experiments/staged_dense.py --native "$ref" \
   --directory results/staged-native --resume --out results/staged-native.json
-/usr/bin/time -l python experiments/staged_fork.py --native "$ref" \
+/usr/bin/time -l -o results/staged-native-fork.time python experiments/staged_fork.py --native "$ref" \
   --build results/staged-native.json --directory results/staged-native \
   --out results/staged-native-fork.json
-/usr/bin/time -l python experiments/staged_dense.py --native "$ref" \
-  --tokens 1048576 --spill 262144 --extrapolate --resume \
-  --directory results/million --out results/million-build.json
-/usr/bin/time -l python experiments/staged_fork.py --native "$ref" \
-  --build results/million-build.json --directory results/million \
-  --out results/million-fork.json
-/usr/bin/time -l python experiments/dense_batch.py --reference results/million-fork.json \
-  --directory results/million --out results/million-batch.json
+
+/usr/bin/time -l -o results/native-heads.time python experiments/dense_batch.py \
+  --reference "$ref" --directory results/dense-cache --split-heads --out results/native-heads.json
+/usr/bin/time -l -o results/native-single.time python experiments/dense_batch.py \
+  --reference "$ref" --directory results/dense-cache --split-heads --serial --out results/native-single.json
+```
+
+### Additional controls at native length
+
+```bash
 python experiments/dense_batch.py --reference "$ref" --directory results/dense-cache \
   --serial --out results/native-serial.json
 python experiments/dense_batch.py --reference "$ref" --directory results/dense-cache \
   --out results/native-batch.json
-```
-
-For the follow-ups, keep those archives and use new output directories for the two incremental writes.
-
-```bash
-python experiments/dense_batch.py --reference "$ref" --directory results/dense-cache \
-  --split-heads --out results/native-heads.json
-python experiments/dense_batch.py --reference "$ref" --directory results/dense-cache \
-  --split-heads --serial --out results/native-single.json
-python experiments/dense_batch.py --reference results/million-fork.json --directory results/million \
-  --split-heads --out results/million-heads.json
-python experiments/dense_batch.py --reference results/million-fork.json --directory results/million \
-  --split-heads --serial --out results/million-single.json
-/usr/bin/time -l python experiments/staged_fork.py --native "$ref" --mapped \
-  --build results/million-build.json --directory results/million --out results/million-mapped.json
-python experiments/dense_extend.py --base results/staged-native --build results/staged-native.json \
-  --directory results/control --add 4096 --recheck 1024 --out results/extension-control.json
-/usr/bin/time -l python experiments/dense_extend.py --base results/million --build results/million-build.json \
-  --directory results/extension --out results/million-extension.json
 python experiments/dense_draft.py --reference "$ref" --directory results/dense-cache \
   --out results/native-draft.json
-python experiments/dense_draft.py --reference results/million-fork.json --directory results/million \
-  --out results/million-draft.json
+python experiments/dense_extend.py --base results/staged-native --build results/staged-native.json \
+  --directory results/control --add 4096 --recheck 1024 --out results/extension-control.json
+```
+
+### Million-token build, readers and append
+
+Allow about 40 GB of free disk space for the build plus 3.76 GB for the append. Keep the generated files private. Use fresh directories for both writes.
+
+```bash
+ref=results/native-reference.json
+/usr/bin/time -l -o results/million-build.time python experiments/staged_dense.py --native "$ref" \
+  --tokens 1048576 --spill 262144 --extrapolate --resume \
+  --directory results/million --out results/million-build.json
+/usr/bin/time -l -o results/million-fork.time python experiments/staged_fork.py --native "$ref" \
+  --build results/million-build.json --directory results/million --out results/million-fork.json
+/usr/bin/time -l -o results/million-batch.time python experiments/dense_batch.py \
+  --reference results/million-fork.json --directory results/million --out results/million-batch.json
+/usr/bin/time -l -o results/million-heads.time python experiments/dense_batch.py \
+  --reference results/million-fork.json --directory results/million \
+  --split-heads --out results/million-heads.json
+/usr/bin/time -l -o results/million-single.time python experiments/dense_batch.py \
+  --reference results/million-fork.json --directory results/million \
+  --split-heads --serial --out results/million-single.json
+/usr/bin/time -l -o results/million-mapped.time python experiments/staged_fork.py --native "$ref" --mapped \
+  --build results/million-build.json --directory results/million --out results/million-mapped.json
+/usr/bin/time -l -o results/million-draft.time python experiments/dense_draft.py \
+  --reference results/million-fork.json --directory results/million --out results/million-draft.json
+/usr/bin/time -l -o results/million-extension.time python experiments/dense_extend.py \
+  --base results/million --build results/million-build.json \
+  --directory results/extension --out results/million-extension.json
 ```
 
 Reissue an interrupted build command with `--resume` to continue from the last checked layer checkpoint. The build checks input, model, runtime and intermediate tensor digests before reusing work.

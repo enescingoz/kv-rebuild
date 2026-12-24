@@ -27,19 +27,21 @@ Across 13 inputs of 4,194,304 tokens each, the **token archive alone** was 4.93�
 
 **4.12 GB peak · 1.51 s median to four predictions.** The [live process](../experiments/live_conversation.py) loaded a prepared 4M archive and index, the embedding model, a streamed reranker and BF16 Qwen. It searched the user's own history, reopened the top session's local state, appended the question and generated four tokens. It opened the previous ranking and prediction files only after finishing the last query.
 
-| [First archive only](../runs/overnight/live-query.json) | Result |
-|---|---:|
-| Same session as the earlier search | 39/39 |
-| Same state and prediction signatures as the saved-rank run | 39/39 |
-| All required evidence in the selected session | 38/39 |
-| Median search / search plus rewind | 0.95 s / 1.38 s |
-| [Index build peak](../runs/overnight/live-pack.time) / [query peak](../runs/overnight/live-query.time) | 1.95 GB / 4.12 GB |
+| First 4M archive | [First run](../runs/overnight/live-query.json) | [Repeat using the API](../runs/overnight/live-api.json) |
+|---|---:|---:|
+| Same session as the earlier search | 39/39 | 39/39 |
+| Same state and predictions as the saved search run | 39/39 | 39/39 |
+| All required evidence in the selected session | 38/39 | 38/39 |
+| Median search | 0.95 s | 0.98 s |
+| Median through rewind | 1.38 s | 1.41 s |
+| Median through four predictions | 1.51 s | 1.52 s |
+| Peak process footprint | [4.12 GB](../runs/overnight/live-query.time) | [4.11 GB](../runs/overnight/live-api.time) |
 
-The first archive contains **only single-session user questions**. The 38/39 measures evidence retrieval on this narrow sample. We did not grade the four-token continuations as answers. Across the entire benchmark, only 156/470 answerable questions had all required evidence in one top result. The timing excludes index preparation and model loading.
+The first archive contains **only single-session user questions**. The 38/39 measures evidence retrieval on this narrow sample. We did not grade the four-token continuations as answers. Across the entire benchmark, only 156/470 answerable questions had all required evidence in one top result. Timing starts after model loading and index preparation. The separate [index build](../runs/overnight/live-pack.time) peaked at 1.95 GB.
 
 ### Use the restored state
 
-A [repeat through the reusable API](../runs/overnight/live-api.json) reproduced all 39 locations and branch signatures with [4.11 GB peak](../runs/overnight/live-api.time) and a median of 1.52 s through four predictions. The [live runner](../experiments/live_conversation.py) shows how to load `model`, `tok` and a `ConversationReader` called `search`. With those objects ready, choose the caller's allowed session range `[lo, hi)`. The returned session number is relative to that range.
+The [live runner](../experiments/live_conversation.py) shows how to load `model`, `tok` and a `ConversationReader` called `search`. With those objects ready, choose the caller's allowed session range `[lo, hi)`. The returned session number is relative to that range.
 
 ```python
 from experiment import encode
@@ -60,7 +62,14 @@ The [session replay test](../runs/overnight/conversation-rewind.json) took each 
 
 - All 500 branches ran, 494 inside a block. With ranks, model and tape ready, median rewind was **568 ms** and median through four predictions was **719 ms**. The [benchmark process](../runs/overnight/conversation-rewind.time) peaked at **5.17 GB**, including the full dataset in memory.
 - We independently replayed the first case in each of the 13 pools from the start of its history. The 13 references covered a combined 826,386 original positions through the requested endpoints. **13/13** matched by digest, including start KV, hidden states, 52 greedy token IDs and 7,900,672 BF16 logits. The other 487 branches have no independent reference.
-- Rereading the same visible IDs without the evicted history matched 10/13 greedy four-token sequences, **0/13** starting KV states and **0/13** complete score sequences. The scoped [resume routine](../experiments/rewind.py) receives explicit boundaries. It does not authenticate users.
+
+| Compared with 13 independent local runs | Reread visible IDs | Restore local KV |
+|---|---:|---:|
+| Same starting KV | 0/13 | 🟢 13/13 |
+| Same four greedy IDs | 10/13 | 🟢 13/13 |
+| Same complete score sequences | 0/13 | 🟢 13/13 |
+
+The scoped [resume routine](../experiments/rewind.py) receives explicit boundaries. It does not authenticate users.
 
 ## Reading the top five within the right history
 
@@ -120,9 +129,9 @@ python experiments/conversation_rewind.py --data "$data" --rankings results/publ
   --out results/conversation-rewind.json
 python experiments/live_conversation.py pack --data "$data" --dense "$models/dense" \
   --directory results/live
-/usr/bin/time -l python experiments/live_conversation.py query --directory results/live \
+/usr/bin/time -l -o results/live-api.time python experiments/live_conversation.py query --directory results/live \
   --dense "$models/dense" --reranker "$models/reranker" --rankings results/public-qa.json \
-  --reference results/conversation-rewind.json --out results/live-query.json
+  --reference results/conversation-rewind.json --out results/live-api.json
 python experiments/focused_qa.py --data "$data" --reader "$models/instruct" \
   --rankings results/public-qa.json --out results/focused-qa.json
 python experiments/evidence_scope.py --data "$data" --reader "$models/instruct" \

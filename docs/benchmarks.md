@@ -1,0 +1,113 @@
+# KV Rebuild benchmarks
+
+**[Five of seven capabilities demonstrated](../README.md#status--5-of-7-capabilities-demonstrated)** on an M5 MacBook Air. State comparisons use Qwen2.5-1.5B BF16. The public answer tests use the 4-bit Instruct model. The two remaining goals are reliable answers to arbitrary questions and stock-equivalent full attention at 4,194,304 tokens.
+
+[Check the numbers](#check-the-numbers) · [Full attention](#full-attention) · [Local replay](#local-replay) · [Finding and answering](#finding-and-answering)
+
+## Full attention
+
+**The longest independent comparison with stock Qwen is 131,072 tokens.** An extended run reached 1,179,648 tokens across all layers. At 4,194,304 tokens we tested the first layer alone.
+
+| Test | Reference | Result | Records |
+|---|---|---|---|
+| [Native cache](dense_archive.md) | Stock Qwen, 131,072 tokens | 🟢 **28/28** KV layers and **256/256** prefill blocks matched | [Stock](../runs/overnight/native-reference.json) · [Staged](../runs/overnight/staged-native.json) |
+| [New prompts](dense_archive.md#how-we-checked-it) | 3 prompts at each of 5 positions, 4 predictions each | 🟢 **60/60** greedy IDs and **9,116,160/9,116,160** logits matched | [Batch](../runs/overnight/native-heads.json) · [Individual](../runs/overnight/native-single.json) |
+| [Reopen at eight lengths](staged_attention.md#what-was-verified) | Saved dense run through 1,048,576 | 🟡 **8/8** final blocks matched using the same historical KV | [Build](../runs/overnight/million-build.json) · [Reopen](../runs/overnight/million-fork.json) |
+| [Append 131,072 tokens](staged_attention.md#can-we-extend-the-archive) | Original 1,048,576-token cache | 🟡 **28/28** layers matched over 8,192 overlapping positions. The new final block matched after reopening | [Append](../runs/overnight/million-extension.json) · [Small control](../runs/overnight/extension-control.json) |
+| [First layer at 4M](first_layer.md) | Project every token | 🟡 Project each distinct ID once. K, V and **786,432/786,432** final-block hidden values matched | [Full projection](../runs/overnight/aligned-full.json) · [Gather](../runs/overnight/aligned-gather.json) |
+| [Reuse a value vector by token ID](dense_archive.md#can-one-value-vector-represent-each-token-id) | 123,388 repeated IDs at native length | 🔴 All matched in layer 1. **Zero** matched the first occurrence in each later layer | [Layer counts](../runs/overnight/shared-values.json) |
+
+### What fits in memory?
+
+| Measurement | Native build | Extended build | Append to extended build |
+|---|---:|---:|---:|
+| History after this step | 131,072 | 1,048,576 | 1,179,648 |
+| Peak process footprint | [1.27 GB](../runs/overnight/staged-native.time) | [4.94 GB](../runs/overnight/million-build.time) | [3.44 GB](../runs/overnight/million-extension.time) |
+| Dense KV files after this step | 3.76 GB | 30.06 GB | 33.82 GB |
+| Command wall time including checks | 5.1 min | 4 h 35 min | 78.0 min |
+
+The last column covers only the append process. Each step needs its own working memory. KV file sizes exclude weights, restart checkpoints and scratch files. See the [stock vs KV Rebuild table](../README.md#stock-qwen-vs-kv-rebuild) and [storage accounting](staged_attention.md#what-occupies-memory).
+
+### Which reader helps?
+
+Each row uses the **same six requests** on the 1,048,576-token archive. Three start at 130,560 tokens and three at 1,048,064. All four predictions per request matched the buffered run. For the longer prefixes this is a consistency test against the same archive.
+
+| Reader | Peak process | Six requests, total | KV bytes requested |
+|---|---:|---:|---:|
+| [Buffered, individual](../runs/overnight/million-fork.json) | 🔴 [5.58 GB](../runs/overnight/million-fork.time) | 168.51 s | 405.52 GB |
+| [Memory mapped](../runs/overnight/million-mapped.json) | [3.19 GB](../runs/overnight/million-mapped.time) | 578.46 s | 405.52 GB |
+| [Short-window draft](../runs/overnight/million-draft.json) | 🔴 [5.33 GB](../runs/overnight/million-draft.time) | 193.61 s | 386.81 GB |
+| [Shared batch](../runs/overnight/million-batch.json) | [4.89 GB](../runs/overnight/million-batch.time) | 80.97 s | 120.20 GB |
+| [One KV head, individual](../runs/overnight/million-single.json) | [2.14 GB](../runs/overnight/million-single.time) | 112.83 s | 405.52 GB |
+| [One KV head, shared batch](../runs/overnight/million-heads.json) | 🟢 [2.07 GB](../runs/overnight/million-heads.time) | **72.06 s** | **120.20 GB** |
+
+The batch improves total time. For one request near 1M, the individual split reader delivered the first prediction in **11.71 s** and four in **33.98 s** at the median. The batch produced its first predictions after **29.91 s**. [Reproduce the runs](staged_attention.md#reproduce).
+
+## Local replay
+
+Here the reference is an uninterrupted **local-attention** stream. The model retains four opening positions and a rolling tail between blocks. The token archive lets it rebuild evicted states.
+
+| Test | Control | KV Rebuild | Records |
+|---|---|---|---|
+| [4M Python archive](method.md#storage-and-validation) | Original token IDs | **4,194,304/4,194,304** recovered. 2.93 MB archive plus 2.64 MB active KV | [ID checks](../runs/continuous.json) · [Peak](../runs/continuous.time) |
+| [Model state at 71 blocks](method.md#full-run-on-python-source) | Short replay matched 0/71 | **71/71** matched bit for bit | [State checks](../runs/continuous.json) |
+| [Predict at six known offsets](direct_seek.md) | Last block alone matched 114/192 tokens | **192/192** tokens and **29,171,712/29,171,712** logits matched | [Continuous](../runs/dev/continuous-full.json) · [Cold start](../runs/dev/direct.json) |
+| [Rebuild six nearby blocks](seek_many.md#standalone-timings) | 5.739 s independently | **1.592 s** together. No improvement on scattered positions | [Standalone](../runs/dev/seek-many.json) · [Shared GPU](../runs/dev/seek-many-contended.json) |
+| [Reorder work by layer](wavefront.md) | 904 ms per seek | 919 ms. No standalone speedup | [Layer order](../runs/dev/wavefront.json) · [Async control](../runs/dev/async-submit.json) |
+| [Check against stock attention](dense_archive.md#does-exact-local-replay-reproduce-full-attention) | Stock chose 198/255 actual next tokens | 🔴 Local chose 166/255. **0/316** complete score vectors matched stock | [131K](../runs/overnight/attention-gap.json) · [Separate 8K test](dense.md) |
+
+## Finding and answering
+
+These tests separate locating evidence, restoring a state and producing a correct answer. Each row uses its own fixture and scoring rule.
+
+| Test | Baseline | Result | Records |
+|---|---|---|---|
+| [Five planted codes](kv-only.md) | Remove the five retained spans, 0/5 | Original prompts 5/5. Reworded prompts 3/5 | [Stream](../runs/kv_only/stream.json) · [Control](../runs/kv_only/replay.json) |
+| [Look up an ID](indexed_lookup.md) | Scan 317.60 ms on 16 paired searches | Index **5.59 ms** on the same 16. Rereading answered **1,024/1,024** | [Index](../runs/dev/indexed.json) · [Answers](../runs/dev/answers.json) |
+| [Reread or replay](replay.md) | Reread 25 tokens in 0.552 s | Rebuild KV in 1.831 s. Both answered 32/32 | [Paired timings](../runs/comparisons/lookups.json) |
+| [Synthetic facts in Python](history.md) | Focused reader 35/48 | Event reader 45/48 with all evidence | [Comments](../runs/dev/comments.json) · [Events](../runs/dev/events-test.json) |
+| [Changed facts](event_memory.md#would-it-notice-a-change-in-the-source) | Rotate assignments and swap cities | Timeline 32/32, two-hop 32/32, reworded roles 28/32 across both versions | [Paired edits](../runs/dev/changed-events.json) |
+| [Paraphrase search](role_search.md#a-second-blind-test) | One-way ranking 56/64 | Two-way ranking **61/64** | [Second test](../runs/dev/alias-replication.json) |
+| [Search and restore a state](semantic_rewind.md) | Supplying the right location gave 64/64 | Blind search plus rewind **61/64**. All 976 predictions at correct hits matched | [Reference](../runs/overnight/semantic-reference.json) · [Replay](../runs/overnight/semantic-stream.json) |
+| [Generate a name](semantic_rewind.md#does-it-help-answer-questions) | Reread visible IDs, 120/128 | Full restored local KV, **121/128**. Rereading was faster | [Six controls](../runs/overnight/semantic-controls.json) |
+| [Public session retrieval](public_qa.md#search) | [Earlier top ten](conversation_search.md) 455/470 within history, 322/470 mixed | Reranked **461/470** within history, **345/470** mixed | [Search](../runs/overnight/public-qa.json) |
+| [Live conversation branches](public_qa.md#live-search-rewind-and-inference) | Saved choices for 39 single-session questions | **39/39** branches reproduced. **38/39** contained the required evidence | [Live](../runs/overnight/live-query.json) · [Repeat](../runs/overnight/live-api.json) |
+| [Answer from public evidence](public_qa.md#reading-the-top-five-within-the-right-history) | Top session, 101/470 exact | Top five **110/470**. Handing the reader only labeled sessions gave 131/470 | [Top five](../runs/overnight/focused-qa.json) · [Controls](../runs/overnight/evidence-scope.json) |
+| [Refuse unsupported answers](public_qa.md#can-we-avoid-unsupported-answers) | 2/30 correct refusals | Verifier 29/30, but only 35/470 exact answers retained | [Refusal tradeoff](../runs/overnight/answer-support.json) |
+
+LongMemEval-S answer scores use normalized text matching. They can penalize valid paraphrases. They are separate from the benchmark’s official judging protocol.
+
+<details>
+<summary>Additional controls and development runs</summary>
+
+These are whole-command measurements. Wall time includes startup and verification. Development examples helped tune the ranking rule and are excluded from blind-test scores.
+
+| Control | Observation | Peak process | Wall time |
+|---|---|---:|---:|
+| [Event reader development set](../runs/dev/events-dev.json) | 46/48 answers with evidence | [0.41 GB](../runs/dev/events-dev.time) | 52.22 s |
+| [Ranking calibration](../runs/dev/alias-development.json) | 416/416 with evidence on four previously used fixtures | [2.30 GB](../runs/dev/alias-development.time) | 327.50 s |
+| [Local vs stock at 131K](../runs/overnight/attention-gap.json) | 55/256 next-token choices differed at block ends | [3.39 GB](../runs/overnight/attention-gap.time) | 83.34 s |
+| [Native queries without batching](../runs/overnight/native-serial.json) | 15 prompts, 60/60 predictions matched stock | [1.73 GB](../runs/overnight/native-serial.time) | 59.13 s |
+| [Short append](../runs/overnight/extension-control.json) | 4,096 positions added. All 28 layers matched over the overlap | [1.32 GB](../runs/overnight/extension-control.time) | 31.71 s |
+| [Wide projection with 8,192-row tiles](../runs/overnight/layer-full.json) | Failed the stock KV checksum | [5.31 GB](../runs/overnight/layer-full.time) | 18.08 s |
+| [Dictionary with 8,192-row tiles](../runs/overnight/layer-dictionary.json) | Matched the wide run and failed the stock KV checksum | [4.44 GB](../runs/overnight/layer-dictionary.time) | 16.50 s |
+| [Evidence selection](../runs/overnight/evidence-scope.json) | 101/470 exact from the top session, 131/470 using labeled sessions | [2.48 GB](../runs/overnight/evidence-scope.time) | 364.19 s |
+| [Answer verification](../runs/overnight/answer-support.json) | 29/30 correct refusals with the positive-score rule | [3.38 GB](../runs/overnight/answer-support.time) | 825.74 s |
+
+</details>
+
+## Check the numbers
+
+**Quick audit.** From the repository root, use Python 3.10 or later. No model download, MLX installation or GPU is required.
+
+```bash
+python3 experiments/test_benchmark_tables.py -v
+```
+
+The [audit](../experiments/test_benchmark_tables.py) compares saved IDs and tensor fingerprints, reads the macOS memory logs and checks the headline numbers against the Markdown tables. It can catch inconsistent reports. Independent reproduction requires fresh model runs.
+
+**Repeat the experiments.** Use the [pinned environment](method.md#reproduce). The links in each table lead to the corresponding methods, limitations and commands. Start with [native full attention](dense_archive.md#reproduce), [local replay](method.md#continuous-audit-and-restart) or [conversation memory](public_qa.md#reproduce).
+
+- **Memory** uses decimal GB and MB. A process peak is the `peak memory footprint` line from macOS `/usr/bin/time -l`. Disk bytes and system file caches are separate.
+- **Time** depends on other workloads and disk caching. Query timings exclude model loading and archive validation unless specified. Logical reads can be served from RAM.
+- **Exact** applies to the named reference and sampled positions. Saved reports include counts and SHA-256 fingerprints. Model weights, source corpora, private archives and dense KV files stay out of Git.

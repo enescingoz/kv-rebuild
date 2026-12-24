@@ -4,7 +4,10 @@
 
 | At 4M tokens | Wide projection | Dictionary with repeated buffer updates | Direct gather |
 |---|---:|---:|---:|
-| Peak process footprint | [7.39 GB](../runs/overnight/aligned-full.time) | [6.49 GB](../runs/overnight/aligned-dictionary.time) | [3.60 GB](../runs/overnight/aligned-gather.time) |
+| Layers tested | 1/28 | 1/28 | 1/28 |
+| KV heads matched by digest | Reference | 2/2 | 2/2 |
+| Final 512 positions, hidden values matched by digest | Reference | 786,432/786,432 | 786,432/786,432 |
+| Peak process footprint | 🔴 [7.39 GB](../runs/overnight/aligned-full.time) | [6.49 GB](../runs/overnight/aligned-dictionary.time) | 🟢 [3.60 GB](../runs/overnight/aligned-gather.time) |
 | KV materialization | 4.47 s | 11.14 s | 0.33 s |
 | Final 512-row forward with prepared KV | 2.53 s | 2.04 s | 2.11 s |
 | Total including verification hashes | [8.85 s](../runs/overnight/aligned-full.json) | [15.57 s](../runs/overnight/aligned-dictionary.json) | [4.96 s](../runs/overnight/aligned-gather.json) |
@@ -31,10 +34,10 @@ Use the [stock reference](dense_archive.md#reproduce). Leave enough memory for t
 
 ```bash
 ref=results/native-reference.json
-python experiments/first_layer.py full --aligned --native "$ref" --out results/aligned-full.json
+/usr/bin/time -l -o results/aligned-full.time python experiments/first_layer.py full --aligned --native "$ref" --out results/aligned-full.json
 for mode in dictionary gather
 do
-  /usr/bin/time -l python experiments/first_layer.py "$mode" --aligned --native "$ref" \
+  /usr/bin/time -l -o "results/aligned-$mode.time" python experiments/first_layer.py "$mode" --aligned --native "$ref" \
     --control results/aligned-full.json --out "results/aligned-$mode.json"
 done
 ```

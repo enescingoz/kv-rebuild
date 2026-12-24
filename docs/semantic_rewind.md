@@ -4,14 +4,17 @@
 
 ## What the numbers mean
 
-| Test on a 4,194,304-token local stream | Measured result |
-|---|---:|
-| Search returned the correct statement | **61/64** · two wrong, one ambiguous |
-| State, logits and predictions matched after a correct search | **61/61** · 976 tokens and 148,289,536 logits |
-| All positions supplied, including misses | **64/64** · 1,024 tokens and 155,582,464 logits |
-| First name generated from the complete reconstructed cache | **60/64** |
-| First name generated from compacted KV | **54/64** |
-| First name returned by the specialized [event reader](role_search.md) | **61/64** |
+Search located **61/64** assignments in the 4,194,304-token stream. Two results pointed to the wrong sentence and one was ambiguous. The comparison below uses the 61 correct hits and the [continuous local stream](../runs/overnight/semantic-reference.json) as the reference.
+
+| [Same 61 locations](../runs/overnight/semantic-stream.json) | Reread opening tokens and sentence | Restore local KV |
+|---|---:|---:|
+| Starting KV matched | 0/61 | 🟢 61/61 |
+| Greedy IDs matched at the same generation step | 109/976 | 🟢 976/976 |
+| All 16 score vectors matched | 0/61 | 🟢 61/61 |
+
+- **Replay with the location supplied** recovered **64/64** states, 1,024 token IDs and 155,582,464 logits. Correct search hits accounted for 148,289,536 of those logits.
+- **Speed.** From search through 16 predictions, the median was **0.95 s** for rereading and **1.59 s** for rewind. This includes the two wrong hits and excludes the ambiguous result.
+- **Answers.** Across all 64 questions, the [event reader](role_search.md) returned the correct name 61 times. Qwen got 60 names right using full restored KV and 54 using compacted KV. See the [six controls](#does-it-help-answer-questions).
 
 - **Scope.** Synthetic English assignment notes in Python, with paired subjects such as runway resurfacing and runway illumination. Each question and its target sentence share no English words. We reused the [replication set](../experiments/alias_replication.py). Questions use two templates. This is a test of integration, with no new holdout claim.
 - **Search.** BGE and Qwen3 rank subjects. The event reader parses names to validate the selected statements. Only the token range passes to the generator. Neither the parsed name nor the expected answer is supplied as a hint.

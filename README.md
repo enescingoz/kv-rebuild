@@ -1,26 +1,45 @@
 # KV Rebuild
 
-**4 million tokens on a MacBook Air · 5.57 MB for history and active KV · 3.44 GB peak memory**
+**4 million tokens on a MacBook Air · 5.57 MB for Python history and active local KV · 3.44 GB peak memory**
 
 KV Rebuild tests **on-demand KV cache reconstruction** for long-context inference with Qwen2.5-1.5B and MLX on Apple Silicon.
 
-- **Stream** Python source through Qwen with local attention. Keep at most 92 positions in the active key–value (KV) cache.
+- [**Stream**](docs/method.md) Python source through Qwen with local attention. Keep at most 92 positions in the active key–value (KV) cache.
 - **Save** every token ID in a lossless archive as older KV entries leave the cache.
 - **Rebuild** a block anywhere in the stream by replaying [at most 1,920 input positions](docs/method.md#why-a-seek-works).
 
-[Run the demo](docs/method.md#reproduce) · [Reconstruction code](experiments/cone.py) · [4M benchmark](experiments/check_seek.py) · [Raw results](runs/continuous.json) · [Cite](CITATION.cff)
+[Run the demo](docs/method.md#reproduce) · [Reconstruction code](experiments/cone.py) · [All benchmarks](docs/benchmarks.md) · [Check the numbers](docs/benchmarks.md#check-the-numbers) · [Cite](CITATION.cff)
 
-## What works on dev?
+## Status · 5 of 7 capabilities demonstrated
 
-| Status | Test | Measured result |
+| Capability | Evidence | Status |
 |---|---|---|
-| 🟢 [Find and resume](docs/semantic_rewind.md) | Locate a paraphrased assignment in 4M tokens and branch Qwen there | **61/64** correct locations. All 976 predictions at those locations matched a continuous local run. **4.31 GB** peak. |
-| 🟢 [Replay by offset](docs/semantic_rewind.md) | Give Qwen the right position, including the three search misses | **64/64** exact local states. No full-stream prefill for a lookup. |
-| 🟢 [Live conversation replay](docs/public_qa.md#live-search-rewind-and-inference) | Search a prepared 4M archive, rewind and continue | **38/39** evidence hits on single-session questions. **4.12 GB** peak, **1.51 s** median through four predictions. |
-| 🟡 [Conversation memory](docs/public_qa.md) | Search LongMemEval-S and answer from retrieved passages | **461/470** complete evidence sets in the top ten within the correct history, **345/470** in mixed archives. Reading the top five gave **110/470** exact text matches. |
-| 🟢 [Full attention at 131,072](docs/dense_archive.md) | Compare disk-backed inference with stock Qwen | **28/28** KV layers and **60/60** sampled predictions matched. [**1.27 GB** build peak, **0.95 GB** batch query peak](docs/staged_attention.md#one-kv-head-at-a-time). **3.76 GB** of KV on disk. |
-| 🟡 [Beyond the configured limit](docs/staged_attention.md) | Extend dense attention to **1,179,648** tokens | **4.94 GB** peak during the first million, **3.44 GB** for the append. **33.82 GB** of dense KV on disk. No independent stock reference at that length. |
-| 🔴 [Full attention at 4M](docs/first_layer.md) | Match the entire model under 5 GB | Only **layer 1 of 28** checked at 4M. No whole-model result. |
+| [Lossless token storage](docs/method.md#storage-and-validation) | All **4,194,304** Python token IDs recovered in order | 🟢 Verified |
+| [Semantic retrieval](docs/semantic_rewind.md) | **61/64** reworded assignments located in 4M tokens | 🟢 Demonstrated |
+| [Bit-exact local KV reconstruction](docs/method.md#full-run-on-python-source) | **71/71** sampled blocks matched the continuous local run | 🟢 Verified |
+| [Skip full-history inference at a known offset](docs/direct_seek.md) | At most **1,920** input positions replayed. **192/192** predictions matched at six checkpoints | 🟢 Verified |
+| [Integrated search and inference (A+B)](docs/public_qa.md#live-search-rewind-and-inference) | **38/39** evidence hits on single-session questions. **4.12 GB** peak, **1.51 s** median through four predictions | 🟢 Demonstrated |
+| [Perfect general memory](docs/public_qa.md) | **461/470** evidence sets in the top ten within each history. Reading the top five gave **110/470** exact text matches | 🟡 Open |
+| [Full-attention equivalence at 4M](docs/first_layer.md) | Only **1 of 28** dense layers tested at 4M | 🔴 Open |
+
+## Stock Qwen vs KV Rebuild
+
+**Full attention at 131,072 tokens.** The disk-backed reader reproduced every sampled prediction with the original BF16 weights.
+
+| Measurement | [Stock Qwen](runs/overnight/native-reference.json) | KV Rebuild |
+|---|---:|---:|
+| Input tokens | 131,072 | 131,072 |
+| Peak process memory, reference / staged build | 🔴 [7.63 GB](runs/overnight/native-reference.time) | 🟢 [1.27 GB](runs/overnight/staged-native.time) |
+| Peak process memory, separate query batch | — | 🟢 [0.95 GB](runs/overnight/native-heads.time) |
+| Dense KV stored on disk | 0 GB | [3.76 GB](runs/overnight/staged-native.json) |
+| Layers with matching keys and values | Reference | **28/28** |
+| Greedy predictions matched | Reference | [**60/60**](runs/overnight/native-heads.json) |
+| BF16 logits matched by digest | Reference | **9,116,160/9,116,160** |
+| Retraining required | No | No |
+
+- **How we measured memory.** Stock ran prefill and 15 prompts in one process. The two KV Rebuild peaks come from [separate runs](docs/dense_archive.md#how-much-ram-does-each-implementation-use). The batch read files from a second build with identical KV. We have no isolated stock batch measurement.
+- **What it costs.** At 130,560 tokens, four predictions took a median **0.80 s** with stock Qwen and **4.18 s** with the [single-query disk reader](docs/dense_archive.md#what-it-costs-to-branch).
+- **How far we got.** The [extended dense run](docs/staged_attention.md) reached **1,179,648 tokens** using **33.82 GB** of KV files. Independent stock comparisons stop at 131,072.
 
 **Which path should I use?**
 
@@ -54,14 +73,14 @@ The [uninterrupted run](runs/dev/continuous-full.json) peaked at **3.48 GB**. It
 
 </details>
 
-## What survives KV cache eviction?
+## What survives local KV cache eviction?
 
 | Status | Test | Result |
 |---|---|---|
 | 🟢 Storage | [Decode every token](runs/continuous.json) | **4,194,304 / 4,194,304** IDs matched in order |
 | 🟢 Replay | [Rebuild local states](docs/method.md#full-run-on-python-source) | **71/71** sampled blocks matched the local run bit for bit |
 | 🟢 Lookup | [Find an exact job ID](runs/comparisons/lookups.json) | **32/32** correct · 14 access codes and 18 colors |
-| 🟡 Open | Ask without an ID | [Early results on synthetic records](docs/history.md). General recall remains unproven. |
+| 🟡 Open | Answer across mixed histories | [345/470](docs/public_qa.md#search) complete evidence sets in the top ten. Answer quality remains open. |
 
 **Is this lossless KV cache compression?** No. The archive preserves every token ID. Qwen rebuilds local states and never attends to all 4M tokens at once. On [the same 131,072 input tokens](docs/dense_archive.md#does-exact-local-replay-reproduce-full-attention), local and full attention chose different next tokens at **55 of 256** sampled positions.
 
