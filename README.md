@@ -10,7 +10,26 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 
 [Run the demo](docs/method.md#reproduce) · [Reconstruction code](experiments/cone.py) · [4M benchmark](experiments/check_seek.py) · [Raw results](runs/continuous.json) · [Cite](CITATION.cff)
 
-## On dev · Two separate experiments
+## What works on dev?
+
+| Status | Test | Measured result |
+|---|---|---|
+| 🟢 [Find and resume](docs/semantic_rewind.md) | Locate a paraphrased assignment in 4M tokens and branch Qwen there | **61/64** correct locations. All 976 predictions at those locations matched a continuous local run. **4.31 GB** peak. |
+| 🟢 [Replay by offset](docs/semantic_rewind.md) | Give Qwen the right position, including the three search misses | **64/64** exact local states. No full-stream prefill for a lookup. |
+| 🟢 [Live conversation replay](docs/public_qa.md#live-search-rewind-and-inference) | Search a prepared 4M archive, rewind and continue | **38/39** evidence hits on single-session questions. **4.12 GB** peak, **1.51 s** median through four predictions. |
+| 🟡 [Conversation memory](docs/public_qa.md) | Search LongMemEval-S and answer from retrieved passages | **461/470** complete evidence sets in the top ten within the correct history, **345/470** in mixed archives. Reading the top five gave **110/470** exact text matches. |
+| 🟢 [Full attention at 131,072](docs/dense_archive.md) | Compare disk-backed inference with stock Qwen | **28/28** KV layers and **60/60** sampled predictions matched. [**1.27 GB** build peak, **0.95 GB** batch query peak](docs/staged_attention.md#one-kv-head-at-a-time). **3.76 GB** of KV on disk. |
+| 🟡 [Beyond the configured limit](docs/staged_attention.md) | Extend dense attention to **1,179,648** tokens | **4.94 GB** peak during the first million, **3.44 GB** for the append. **33.82 GB** of dense KV on disk. No independent stock reference at that length. |
+| 🔴 [Full attention at 4M](docs/first_layer.md) | Match the entire model under 5 GB | Only **layer 1 of 28** checked at 4M. No whole-model result. |
+
+**Which path should I use?**
+
+- [Local replay](docs/semantic_rewind.md#try-a-branch) keeps a small archive. Median search to state ready was **1.01 s** on synthetic assignments. Across two sets, full local replay answered **121/128** correctly. Rereading the visible tokens was faster and got **120/128**.
+- [Dense replay](docs/dense_archive.md#branch-on-your-own-file) keeps the full prefix KV on disk. Try your own file up to 131,072 tokens. Each prediction still reads the prefix.
+- [Storage and timing](#how-much-memory-did-4m-tokens-use) below describe the original 4M **local** experiment. The dense experiments have separate budgets.
+
+<details>
+<summary>Earlier retrieval and replay benchmarks</summary>
 
 **A · Can we find the right facts?** Search the lossless archive, then read the original passages. The reader never receives the expected answer or its location.
 
@@ -21,7 +40,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** for long-context inferenc
 | [Descriptions sharing no words with the evidence](docs/role_search.md) | **61/64** on a fresh set with two-way ranking, **56/64** one-way. Median 535 ms for two-way. |
 | [LongMemEval-S retrieval](docs/conversation_search.md) | All required sessions in the top five for **432/470** questions within their histories and **266/470** in mixed 4M archives. |
 
-The first three use synthetic facts in Python. The event reader uses explicit rules for jobs, dates and teams. The public benchmark measures retrieval alone. These tests use separate search indexes and do not require KV reconstruction.
+The first three use synthetic facts in Python. The event reader uses explicit rules for jobs, dates and teams. The earlier public benchmark measures retrieval alone. These tests use separate search indexes and do not require KV reconstruction.
 
 **B · Can we predict at a known offset?** A fresh process opened the 2.93 MB archive, loaded Qwen and predicted at the end in **4.95 s**. Preparing the archive took **8.66 s**. The model skipped the full 4M-token prefill.
 
@@ -33,6 +52,8 @@ The first three use synthetic facts in Python. The event reader uses explicit ru
 
 The [uninterrupted run](runs/dev/continuous-full.json) peaked at **3.48 GB**. It verified the predictions independently from token zero. Both paths use local attention.
 
+</details>
+
 ## What survives KV cache eviction?
 
 | Status | Test | Result |
@@ -42,7 +63,7 @@ The [uninterrupted run](runs/dev/continuous-full.json) peaked at **3.48 GB**. It
 | 🟢 Lookup | [Find an exact job ID](runs/comparisons/lookups.json) | **32/32** correct · 14 access codes and 18 colors |
 | 🟡 Open | Ask without an ID | [Early results on synthetic records](docs/history.md). General recall remains unproven. |
 
-**Is this lossless KV cache compression?** No. The archive preserves every token ID. Qwen rebuilds local states and never attends to all 4M tokens at once. On [one 8K Python sample](docs/dense.md), next-token accuracy fell from 87.44% to 78.10%.
+**Is this lossless KV cache compression?** No. The archive preserves every token ID. Qwen rebuilds local states and never attends to all 4M tokens at once. On [the same 131,072 input tokens](docs/dense_archive.md#does-exact-local-replay-reproduce-full-attention), local and full attention chose different next tokens at **55 of 256** sampled positions.
 
 ## How much memory did 4M tokens use?
 
@@ -81,6 +102,12 @@ The [uninterrupted run](runs/dev/continuous-full.json) peaked at **3.48 GB**. It
 
 - [8K demo](docs/method.md#reproduce) · Two different access codes leave [identical cached states](runs/distinguish.json). Replay recovers both.
 - [4M benchmark](docs/method.md#continuous-audit-and-restart) · Verify every token, compare states and measure peak memory.
+
+Run the checks with the [pinned environment and base weights](docs/method.md#reproduce). The suite audits the saved measurements and runs short model controls. The linked benchmark commands above regenerate the long runs.
+
+```bash
+CHECK_MODEL=1 python -m unittest discover -s experiments -v
+```
 
 ## License and citation
 

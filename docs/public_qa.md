@@ -37,6 +37,23 @@ Across 13 inputs of 4,194,304 tokens each, the **token archive alone** was 4.93â
 
 The first archive contains **only single-session user questions**. The 38/39 measures evidence retrieval on this narrow sample. We did not grade the four-token continuations as answers. Across the entire benchmark, only 156/470 answerable questions had all required evidence in one top result. The timing excludes index preparation and model loading.
 
+### Use the restored state
+
+A [repeat through the reusable API](../runs/overnight/live-api.json) reproduced all 39 locations and branch signatures with [4.11 GB peak](../runs/overnight/live-api.time) and a median of 1.52 s through four predictions. The [live runner](../experiments/live_conversation.py) shows how to load `model`, `tok` and a `ConversationReader` called `search`. With those objects ready, choose the caller's allowed session range `[lo, hi)`. The returned session number is relative to that range.
+
+```python
+from experiment import encode
+from rewind import resume_conversation
+
+hit = resume_conversation(model, search, question, lo, hi)
+prompt = encode(tok, "user: " + question + "\nassistant:")
+fork = hit.cursor.consume(model, prompt)
+tokens = [token for token, _ in fork.greedy(model, 4)]
+print(hit.session, tok.decode(tokens))
+```
+
+The top-ranked session is a candidate. Verify the passage before relying on it. This branch starts at the end of one session. It cannot combine evidence from several sessions on demand.
+
 ## Can the model resume where search points?
 
 The [session replay test](../runs/overnight/conversation-rewind.json) took each of the 500 top-ranked sessions from the saved search run. We reset Qwen's local attention at the start of each user's history. At the end of the selected session we restored the local state, appended the question and generated four tokens. This is a state check, separate from grading answers.

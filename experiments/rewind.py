@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 from hashlib import sha256
+from time import perf_counter
 
 import mlx.core as mx
 import numpy as np
@@ -207,8 +208,37 @@ def resume_session(model, tape, spans, lo, hi, session):
     """Rewind to the end of a relative session rank inside an explicit scope."""
     if not 0 <= lo < hi <= len(spans) or not 0 <= session < hi - lo:
         raise ValueError("Session outside this history")
-    scope = History(tape, spans[lo][0], spans[hi - 1][1])
-    start, stop = spans[lo + session]
+    scope = History(tape, int(spans[lo][0]), int(spans[hi - 1][1]))
+    start, stop = map(int, spans[lo + session])
     if not scope.start <= start < stop <= scope.stop:
         raise ValueError("Invalid session range")
     return rewind(model, scope, stop - scope.start)
+
+
+@dataclass(frozen=True)
+class ConversationBranch:
+    """A proposed location, not a claim that the session contains an answer."""
+
+    session: int
+    cursor: Cursor
+    search_s: float
+    rewind_s: float
+
+
+def resume_conversation(model, reader, question, lo, hi):
+    """Search [lo, hi) and return the top session's cursor before adding new text.
+
+    Each scope must contain consecutive sessions from a single history. The
+    returned session number and cursor position are both relative to that scope.
+    """
+    if not question.strip() or not 0 <= lo < hi <= len(reader.index.spans):
+        raise ValueError("Supply a question and a nonempty session range")
+    t = perf_counter()
+    ranking, _ = reader.search(question, {"own": (lo, hi)})
+    choices = ranking["own"]["fused"]
+    if not choices:
+        raise ValueError("No matching session")
+    chosen = int(choices[0]) - lo
+    found = perf_counter()
+    cursor = resume_session(model, reader.tape, reader.index.spans, lo, hi, chosen)
+    return ConversationBranch(chosen, cursor, found - t, perf_counter() - found)

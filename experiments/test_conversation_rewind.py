@@ -2,14 +2,15 @@
 
 import os
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 import numpy as np
 
 from cone import Tape
 from conversation_rewind import branch, reference, reread
 from native import load_model
-from rewind import History, resume_session
+from rewind import History, resume_conversation, resume_session
 
 
 class ScopedResume(unittest.TestCase):
@@ -56,3 +57,22 @@ class ScopedResume(unittest.TestCase):
             results[0], branch(model, reference(model, h, 2010), [101, 17], 2)
         )
         self.assertEqual(state.cache.size, reread(model, h, 2010).cache.size)
+
+    def test_live_retrieval_must_honor_the_supplied_scope(self):
+        tape = Tape.build([np.arange(600)])
+        index = SimpleNamespace(
+            spans=np.array([(0, 58), (58, 300), (300, 592), (592, 600)], dtype="<u4")
+        )
+        search = Mock(return_value=({"own": {"fused": [2, 1]}}, {}))
+        reader = SimpleNamespace(index=index, tape=tape, search=search)
+        with patch("rewind.rewind", side_effect=lambda model, h, end: (h.start, end)):
+            hit = resume_conversation(None, reader, "who?", 1, 3)
+            search.assert_called_once_with("who?", {"own": (1, 3)})
+            self.assertEqual(hit.session, 1)
+            self.assertEqual(hit.cursor, (58, 534))
+            for wrong in ([], [0], [3]):
+                search.return_value = ({"own": {"fused": wrong}}, {})
+                with self.assertRaises(ValueError):
+                    resume_conversation(None, reader, "who?", 1, 3)
+            with self.assertRaises(ValueError):
+                resume_conversation(None, reader, " ", 1, 3)

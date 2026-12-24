@@ -17,11 +17,13 @@ from tokenizers import Tokenizer
 
 from cone import Tape
 from conversation_index import SessionIndex, build
-from conversation_rewind import check
+from conversation_rewind import branch
 from dense_reference import digest
+from experiment import encode
 from longmemeval import DATA_SHA, groups
 from memory_qa import ConversationReader
 from native import DEFAULT_MODEL, load_model
+from rewind import resume_conversation
 from semantic import PassageModel
 from stream_ranker import StreamRanker
 
@@ -59,19 +61,28 @@ def trial(a):
     blob = (a.directory / "sessions.idx").read_bytes()
     index = SessionIndex(tape, blob)
     requests = json.loads((a.directory / "requests.json").read_bytes())
-    spans = [index.span(i) for i in range(len(index.spans))]
     ranker = StreamRanker(a.reranker, resident=0)
     model, tok = load_model(a.model)
     search = ConversationReader(tape, index, tok, encoder(a.dense), ranker)
     rows = []
     for i, (lo, hi, question) in enumerate(requests):
         t = perf_counter()
-        ranking, _ = search.search(question, {"own": (lo, hi)})
-        chosen = ranking["own"]["fused"][0] - lo
-        found = perf_counter() - t
-        result = check(model, tok, tape, spans, lo, hi, chosen, question, 4, False)
+        hit = resume_conversation(model, search, question, lo, hi)
+        prompt = encode(tok, "user: " + question + "\nassistant:")
+        candidate = branch(model, hit.cursor, prompt, 4)
+        total = perf_counter() - t
         rows.append(
-            {"row": i, "search_s": found, "total_s": perf_counter() - t, **result}
+            {
+                "row": i,
+                "session": hit.session,
+                "end": hit.cursor.end,
+                "history_tokens": index.span(hi - 1)[1] - index.span(lo)[0],
+                "search_s": hit.search_s,
+                "rewind_s": hit.rewind_s,
+                "through_predictions_s": total - hit.search_s,
+                "total_s": total,
+                "candidate": candidate,
+            }
         )
         if i % 5 == 0:
             print(
