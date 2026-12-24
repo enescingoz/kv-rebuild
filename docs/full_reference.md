@@ -170,3 +170,43 @@ After the [2,048-token control](#reproduce), run the following command.
   --directory results/segment-smoke --build results/segment-smoke.json \
   --control results/audit-2048.json --out results/attention-widths.json
 ```
+
+## Checking the million-token reference before reuse
+
+The [earlier full-width run](../runs/overnight/million-build.json) built 1,048,576 positions. Its [last three prompts](../runs/overnight/million-fork.json) started at 1,048,064. The next comparison requires three prompts **after all 1,048,576 positions**, plus the same test at 524,288 and 786,432.
+
+| [Input check](../runs/research/million-input.json) | Observed |
+|---|---:|
+| IDs regenerated from Python and compared to the tape | 1,048,576 / 1,048,576 |
+| Saved segment ends matched through 524,288 | 4/4 |
+| Saved segment ends matched through 786,432 | 6/6 including the earlier four |
+| New predictions verified in this step | 0 |
+| [Process time and peak](../runs/research/million-input.time) | 6.47 s · 0.21 GB |
+
+- The verifier checks the pinned report digest, its stock parent, the native 131,072-token prefix, the complete list of block ends and the recorded final 512-token replay at each requested length. It requires the earlier staged run to start at layer zero. That report predates source fingerprints. The file digest identifies the saved result.
+- Input checks use the current model, configuration, MLX versions, source text and local tape. They do not check packed payloads or run the decoder. The six segment ends are sampled hidden-state and logit digests.
+- Full verification still requires a sealed 1M packed archive. It checks all 56 K and V digests at 1M before using the corresponding layers, verifies the shorter prefixes and recomputes the proposed continuations with the original decoder. Keep that archive unchanged during verification.
+- We use the original Qwen2.5-1.5B settings with RoPE base 1,000,000, no scaling and no sliding window. All three lengths exceed the configured 131,072 positions. Greedy prediction agreement measures numerical fidelity. Answer quality requires separate tests.
+
+### Run the checks
+
+Use the [long build](scaling.md#extending-to-786432) with its 4M input tape and matching build and probe reports. The preflight works before the 1M segment is ready. The digest below identifies the published reference. If generating a fresh reference, use its independently recorded digest and matching stock parent.
+
+```bash
+common=(--directory results/long --extrapolate
+  --native runs/overnight/native-reference.json --control runs/overnight/million-build.json
+  --control-sha256 e2b9477574da862f825549bbaa9d0edadbeef2e8aa7e0a99d0981786124b6b84
+  --pair runs/research/seg-524288.json runs/research/probe-524288-after.json
+  --pair runs/research/seg-786432.json runs/research/probe-786432-after.json)
+python experiments/prefix_audit.py "${common[@]}" --preflight --out results/million-input.json
+
+# Extend the same checkpoint, then verify before appending further segments
+python experiments/segmented_dense.py --directory results/long --resume \
+  --native runs/overnight/native-reference.json --tokens 4194304 --through 1048576 \
+  --extrapolate --checkpoint-layers 4 --reserve-gb 24 --out results/seg-1048576.json
+python experiments/packed_probe.py --directory results/long --extrapolate --after \
+  --build results/seg-1048576.json --out results/probe-1048576-after.json
+python experiments/prefix_audit.py "${common[@]}" \
+  --pair results/seg-1048576.json results/probe-1048576-after.json \
+  --out results/prefix-audit-1048576.json
+```

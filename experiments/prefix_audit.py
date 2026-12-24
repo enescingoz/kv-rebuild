@@ -47,7 +47,8 @@ def control_hashes(ref, info, config):
             raise ValueError("Expected full-width computation from row zero")
         hashes = ref["layer_sha256"]
     elif (
-        ref.get("native_blocks_exact") == CONTEXT // BLOCK
+        ref.get("method") is None
+        and ref.get("native_blocks_exact") == CONTEXT // BLOCK
         and ref.get("kv_file_bytes") == info["kv_bytes"]
         and all(layer["native_prefix_verified"] for layer in ref["layers"])
     ):
@@ -78,6 +79,51 @@ def prefix_identity(info, ids, n):
     }
 
 
+def pinned_stage(ref, actual_digest, expected_digest, native, info, ids):
+    """An older full-width build must have a caller-pinned report and a stock parent."""
+    if not native or not expected_digest or actual_digest != expected_digest:
+        raise ValueError("Pin the staged reference and provide its stock parent")
+    payload = native.read_bytes()
+    base = json.loads(payload)
+    n = info["tokens"]
+    if (
+        ref.get("method") is not None
+        or n < CONTEXT
+        or n % CONTEXT
+        or ref["extrapolated"] != (n > CONTEXT)
+        or ref.get("resumed_layers") != 0
+        or ref["reference_sha256"] != sha256(payload).hexdigest()
+        or base["method"] != "stock_mlx_lm"
+        or base["identity"] != prefix_identity(info, ids, CONTEXT)
+        or len(base["blocks"]) != CONTEXT // BLOCK
+        or len(base["layer_sha256"]) != LAYERS
+        or set(ref["suffix_blocks"])
+        != {str(end) for end in range(CONTEXT, n + 1, CONTEXT)}
+        or ref["suffix_blocks"][str(CONTEXT)] != base["blocks"][-1]
+    ):
+        raise ValueError("Invalid full-width reference, endpoints or stock parent")
+    return base
+
+
+def staged_endpoints(ref, base, history, result):
+    n = history["tokens_verified"]
+    parts = history["segments"]
+    if (
+        history["segment"] != CONTEXT
+        or n % CONTEXT
+        or history["native_checked"] != CONTEXT
+        or history["reference_sha256"] != ref["reference_sha256"]
+        or history["extrapolated"] != (n > CONTEXT)
+        or [p["end"] for p in parts] != list(range(CONTEXT, n + 1, CONTEXT))
+        or parts[0]["stock_blocks"] != CONTEXT // BLOCK
+        or [r["kv_sha256"] for r in parts[0]["layers"]] != base["layer_sha256"]
+        or any(p["last"] != ref["suffix_blocks"][str(p["end"])] for p in parts)
+        or result["suffix"]["prefix"] != n - BLOCK
+        or result["suffix"]["scores"] != [parts[-1]["last"]]
+    ):
+        raise ValueError("Inconsistent history, endpoints or suffix replay")
+
+
 def check_prefix(cache, n, expected):
     if not 0 < n <= cache.offset:
         raise ValueError("Check in descending order")
@@ -106,7 +152,9 @@ def run(a):
     start = perf_counter()
     mx.set_cache_limit(8 << 20)
     cfg = settings(a.model)
-    ref = json.loads(a.control.read_bytes())
+    payload = a.control.read_bytes()
+    control_digest = sha256(payload).hexdigest()
+    ref = json.loads(payload)
     n = ref["identity"]["tokens"]
     if not BLOCK <= n <= N or n % BLOCK or (n > CONTEXT and not a.extrapolate):
         raise ValueError("Check the control length and position settings")
@@ -114,12 +162,14 @@ def run(a):
     tape, ids = prepare(tok, n, a.ids)
     info = identity(a.model, tape, ids)
     hashes = control_hashes(ref, info, cfg)
+    base = None
+    if ref.get("method") is None:
+        base = pinned_stage(ref, control_digest, a.control_sha256, a.native, info, ids)
+    elif a.native or a.control_sha256 or a.preflight:
+        raise ValueError("Staged options require a full-width staged reference")
     archive = Tape((a.directory / "history.qbc").read_bytes())
     if not np.array_equal(archive.read(0, n), ids):
         raise ValueError("Archived IDs differ from source")
-    store = PackedArchive(a.directory, info)
-    if store.size != n:
-        raise ValueError("Control and archive size differ")
 
     targets = {}
     for build, probe in a.pair:
@@ -144,6 +194,8 @@ def run(a):
         expected = [layer["kv_sha256"] for layer in history["segments"][-1]["layers"]]
         if len(expected) != LAYERS or (length == n and expected != hashes):
             raise ValueError("Wrong number of layers or wrong full-prefix digests")
+        if base:
+            staged_endpoints(ref, base, history, result)
         proposed = branch_inputs(tok, result["branches"], length, a.extrapolate)
         targets[length] = {
             "layers": expected,
@@ -152,8 +204,32 @@ def run(a):
             "build": digest(build),
             "probe": digest(probe),
         }
+    if a.preflight:
+        return {
+            "method": "staged_input_preflight",
+            "control_sha256": control_digest,
+            "native_sha256": ref["reference_sha256"],
+            "identity": info,
+            "context": cfg,
+            "archive_ids_checked": n,
+            "model_predictions_checked": 0,
+            "packed_kv_bytes_checked": 0,
+            "pairs": [
+                {
+                    "tokens": k,
+                    "endpoints": k // CONTEXT,
+                    "build_sha256": v["build"],
+                    "probe_sha256": v["probe"],
+                }
+                for k, v in sorted(targets.items())
+            ],
+            "elapsed_s": perf_counter() - start,
+        }
     if n not in targets:
         raise ValueError("Include the longest prefix")
+    store = PackedArchive(a.directory, info)
+    if store.size != n:
+        raise ValueError("Control and archive size differ")
     lengths = sorted(targets, reverse=True)
     embed = head(a.model).embed_tokens
     branches = {
@@ -205,7 +281,8 @@ def run(a):
         "method": "verified_prefix_decoder",
         "identity": info,
         "context": cfg,
-        "control_sha256": digest(a.control),
+        "control_sha256": control_digest,
+        "native_sha256": ref["reference_sha256"] if base else None,
         "extrapolated": a.extrapolate,
         "prefixes": rows,
         "layers_verified": LAYERS,
@@ -230,6 +307,13 @@ if __name__ == "__main__":
     p.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     p.add_argument("--ids", type=Path)
     p.add_argument("--extrapolate", action="store_true")
+    p.add_argument("--native", type=Path, help="Stock parent of a staged reference")
+    p.add_argument("--control-sha256", help="Expected SHA-256 of the staged reference")
+    p.add_argument(
+        "--preflight",
+        action="store_true",
+        help="Check inputs only. Runs no decoder and verifies no predictions.",
+    )
     args = p.parse_args()
     if args.out.exists() or not args.out.parent.is_dir():
         p.error("Choose a fresh output file")
@@ -237,4 +321,7 @@ if __name__ == "__main__":
     with args.out.open("x") as f:
         json.dump(report, f, indent=2)
         f.write("\n")
-    print([r["predictions"] for r in report["prefixes"]])
+    if args.preflight:
+        print("Input checks only", [r["tokens"] for r in report["pairs"]])
+    else:
+        print([r["predictions"] for r in report["prefixes"]])

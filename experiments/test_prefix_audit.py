@@ -9,7 +9,14 @@ import mlx.core as mx
 import numpy as np
 
 from full_reference import init_cache, tensor_signature
-from prefix_audit import check_branches, check_prefix, control_hashes, prefix_identity
+from prefix_audit import (
+    check_branches,
+    check_prefix,
+    control_hashes,
+    pinned_stage,
+    prefix_identity,
+    staged_endpoints,
+)
 
 RUNS = Path(__file__).resolve().parents[1] / "runs"
 
@@ -34,6 +41,42 @@ class PrefixAuditTests(unittest.TestCase):
         staged["layers"][7]["native_prefix_verified"] = False
         with self.assertRaises(ValueError):
             control_hashes(staged, staged["identity"], config)
+
+    def test_require_staged_parent_and_complete_zero_origin(self):
+        ref = json.loads((RUNS / "overnight/million-build.json").read_bytes())
+        path = RUNS / "overnight/native-reference.json"
+        native = json.loads(path.read_bytes())
+        with patch("prefix_audit.prefix_identity", return_value=native["identity"]):
+
+            def validate(item, digest="matching"):
+                return pinned_stage(
+                    item, "matching", digest, path, ref["identity"], None
+                )
+
+            self.assertEqual(validate(ref), native)
+            for change in [
+                {"resumed_layers": 1},
+                {"extrapolated": False},
+                {"suffix_blocks": {}},
+                {"reference_sha256": "wrong"},
+                {"method": "unknown"},
+            ]:
+                with self.assertRaises(ValueError):
+                    validate({**ref, **change})
+            with self.assertRaises(ValueError):
+                validate(ref, "wrong")
+
+    def test_compare_all_segment_ends_before_running_model(self):
+        ref = json.loads((RUNS / "overnight/million-build.json").read_bytes())
+        native = json.loads((RUNS / "overnight/native-reference.json").read_bytes())
+        history = json.loads((RUNS / "research/seg-786432.json").read_bytes())
+        probe = json.loads((RUNS / "research/probe-786432-after.json").read_bytes())
+        staged_endpoints(ref, native, history, probe)
+        with self.assertRaises(ValueError):
+            staged_endpoints(ref, native, history, {**probe, "suffix": {"prefix": 0}})
+        history["segments"][2]["last"]["token"] += 1
+        with self.assertRaises(ValueError):
+            staged_endpoints(ref, native, history, probe)
 
     def test_only_changes_inside_the_prefix_matter(self):
         ids = np.arange(1024, dtype="<u4")
