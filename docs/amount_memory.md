@@ -36,3 +36,30 @@ The first run is reproducible at commit `a414262`. We then added explicit place 
 - The [process](../runs/research/amount-revised.time) took 8.69 seconds including both 4M tapes, two dataset passes and token verification. Peak footprint was 0.39 GB.
 - On the fresh set we declined nine answerable questions. The one wrong answer added two reports of skating classes even though the next sentence said they might overlap. The reader failed to carry that uncertainty across the sentence boundary.
 - On the benchmark the parser rejected 86 questions. The remaining 12 lacked a clear baseline, matching events or an unambiguous value. The result rules out using this ledger alone for general questions.
+
+### After reviewing the misses
+
+The blind score above is from commit `110cb30`. We added an uncertainty check across sentences. On the [development rerun](../runs/research/amount-overlap.json), the reader declined the overlapping reports. That made **23/32** correct with zero incorrect attempts. It still missed nine answerable cases, and the LongMemEval result did not change. [Process log](../runs/research/amount-overlap.time).
+
+## Is the right number in the retrieved evidence?
+
+We ran a [separate CPU audit](../experiments/number_evidence.py) on the same 98 questions using the [time-restricted reader inputs](time_memory.md). We selected up to ten explicit numbers and ten user excerpts by topic. Each number points to an exact character range in a dated message. The reader can read a value, add values or subtract two values from distinct turns.
+
+| [Evidence retained](../runs/research/number-audit.json) | Answerable questions with marked turns from every required session |
+|---|---:|
+| Original top-five session excerpts | 70/90 |
+| Number pointers alone | 39/90 |
+| Topic-ranked user excerpts alone | 58/90 |
+| Both together | 59/90 |
+
+- **Answers.** A simple rule accepted a single consistent number near the nouns in the question. It matched 9 of 19 attempted answerable questions. Only six matched both the answer and all required marked sources. It guessed once on the eight unanswerable questions. We keep this heuristic out of the general reader.
+- **Diagnostic only.** Of 62 questions with a single integer as the reference answer, 28 had the number in the table. Trying every two-turn sum and absolute difference raised that to 37, versus 13.54 on average after rotating the answers. Only **11/62** had a matching candidate whose operands covered marked turns from every required session. Looking for a known answer in a set cannot show that a reader chose the correct calculation.
+- **Cost.** Both lists together kept 247,897 of 671,146 excerpt characters over the 90 answerable questions. We lost complete marked evidence for 11 more questions. The [audit](../runs/research/number-audit.time) excludes initial retrieval. Keeping the original messages matters when the answer depends on counting events.
+
+After [preparing the private input pack](time_memory.md), run the following command. The scorer consults annotations only after building the candidate lists and the direct predictions.
+
+```bash
+python experiments/number_evidence.py --data data/longmemeval_s.json \
+  --pack results/strict.reader-pack.json --manifest results/strict-pack.json \
+  --out results/number-audit.json
+```

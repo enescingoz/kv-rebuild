@@ -218,6 +218,12 @@ def extract(body, obj, session, turn, scope):
     text = normalize("NFC", body)
     if any(MARKER.match(line) for line in text.splitlines()):
         return
+    unresolved = re.search(
+        r"\b(?:i forget (?:if|whether)|not sure (?:if|whether)|uncertain whether|"
+        r"might (?:overlap|include|be part)|possibly (?:overlap|included)|"
+        r"may (?:have )?(?:overlap|include|counted)|double[- ]count(?:ed|ing)?)\b",
+        text.casefold(),
+    )
     for sentence in re.finditer(r"[^.!?\n]+[.!?]?", text):
         quote = sentence[0].strip()
         line = quote.casefold().replace("’", "'").replace("i've", "i have")
@@ -226,6 +232,11 @@ def extract(body, obj, session, turn, scope):
             continue
         if scope and not re.search(r"\b" + re.escape(scope) + r"\b", line):
             continue
+        if unresolved:
+            yield Fact(
+                session, turn, sentence.start(), quote, "uncertain", 0, False, False
+            )
+            return
         revision = bool(REVISE.search(line))
         if "?" in line or re.search(
             r"\b(?:will|plan|hope|want|would|might|if|should)\b", line

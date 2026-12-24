@@ -60,3 +60,13 @@ class Counts(unittest.TestCase):
         self.assertEqual(ask(q, event, (B, *event[1:])), 4)
         self.assertEqual(ask(q, event, (B, "user", "I printed 4 maps in total.")), 4)
         self.assertEqual(ask(q, event, (B, "user", "Correction, I printed 2 maps.")), 2)
+
+    def test_later_sentence_flags_an_unresolved_overlap(self):
+        q = "How many matches did I watch?"
+        first = (A, "user", "I watched six matches on TV.")
+        for uncertainty in [
+            "Those might overlap.",
+            "I forget whether I mentioned those before.",
+        ]:
+            second = (B, "user", "I watched two matches. " + uncertainty)
+            self.assertIsNone(ask(q, first, second))
