@@ -345,6 +345,25 @@ refusal 0.00, citation support 1.00, median answer ~0.29 s. No history content
 or project details are included in this repository. See
 [`status-memory.md`](status-memory.md) for caveats.
 
+## Reproducibility and data hashes
+
+Public datasets and generated reports stay in ignored directories and are not
+distributed; fetch them from their public releases and verify:
+
+```text
+79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4  locomo10.json
+d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442  longmemeval_s_cleaned.json
+```
+
+- `longmemeval_s_cleaned.json` is the public cleaned LongMemEval-S release
+  (`xiaowu0162/longmemeval-cleaned`).
+- `locomo10.json` is the public LoCoMo release.
+
+Commands to reproduce the headline retrieval runs are shown in the benchmark
+sections above and in [`status-memory.md`](status-memory.md). Private old-fact
+and old-user-question suites are generated locally from a private memory store;
+only aggregate metrics should be published.
+
 ## Limitations
 
 - The default hash embedder is a lexical/subword baseline, not a trained
