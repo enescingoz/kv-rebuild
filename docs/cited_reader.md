@@ -179,6 +179,32 @@ Use the five-excerpt file from the previous step. Keep all input packs and progr
   --out results/short5-4b-audit.json
 ```
 
+### Does retrying on the same five excerpts suffice?
+
+[Retrying just the 65 invalid replies](../runs/research/short5-retry-4b.json) fixed the formatting of all 65. It gained **three** exact answers. The other 435 replies stayed unchanged.
+
+| Same five excerpts, all dates | First attempt | Constrain the retry |
+|---|---:|---:|
+| Exact / 470 | 154 | 157 |
+| Exact with marked sources / 470 | 93 | 95 |
+| Refusals on answerable questions / 470 | 13 | 40 |
+| Refusals on missing facts / 30 | 4 | 12 |
+| Guesses on missing facts / 30 | 9 | 18 |
+| Malformed on missing facts / 30 | 17 | 0 |
+
+- Of the 17 originally invalid missing cases, eight became correct refusals and nine became guesses. Valid syntax alone does not tell the reader when to decline.
+- The [source audit](../runs/research/short5-retry-4b-audit.json) checked 1,005 source spans. Peak footprints were [3.44 GB for retries](../runs/research/short5-retry-4b.time) and [1.83 GB for the audit](../runs/research/short5-retry-4b-audit.time). Median combined reader time was 2.00 seconds. The two generation steps ran in separate processes under different loads.
+
+```bash
+/usr/bin/time -lo results/short5-retry-4b.time python experiments/retry_trial.py \
+  --data "$data" --rankings "$ranks" --pack results/short5.json --reader "$reader" \
+  --trial results/short5-4b.json --out results/short5-retry-4b.json
+/usr/bin/time -lo results/short5-retry-4b-audit.time python experiments/citation_audit.py \
+  --data "$data" --rankings "$ranks" --pack results/short5.json \
+  --trial results/short5-retry-4b.json --baseline runs/research/reader-4b.json \
+  --out results/short5-retry-4b-audit.json
+```
+
 ### Can a malformed answer trigger a wider read?
 
 **161/470 exact answers** in a [replay of 500 recorded decisions](../runs/research/compact-qa.json). We tried reading the five most relevant excerpts first, then expanding to the original prompt only on a formatting failure. An explicit refusal always stops the reader.
