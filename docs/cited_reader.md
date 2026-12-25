@@ -330,3 +330,25 @@ python experiments/claim_audit.py --fixtures experiments/fixtures/notes-unseen.j
   --out results/claim-unseen.json
 python experiments/claim_audit.py --data data/longmemeval_s.json --out results/claim-real.json
 ```
+
+### Does checking both answers help on new pairs?
+
+We ran the reader on **24 additional pairs** whose arithmetic we had already tested separately. Each pair requires a correct answer with exactly the marked source IDs on one history and a refusal on the history with a missing fact.
+
+| Approach | Answer with exact sources / 24 | Withheld on missing version / 24 | Passed both / 24 |
+|---|---:|---:|---:|
+| Direct | 10 | 0 | 0 |
+| Dated notes | 14 | 0 | 0 |
+| Direct with rule checks | 12 | 17 | 7 |
+| Dated notes with rule checks | 12 | 19 | 8 |
+
+- The [reader](../runs/research/notes-unseen-result.json) produced 96 replies. On histories with missing evidence, the direct version guessed 23 times and produced one malformed reply. Notes guessed 20 times and produced four malformed replies. Neither produced an explicit refusal.
+- The [checker](../runs/research/claim-unseen-checked.json) can suppress an answer or calculate a replacement. With notes it passed five of eight updates, three of eight intervals and **zero of eight sums**. Rejecting more answers masked some errors but also lost two grounded answers overall.
+- [Reader peak](../runs/research/notes-unseen-result.time) was 3.37 GB. The [separate checks](../runs/research/claim-unseen-checked.time) reused the saved replies and peaked at 65 MB. These synthetic cases and the LongMemEval results both argue against relying on the rules alone.
+
+```bash
+python experiments/notes_twins.py --reader "$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit" \
+  --fixtures experiments/fixtures/notes-unseen.json --out results/notes-unseen-result.json
+python experiments/claim_audit.py --fixtures experiments/fixtures/notes-unseen.json \
+  --baseline results/notes-unseen-result.json --out results/claim-unseen-checked.json
+```
