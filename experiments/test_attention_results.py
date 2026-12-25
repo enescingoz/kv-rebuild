@@ -23,6 +23,37 @@ def measured(name, source):
 
 
 class DenseResults(unittest.TestCase):
+    def test_readme_first_extension(self):
+        report = evidence.verify(REPORTS, 1310720)
+        row = report["boundaries"][-1]
+        weights = 3_087_428_608  # BF16 tensor bytes checked in test_results.
+        layers = row["matched_kv_digests"] // 2
+        hidden = row["matched_raw_hidden_rows"]
+        self.assertEqual(row["packed_bytes"], row["packed_bytes_per_prediction"])
+        expected = {
+            "All BF16 weights + unpacked KV in RAM, estimated": gb(
+                weights + row["raw_kv_bytes"]
+            ),
+            "Peak inference process memory, measured": gb(
+                row["query_process_peak_bytes"]
+            ),
+            "Packed KV on disk, scanned per prediction": gb(row["packed_bytes"]),
+            "Median time after setup, first prediction / four predictions": (
+                f"{row['median_first_s']:.2f} s / {row['median_branch_s']:.2f} s"
+            ),
+            "Layers with matching KV digests": f"{layers}/28",
+            "New final hidden rows matched": f"{hidden:,}/{evidence.STEP:,}",
+            "Greedy predictions matched across three prompts": (
+                f"{row['matched_predictions']}/12"
+            ),
+            "BF16 logits / hidden values matched by digest": (
+                f"{row['matched_logits']:,} / {row['matched_hidden']:,}"
+            ),
+        }
+        for label, result in expected.items():
+            with self.subTest(label=label):
+                self.assertEqual(cells("README.md", label), [result])
+
     def test_published_reference_chain(self):
         verified = evidence.verify(REPORTS, VERIFIED)
         self.assertEqual(

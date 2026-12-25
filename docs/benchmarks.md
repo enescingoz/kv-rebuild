@@ -1,6 +1,6 @@
 # KV Rebuild benchmarks
 
-**[Five of seven capabilities demonstrated](../README.md#status--5-of-7-capabilities-demonstrated)** on an M5 MacBook Air. State comparisons use Qwen2.5-1.5B BF16. The public answer tests use 4-bit Instruct readers. The two remaining goals are reliable answers to arbitrary questions and stock-equivalent full attention at 4,194,304 tokens.
+**[Five of seven capabilities demonstrated](../README.md#what-have-we-verified)** on an M5 MacBook Air. State comparisons use Qwen2.5-1.5B BF16. The public answer tests use 4-bit Instruct readers. The two remaining goals are reliable answers to arbitrary questions and stock-equivalent full attention at 4,194,304 tokens.
 
 [Check the numbers](#check-the-numbers) · [Full attention](#full-attention) · [Local replay](#local-replay) · [Finding and answering](#finding-and-answering)
 
