@@ -201,6 +201,26 @@ python experiments/history_readback.py --directory results/long --build "results
   --extension "$old/extension-control.json" --out "results/readback-$n.json"
 ```
 
+## Checking a sealed prefix during a long build
+
+The [CPU readback at 1,179,648 tokens](../runs/research/readback-1179648.json) checked the first nine completed segments while the tenth was still running. It decoded **25.38 GB** of packed files into **33.82 GB** of K/V data in 112.73 seconds. The [checker process](../runs/research/readback-1179648.time) peaked at 0.33 GB.
+
+| Comparison | Result |
+|---|---|
+| Stored K/V against the builder's fingerprints at all nine segment ends | 504/504 matched, covering 28 layers and both tensors |
+| First 1,048,576 positions against the [separate full-width build](../runs/overnight/million-build.json) | 56/56 K/V digests and eight boundary records matched |
+| Next 131,072 positions against a [separate extension](../runs/overnight/million-extension.json) | 56/56 digests for the appended K/V alone matched, covering 3,758,096,384 decoded bytes |
+| Final block at 1,179,648 | Digests matched for 786,432 normalized hidden values and 151,936 logits. Both greedy IDs were 25. |
+
+The 504 checks test storage integrity. Independent comparisons use the full-width build as the anchor and hash the extension separately in head order. The last block supplies one prediction. The [12 predictions after a full prefix](full_reference.md#predictions-after-each-verified-prefix) require a separate decoder test.
+
+[The reader](../experiments/sealed_readback.py) uses the completed entries in a single checkpoint journal. It ignores work in progress and links the existing immutable files into a temporary directory. It leaves the builder's active manifest alone. The report's build and manifest hashes refer to that temporary view. Run any time after the ninth segment is sealed, with the full 4M Python tape and original controls.
+
+```bash
+/usr/bin/time -lo results/readback-1179648.time python experiments/sealed_readback.py \
+  --directory results/long --through 1179648 --out results/readback-1179648.json
+```
+
 ## Can we verify the archive and answer in one pass?
 
 **At 262,144 tokens the first prediction took 12.92 s instead of 15.97 s on average.** The [joined reader](../experiments/first_reply.py) cut logical packed reads by two thirds. It also checked all **14,680,064** bytes of the regenerated final 512 positions against the stored K and V across all 28 layers.

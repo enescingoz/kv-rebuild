@@ -2,14 +2,14 @@
 
 Starting `dev` commit on `goal/full-attn-4m` is `1d8f3d6cc4cc7364dc307d12ead67c99506ed061`.
 
-## Snapshot at 13:02 UTC on 25 December 2026
+## Snapshot at 13:08 UTC on 25 December 2026
 
 | Check | Last completed milestone |
 | --- | --- |
 | Dense K/V built across 28 layers | 1,179,648 positions |
-| Independent extension comparison | 1,179,648 positions. A prior local CPU readback matched all 56 append-only K/V digests. The recorded final 512 rows of hidden states, final logit vector and greedy ID match the [earlier extension](../runs/overnight/million-extension.json). |
+| Independent extension comparison | At 1,179,648 positions the [sealed readback](attention_checks.md#checking-a-sealed-prefix-during-a-long-build) matched all 56 K/V digests for the new rows. The final 512 normalized hidden rows, final logit vector and greedy ID matched the [earlier extension](../runs/overnight/million-extension.json). |
 | Three prompts with four predictions each after the entire prefix | [1,048,576 positions](full_reference.md#predictions-after-each-verified-prefix). This is also the planned chain anchor. |
-| Active build to 1,310,720 | 5 of 28 layers committed for the next 131,072 positions. The five recorded layer times total 1,618.2 s. The builder reported a process peak of 1,693,223,024 bytes through that checkpoint. |
+| Active build to 1,310,720 | 7 of 28 layers committed for the next 131,072 positions. The seven recorded layer times total 2,016.3 s including pauses. The builder reported a process peak of 1,693,223,024 bytes through that checkpoint. |
 
 The checkpoint comparison uses local build records. The extension starts from the earlier million-token build. It does not establish agreement on every hidden row or on the 12 subsequent predictions at 1,179,648. Stock model coverage ends at 131,072 positions. Longer positions are extrapolated.
 
