@@ -42,3 +42,26 @@ Follow the [project setup](method.md#reproduce) and run these commands from the 
 python experiments/compare_lookups.py --out results/lookups.json
 python experiments/compare_replay.py --out results/replay.json
 ```
+
+## Can we change an old record and undo the change?
+
+**9/9 correct answers across three edits to the 4M archive.** For each job, Qwen answered once from the original tape, once from the edited version and once more from the original. The three six-token changes started at positions 1,048,929, 2,097,768 and 3,146,370.
+
+| [Fixed-width edits](../runs/research/edit-replay.json) | 32,768 positions | 4,194,304 positions |
+|---|---:|---:|
+| Median time to create a revised tape | 7.6 ms | 27.4 ms |
+| Median time to repack all IDs | 5.5 ms | 1,075.6 ms |
+| Tapes identical to complete repacks | 3/3 | 3/3 |
+| Before, after and undo lookups | 9/9 | 9/9 |
+| Changed local states matching replay controls | 3/3 | 3/3 |
+| Greedy choices matching the control | 12/12 | 12/12 |
+| BF16 logits matching the control | 1,823,232 | 1,823,232 |
+
+- The [edit function](../experiments/edit_replay.py) verifies the prior IDs at a known offset, recompresses affected pages and copies the other payloads into a new tape. The original stays available for undo. Each edit here touched one page. Copying the rest still costs time proportional to archive size.
+- Timings exclude locating the edit, checking the new tape and running Qwen. The nine 4M lookups took a median 1.25 s each. [Peak process footprint](../runs/research/edit-replay.time) was 3.47 GB for the complete test. Another GPU task ran during part of it.
+- Each edited block differed from its original state. For the 32K control we recomputed from the beginning through the changed block. At 4M we ran every layer over the local dependency window of the independently repacked tape. These tests cover equal-width edits and local attention. They do not update an entire dense KV history.
+
+```bash
+/usr/bin/time -lo results/edit-replay.time python experiments/edit_replay.py \
+  --inference --out results/edit-replay.json
+```
