@@ -299,37 +299,39 @@ Re-run:
   --db memory_results/locomo.sqlite3 --data /path/to/locomo10.json --top-k 20
 ```
 
-## Public benchmark: LongMemEval-S evidence retrieval
+## Public benchmark: LongMemEval-S evidence retrieval (full 500 questions)
 
 `memory/benchmarks/longmemeval.py` ingests the public cleaned LongMemEval-S
 release into per-question histories and checks whether the labelled answer
 sessions appear in the unique sessions surfaced by the top messages. The
 dataset and generated reports are local/ignored and never committed.
 
-A balanced 120-question subset (20 each of the six question types; 5,767
-sessions, 59,562 messages) using the default hash embeddings + BM25 + trigram
-(no BGE yet):
+Full 500-question run (23,867 sessions, 246,738 messages; default hash
+embeddings + BM25 + trigram, no BGE):
 
 | Metric | Overall | knowledge-update | multi-session | single-session-assistant | single-session-preference | single-session-user | temporal-reasoning |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Any answer session in top 5 sessions | 0.925 | 1.00 | 0.95 | 1.00 | 0.60 | 1.00 | 1.00 |
-| Any answer session in top 10 sessions | 0.958 | 1.00 | 0.95 | 1.00 | 0.80 | 1.00 | 1.00 |
-| All answer sessions in top 5 sessions | 0.800 | 1.00 | 0.40 | 1.00 | 0.60 | 1.00 | 0.80 |
-| All answer sessions in top 10 sessions | 0.883 | 1.00 | 0.60 | 1.00 | 0.80 | 1.00 | 0.90 |
+| Any answer session in top 5 sessions | 0.952 | 1.00 | 0.955 | 1.00 | 0.700 | 0.986 | 0.940 |
+| Any answer session in top 10 sessions | 0.980 | 1.00 | 0.985 | 1.00 | 0.867 | 1.00 | 0.970 |
+| All answer sessions in top 5 sessions | 0.828 | 0.962 | 0.669 | 1.00 | 0.700 | 0.986 | 0.782 |
+| All answer sessions in top 10 sessions | 0.900 | 0.974 | 0.827 | 1.00 | 0.867 | 1.00 | 0.842 |
 
-Median retrieval latency was ~0.20 s per question (message_k=50, dense scan over
-59k rows). Multi-session aggregation (all-session recall) and preferences remain
-the weaker categories; this is a balanced subset, not the full 500-question
-benchmark, and measures evidence retrieval rather than answer generation.
+Median retrieval latency was ~0.33 s per question (message_k=50 over 246k
+messages). Preferences and multi-session aggregation are the weaker
+categories; this measures evidence retrieval rather than answer generation.
 
 ```bash
 .venv/bin/python -m memory.benchmarks.longmemeval build \
-  --db memory_results/lme.sqlite3 --data /path/to/longmemeval_s_cleaned.json \
-  --per-type 20 --embedder hash
+  --db memory_results/lme_full.sqlite3 --data /path/to/longmemeval_s_cleaned.json \
+  --per-type 0 --embedder hash
 .venv/bin/python -m memory.benchmarks.longmemeval eval \
-  --db memory_results/lme.sqlite3 --data /path/to/longmemeval_s_cleaned.json \
-  --per-type 20 --message-k 50
+  --db memory_results/lme_full.sqlite3 --data /path/to/longmemeval_s_cleaned.json \
+  --per-type 0 --message-k 50
 ```
+
+An earlier balanced 120-question subset (20 per type; 5,767 sessions, 59,562
+messages) scored recall@10 any 0.958 / all 0.883 and recall@5 any 0.925 / all
+0.800 with the same setup.
 
 ## Benchmark snapshot
 

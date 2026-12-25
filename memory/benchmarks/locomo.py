@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import re
 import statistics
 import sys
 from datetime import datetime
@@ -29,6 +30,22 @@ from ..retrieve import search
 from ..store import MemoryStore
 
 DATE_FORMATS = ["%I:%M %p on %d %B, %Y", "%I:%M %p on %d %b, %Y"]
+WORD_RE = re.compile(r"[a-z0-9]+")
+
+
+def token_f1(pred, gold):
+    p = WORD_RE.findall(str(pred or "").lower())
+    g = WORD_RE.findall(str(gold or "").lower())
+    if not p or not g:
+        return 0.0
+    pc = collections.Counter(p)
+    gc = collections.Counter(g)
+    same = sum((pc & gc).values())
+    if not same:
+        return 0.0
+    prec = same / len(p)
+    rec = same / len(g)
+    return round(2 * prec * rec / (prec + rec), 4)
 
 
 def parse_date(s):
@@ -159,6 +176,11 @@ def evaluate_locomo(store, data, *, top_k=10, answer=False, max_questions=None,
                 row["answer_ms"] = round((perf_counter() - t1) * 1000, 2)
                 exp = str(qa.get("answer") or "").strip().lower()
                 row["answer_contains_expected"] = bool(answerable and exp) and exp in ans["answer"].lower()
+                row["answer_f1"] = token_f1(ans["answer"], qa.get("answer")) if answerable else None
+                row["answer_exact"] = (
+                    re.sub(r"\s+", " ", ans["answer"].lower()).strip()
+                    == re.sub(r"\s+", " ", exp).strip()
+                ) if answerable and exp else False
             records.append(row)
     def rates(rows):
         n = len(rows)
@@ -195,6 +217,12 @@ def evaluate_locomo(store, data, *, top_k=10, answer=False, max_questions=None,
             "unanswerable_n": len(un_rows),
             "contains_expected_rate": round(
                 sum(bool(r["answer_contains_expected"]) for r in ans_rows) / len(ans_rows), 4
+            ) if ans_rows else None,
+            "mean_token_f1": round(
+                sum(float(r.get("answer_f1") or 0) for r in ans_rows) / len(ans_rows), 4
+            ) if ans_rows else None,
+            "exact_rate": round(
+                sum(bool(r.get("answer_exact")) for r in ans_rows) / len(ans_rows), 4
             ) if ans_rows else None,
             "refused_rate_answerable": round(
                 sum(bool(r["refused"]) for r in ans_rows) / len(ans_rows), 4
