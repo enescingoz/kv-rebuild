@@ -7,6 +7,7 @@ from pathlib import Path
 from memory import MemoryStore
 from memory.benchmarks.codex_eval import _lme_prepare, _parse_json_array, _reader_prompt, _read_jsonl
 from memory.benchmarks.longmemeval import evaluate_lme, ingest_lme, parse_lme_date
+from memory.benchmarks.infbench_sum import compute_scores as compute_summary_scores
 from memory.benchmarks.locomo import evaluate_locomo, ingest_locomo, parse_date
 from memory.benchmarks.memoryagentbench import (
     _parse_recsys_predictions, _recsys_recalls, chunk_text, clean_movie_name,
@@ -178,6 +179,16 @@ class MemoryAgentBenchHelperTests(unittest.TestCase):
         self.assertAlmostEqual(rec["recsys_recall@5"], 1.0)
         self.assertEqual(clean_movie_name("<http://dbpedia.org/resource/Water_(1985_film)>"),
                          "Water")
+
+    def test_summary_scores(self):
+        s = compute_summary_scores({
+            "fluency": 1, "supported_keypoints": [1, 3, 5, 99],
+            "supported_sentences": 6, "sentence_count": 8,
+        }, 4)
+        self.assertEqual(s["supported_keypoints"], [1, 3])
+        self.assertEqual(s["recall"], 0.5)
+        self.assertEqual(s["precision"], 0.75)
+        self.assertAlmostEqual(s["f1"], 0.6)
 
     def test_synthetic_ingest(self):
         rows = [{

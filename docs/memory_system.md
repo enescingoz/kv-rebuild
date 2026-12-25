@@ -410,7 +410,7 @@ judge; evidence packs built from this memory layer):
 Private history is never sent to the subscription; only public benchmark
 questions/evidence packs are used.
 
-## Public benchmark: MemoryAgentBench (retrieval/answer subsets)
+## Public benchmark: MemoryAgentBench (all 3,671 QAs covered)
 
 `memory/benchmarks/memoryagentbench.py` ingests public MemoryAgentBench
 contexts (large raw contexts chunked into ~1.5k-char overlapping chunks,
@@ -420,6 +420,13 @@ public-data-only Codex reader for concise answers, and scores with the
 benchmark's DensePhrases-style normalization (exact match, substring exact
 match, token F1, EventQA recall). Optional dependency:
 `memory/requirements-mabench.txt` (`pyarrow`).
+
+`memory/benchmarks/infbench_sum.py` handles the 100 long-range book-summary
+items: it samples 30 evenly spaced chunks per book, asks the public-data-only
+Codex CLI for a plot/character summary and grades it with a simplified combined
+Codex judge for fluency, key-point recall and sentence precision (the official
+benchmark uses three separate GPT-4o judge calls, so this score is an
+approximation).
 
 ```bash
 # public parquet files live in an ignored local directory
@@ -435,6 +442,19 @@ match, token F1, EventQA recall). Optional dependency:
 .venv/bin/python -m memory.benchmarks.memoryagentbench report \
   --prepared memory_results/mab_ruler_prepared.jsonl \
   --answers memory_results/mab_ruler_answers.jsonl --out memory_results/mab_ruler_report.json
+# long-range summaries (30 chunks/book + simplified Codex judge)
+.venv/bin/python -m memory.benchmarks.infbench_sum prepare \
+  --data-dir memory_results/memoryagentbench/data \
+  --out memory_results/mab_infbench_prepared.jsonl --chunks-per-book 30
+.venv/bin/python -m memory.benchmarks.infbench_sum generate \
+  --in memory_results/mab_infbench_prepared.jsonl \
+  --out memory_results/mab_infbench_answers.jsonl --resume
+.venv/bin/python -m memory.benchmarks.infbench_sum judge \
+  --prepared memory_results/mab_infbench_prepared.jsonl \
+  --answers memory_results/mab_infbench_answers.jsonl \
+  --out memory_results/mab_infbench_judged.jsonl --resume
+.venv/bin/python -m memory.benchmarks.infbench_sum report \
+  --judged memory_results/mab_infbench_judged.jsonl --out memory_results/mab_infbench_report.json
 ```
 
 Observed direct runs use hash+BM25/trigram retrieval (no BGE indexing for the
@@ -459,12 +479,15 @@ neighbours improved RULER-QA substring EM 0.610 → 0.760 and detective QA
 | ICL (5 datasets) | 500 | 0.928 | 0.926 | 0.926 | 0.890–0.950 per dataset |
 | detective_qa | 71 | 0.817 | 0.817 | 0.817 | LRU multiple-choice |
 | recsys_redial | 200 | — | — | — | recall@1 0.061 / @5 0.121 / @10 0.179 |
+| infbench_sum | 100 | — | — | — | simplified judge: recall 0.403 / precision 0.414 / F1 0.390 |
 
-Coverage is 3,571 / 3,671 QAs (97.3%): all of the direct cells plus 300
-`longmemeval_s*` questions mapped from the full LongMemEval run. Only
-`infbench_sum` (100 free-form book summaries) remains and needs a separate
-map-reduce/summarization judge pipeline. Multi-hop retrieval is the main
-bottleneck in FactConsolidation and RULER-QA2.
+Coverage is **3,671 / 3,671 QAs (100%)**: all direct cells, 300
+`longmemeval_s*` questions mapped from the full LongMemEval run, and 100
+infbench_sum summaries. Caveats: recsys uses approximate normalized title
+matching, infbench_sum samples 30 chunks/book and uses a simplified combined
+judge rather than the official three-judge pipeline, and all scores are local
+rather than an official leaderboard submission. Multi-hop retrieval remains the
+main bottleneck in FactConsolidation and RULER-QA2.
 
 ## Reproducibility and data hashes
 
@@ -504,10 +527,10 @@ only aggregate metrics should be published.
   and the LoCoMo retrieval numbers above measure evidence recall rather than QA;
   the strong-reader LLM-judge scores use the same subscription model family for
   both reader and judge and are not independent leaderboard scores.
-  MemoryAgentBench covers 3,571 / 3,671 QAs (all extraction/retrieval and ICL
-  cells complete, LongMemEval_s* mapped, recsys with approximate title-match
-  scoring); `infbench_sum` free-form summarization remains unrun, and external
-  third-party replication remains open.
+  MemoryAgentBench covers all 3,671 / 3,671 QAs (all extraction/retrieval and
+  ICL cells complete, LongMemEval_s* mapped, recsys with approximate
+  title-match scoring, infbench_sum with sampled chunks and a simplified
+  combined judge); external third-party replication remains open.
 - LongMemEval multi-session aggregation (76.7%) and single-session preference
   (73.3%) remain its weakest QA categories, though user-turn digest evidence
   raised both substantially; LoCoMo multi-hop and open-domain answers remain
