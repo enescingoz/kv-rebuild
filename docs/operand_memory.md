@@ -118,6 +118,24 @@ python experiments/quantity_trial.py --data data/longmemeval_s.json \
 - **Missing facts** · Each method declined 10/11 questions with missing evidence. One reply per method was invalid. On eight questions requiring later evidence, the operation prompt attempted two answers and got both wrong.
 - **Cost** · Median generation time was 3.20 s for direct answers and 2.94 s for operations on nonempty prompts. The [last process](../runs/research/quantity-real.time) reused 146 of 326 saved replies. The [first process](../runs/research/quantity-real-start.time) peaked at 3.58 GB and the [highest recorded peak](../runs/research/quantity-real-peak.time) was 3.62 GB. We verified that both modes used the original input audit's task digest.
 
+### Was the direct answer hidden by formatting?
+
+**Yes, but recovering the number did little for reliability.** After inspecting the format failures, we tried one alternative on the same saved outputs. The [parser](../experiments/quantity_format.py) also accepts a quoted unsigned number followed by integer source IDs. For example, `["5",1,2]` represents five with citations to statements 1 and 2. A bare array of integers is ambiguous and still fails.
+
+| [Reinterpreted direct answers](../runs/research/quantity-format.json) | Accepted | Correct quantity | Correct with marked sources |
+|---|---:|---:|---:|
+| Counts | 61/89 | 13 | 5 |
+| Durations | 42/55 | 5 | 3 |
+
+Of 128 invalid replies across all 163 questions, 107 were accepted under this extra rule. There were 85 wrong attempts across the two eligible groups, plus three guesses using incomplete histories and one with missing evidence. The strict results remain unchanged. This is a diagnostic chosen after inspecting failures.
+
+The [replay](../runs/research/quantity-format.time) needs the matching private `quantity-real.progress.json` alongside the report. It checks all original parsed decisions and records a new digest of the raw replies. The original run did not fingerprint rejected text, so the strict decision digest alone cannot authenticate that text.
+
+```bash
+python experiments/quantity_format.py --trial results/quantity-real.json \
+  --data data/longmemeval_s.json --out results/quantity-format.json
+```
+
 ## Does the order of evidence change a date calculation?
 
 The [date selector](../experiments/event_choice.py) asks about each event separately. Qwen picks a source letter or X for missing evidence. The [trial](../experiments/event_choice_trial.py) reverses the order, relabels the same statements and maps both sets of choices back to their original sources. The calendar code checks the dates and computes the answer.

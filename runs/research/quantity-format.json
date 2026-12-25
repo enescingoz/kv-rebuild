@@ -1,0 +1,73 @@
+{
+  "trial_sha256": "c174d3b5e06a48c022212116327f563a3d3a28aae5e5625b5bcb512c2a6198bd",
+  "script_sha256": "11296b2e07e7d151cbf968a73883ab4e2f556b00ef3a4828ec0d2d1e0dee0859",
+  "replies": "d28ab081009cc8d7ca8a9cbd086dfd8c2a8385c93a0b113d48fa09c84d560cbb",
+  "outputs": "0c6ced1119135f46edc45301dbd07056d36b87357dabdea3c761fe5d90e1ef93",
+  "transitions": {
+    "declined_to_declined": 35,
+    "invalid_to_answered": 107,
+    "invalid_to_invalid": 21
+  },
+  "scores": {
+    "count_eligible": {
+      "alternate": {
+        "questions": 89,
+        "attempts": 61,
+        "exact": 13,
+        "unit_correct": 13,
+        "with_support": 5,
+        "wrong": 48,
+        "invalid": 13
+      }
+    },
+    "duration_eligible": {
+      "alternate": {
+        "questions": 55,
+        "attempts": 42,
+        "exact": 2,
+        "unit_correct": 5,
+        "with_support": 3,
+        "wrong": 37,
+        "invalid": 8
+      }
+    },
+    "count_missing": {
+      "alternate": {
+        "questions": 8,
+        "attempts": 1,
+        "refusals": 7,
+        "invalid": 0
+      }
+    },
+    "duration_missing": {
+      "alternate": {
+        "questions": 3,
+        "attempts": 0,
+        "refusals": 3,
+        "invalid": 0
+      }
+    },
+    "duration_late": {
+      "alternate": {
+        "questions": 7,
+        "attempts": 3,
+        "exact": 0,
+        "unit_correct": 0,
+        "with_support": 0,
+        "wrong": 3,
+        "invalid": 0
+      }
+    },
+    "count_late": {
+      "alternate": {
+        "questions": 1,
+        "attempts": 0,
+        "exact": 0,
+        "unit_correct": 0,
+        "with_support": 0,
+        "wrong": 0,
+        "invalid": 0
+      }
+    }
+  }
+}

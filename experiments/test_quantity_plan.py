@@ -55,6 +55,28 @@ class QuantityTests(unittest.TestCase):
         future = replace(self.count, now="2025/04/01 (Tue) 09:00")
         self.assertEqual(parse(future, '["count",1]', "plan")[0], "invalid")
 
+    def test_separate_numeric_form_preserves_id_checks(self):
+        from quantity_format import alternate
+
+        direct = parse(self.count, '["answer",5,1,2]', "direct")
+        self.assertEqual(alternate(self.count, '["5",1,2]'), direct)
+        self.assertEqual(alternate(self.count, '["answer",5,1,2]'), direct)
+        self.assertEqual(alternate(self.count, "[]")[0], "declined")
+        for reply in (
+            "[5,1,2]",
+            '["5"]',
+            '["01",1]',
+            '["-1",1]',
+            '["5",1,1]',
+            '["5",true]',
+            '["5",3]',
+            '["5","1"]',
+            '["5",1] more',
+        ):
+            self.assertEqual(alternate(self.count, reply)[0], "invalid")
+        future = replace(self.count, now="2025/04/01 (Tue) 09:00")
+        self.assertEqual(alternate(future, '["5",1,2]')[0], "invalid")
+
     def test_number(self):
         self.assertEqual(
             amounts("I bought two mugs on April 11. I got 12 more."), {2, 12}
