@@ -217,3 +217,30 @@ python experiments/absence_check.py "${inputs[@]}" "${checks[@]}" \
   --audit results/strict-check.json --trial results/strict-reader.json \
   --progress results/strict-reader.progress.json --out results/absence.json
 ```
+
+## What if we give the reader the marked messages?
+
+**27 of 429 eligible questions lack a marked turn in at least one required session.** The [input audit](../runs/research/marked-input.json) found 15 temporal, ten multi-session and two update questions with this limitation. The session exists before the cutoff, but our strict turn-level citation test cannot pass on that question.
+
+| Original restricted reader | Eligible | Complete marks | Incomplete marks |
+|---|---:|---:|---:|
+| Questions | 429 | 402 | 27 |
+| Prompt showed marked evidence in every required session | 360 | 360 | 0 |
+| Reply cited marked evidence in every required session | 203 | 203 | 0 |
+| Exact text | 140 | 137 | 3 |
+| Exact text and marked evidence | 91 | 91 | 0 |
+
+- The 429-question result stays the primary time-restricted score. The 402-question subset lets us isolate how well the same reader uses idealized evidence. A benchmark mark does not guarantee the excerpt alone is sufficient.
+- The [diagnostic reader](../experiments/marked_turns.py) uses privileged annotations to select 752 complete messages. It preserves speaker, time and source order, and uses the same 4-bit model, prompt, generation budget and retry as the restricted reader. The answer labels, question categories and annotation fields stay out of the prompt.
+- Compare gains and losses on the same questions. Report separately the 360 where the ordinary prompt already included marked turns and the 42 where it missed at least one. The trial changes both evidence selection and amount of surrounding context. It cannot measure normal retrieval, missing-fact refusals or official judge accuracy.
+
+Run after the paired time trial. Use your own preflight file because it binds local predictions and timings.
+
+```bash
+base=(--audit results/strict-check.json --trial results/strict-reader.json --progress results/strict-reader.progress.json)
+python experiments/marked_turns.py "${inputs[@]}" "${checks[@]}" "${base[@]}" \
+  --preflight --out results/marked-input.json
+/usr/bin/time -lo results/marked-402.time python experiments/marked_turns.py \
+  "${inputs[@]}" "${checks[@]}" "${base[@]}" --frozen results/marked-input.json \
+  --reader "$reader" --out results/marked-402.json
+```
