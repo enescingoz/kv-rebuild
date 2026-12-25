@@ -411,6 +411,39 @@ python experiments/conversation_transfer.py --data "$file" \
   --preflight-record results/locomo-input.json --out results/locomo-98.json
 ```
 
+### What did the reader answer?
+
+**10/78 matched the reference words. Six of those cited all the annotated evidence.** In this [separate test](../runs/research/locomo-98.json) the reader opened all required sessions for 56 questions. Both retrieval and reading still limit performance.
+
+| Stage | Result on 78 ordinary questions |
+|---|---:|
+| Retrieved sessions contain all annotated message IDs | 56 |
+| Cited every annotated message ID | 25 |
+| Attempted / explicitly declined / malformed | 65 / 10 / 3 |
+| Exact / exact with all citations | 10 / 6 |
+| Mean word F1 across all 78 | 34.49% |
+
+- Two of the 78 have no annotated IDs and one includes an ID absent from the conversation. All three fail the complete-evidence checks. Exact wording can penalize valid paraphrases.
+- Median time was 9.27 s after model and archive setup, including restoring the history, searching and generating. [Peak process footprint](../runs/research/locomo-98.time) was 4.29 GB. Another job shared the GPU.
+
+### Do the checks for unsupported replies transfer?
+
+We fixed the [speaker and negative checks](../experiments/speaker_check.py) before scoring the completed trial. They use the cited turns, their trusted speaker tags and the question. If exactly one speaker is named, at least one cited turn must be theirs or name them. With both checks enabled, any [explicit negative](time_memory.md#did-the-user-say-zero) must also come from a qualifying turn.
+
+| [Replay](../runs/research/speaker-98.json) on 20 adversarial questions | Guesses | Withheld | Explicit refusals | Malformed |
+|---|---:|---:|---:|---:|
+| Original | 13 | 0 | 6 | 1 |
+| Speaker | 12 | 1 | 6 | 1 |
+| Negative | 10 | 3 | 6 | 1 |
+| Both | 9 | 4 | 6 | 1 |
+
+No check withheld any of the 65 answers to ordinary questions. A name match does not prove a message supports the answer. This is a small replay on cited turns. The original reader remains unchanged.
+
+```bash
+python experiments/speaker_check.py --data "$file" --trial results/locomo-98.json \
+  --progress results/locomo-98.progress.json --out results/speaker-98.json
+```
+
 ## When is a second reading useful?
 
 **A second reading gained nine exact answers with marked citations and lost two.** Ranking the cited messages let us skip 313 of 438 wider prompts with identical choices in a [replay of 500 LongMemEval-S questions](../runs/research/source-choice.json).
