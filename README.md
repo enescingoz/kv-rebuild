@@ -36,4 +36,4 @@
 
 ## Citation
 
-Please cite [KV Rebuild](CITATION.cff).
+If you use or improve this project, please cite [KV Rebuild](CITATION.cff).

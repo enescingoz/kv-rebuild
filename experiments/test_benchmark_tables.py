@@ -52,6 +52,33 @@ def scores(rows):
 
 
 class BenchmarkTables(unittest.TestCase):
+    def test_linked_evidence_and_guides_exist(self):
+        """Keep the README, benchmark tables and reproduction guides navigable."""
+        pages = [ROOT / "README.md", ROOT / "experiments/README.md", RUNS / "README.md"]
+        pages.extend((ROOT / "docs").glob("*.md"))
+        for page in pages:
+            body = page.read_text(encoding="utf-8")
+            for link in re.findall(r"\]\(([^)\s]+)\)", body):
+                if "://" in link:
+                    continue
+                with self.subTest(page=page.name, link=link):
+                    path, _, anchor = link.partition("#")
+                    target = (page.parent / path).resolve() if path else page
+                    self.assertTrue(target.exists(), f"Missing link target {target}")
+                    if anchor and target.suffix == ".md":
+                        headings = re.findall(
+                            r"^#{1,6} (.+)$",
+                            target.read_text(encoding="utf-8"),
+                            re.MULTILINE,
+                        )
+                        self.assertIn(
+                            anchor,
+                            [
+                                re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-")
+                                for h in headings
+                            ],
+                        )
+
     def test_native_comparison(self):
         stock = report("native-reference")
         digest = hashlib.sha256(
@@ -129,7 +156,7 @@ class BenchmarkTables(unittest.TestCase):
                 seconds = [r["seconds"] for r in rows if r["prefix"] == prefix]
                 self.assertEqual(len(seconds), 3)
                 times.append(f"{median(seconds):.3f} s")
-            self.assertEqual(cells("docs/dense_archive.md", f"{prefix:,}")[:3], times)
+            self.assertEqual(cells("docs/benchmarks.md", f"{prefix:,}")[:3], times)
 
     def test_extended_storage(self):
         names = ["staged-native", "million-build", "million-extension"]
@@ -195,7 +222,7 @@ class BenchmarkTables(unittest.TestCase):
         count = reference["outputs"]["512"]["elements"]
         self.assertIn(f"{count:,}/{count:,}", benchmark("First layer at 4M")[1])
         self.assertEqual(
-            cells("docs/first_layer.md", "Peak process footprint"),
+            cells("docs/attention_checks.md", "Peak process footprint"),
             list(map(peak, names)),
         )
 
@@ -279,7 +306,7 @@ class BenchmarkTables(unittest.TestCase):
         ]:
             matches = sum(r["reread"][key] == r["sequential"][key] for r in checked)
             self.assertEqual(
-                cells("docs/public_qa.md", label), [f"{matches}/13", "13/13"]
+                cells("docs/semantic_rewind.md", label), [f"{matches}/13", "13/13"]
             )
         for col, name in enumerate(("live-query", "live-api")):
             rows = report(name)["rows"]
@@ -309,7 +336,7 @@ class BenchmarkTables(unittest.TestCase):
                     f"{median(r['total_s'] for r in rows):.2f} s",
                 ),
             ]:
-                self.assertEqual(cells("docs/public_qa.md", label)[col], metric)
+                self.assertEqual(cells("docs/semantic_rewind.md", label)[col], metric)
 
 
 if __name__ == "__main__":
