@@ -356,11 +356,11 @@ sent to the external subscription. Reference answers are excluded from reader
 prompts; judge prompts contain question + reference + candidate answer.
 
 ```bash
-# prepare public evidence packs (LoCoMo compact pack)
+# prepare public evidence packs (LoCoMo wider pack)
 .venv/bin/python -m memory.benchmarks.codex_eval prepare --benchmark locomo \
   --db memory_results/locomo.sqlite3 --data memory_results/locomo10.json \
-  --out memory_results/locomo_codex_prepared.jsonl --top-k 6 --neighbors 2 \
-  --max-evidence-chars 3200
+  --out memory_results/locomo_codex_prepared_wide.jsonl --top-k 12 --neighbors 4 \
+  --max-evidence-chars 6000
 # LongMemEval hybrid session-diverse evidence pack + question_date in prompt
 .venv/bin/python -m memory.benchmarks.codex_eval prepare --benchmark longmemeval \
   --db memory_results/lme_full.sqlite3 \
@@ -399,12 +399,13 @@ judge; evidence packs built from this memory layer):
   LLM-judge correct** (428/500; refusal 14.4%, mean token F1 0.514), up from
   71.2% with short extra-session snippets and 63.6% with the flat 12k-char
   pack. Expected-session coverage 0.957.
-- LoCoMo full 1,986 with compact evidence (top-6 ±2, 3.2k chars): **66.6%
-  LLM-judge correct** (1,027/1,542 judged), mean token F1 **0.403**, valid
-  citations 65.7%, refusal 32.9% overall, and **93.3% refusal on the 446
-  adversarial questions** (15.4% false refusals on answerable questions).
-  Judge accuracy by category: multi-hop 29.8%, temporal 68.2%, open-domain
-  34.4%, single-hop 81.9%.
+- LoCoMo full 1,986 with wider evidence (top-12 ±4, 6k chars): **71.8%
+  LLM-judge correct** (1,107/1,542 judged), mean token F1 **0.428**, valid
+  citations 69.1%, refusal 29.1% overall, and **93.3% refusal on the 446
+  adversarial questions** (10.5% false refusals on answerable questions).
+  Judge accuracy by category: multi-hop 37.9%, temporal 71.3%, open-domain
+  42.7%, single-hop 86.6%. The previous compact pack (top-6 ±2, 3.2k chars)
+  scored 66.6% judge / 0.403 F1.
 
 Private history is never sent to the subscription; only public benchmark
 questions/evidence packs are used.
@@ -440,7 +441,7 @@ Observed direct runs use hash+BM25/trigram retrieval (no BGE indexing for the
 large MABench stores) and the Codex reader on public data only. The combined
 extraction/QA cells (3,071 questions) scored substring exact match **0.857** /
 exact 0.849 / mean F1 0.857; the mapped 300 `longmemeval_s*` questions from the
-full LongMemEval run scored substring 0.477 and LLM-judge 0.723; and
+full LongMemEval run scored substring 0.553 and LLM-judge 0.863; and
 `recsys_redial` (200 recommendation questions) scored recall@1 0.061 / recall@5
 0.121 / recall@10 0.179 using normalized exact title matching against
 `entity2id.json` (`report --entity-map ...`; the official scorer uses nearest
@@ -509,9 +510,8 @@ only aggregate metrics should be published.
   third-party replication remains open.
 - LongMemEval multi-session aggregation (76.7%) and single-session preference
   (73.3%) remain its weakest QA categories, though user-turn digest evidence
-  raised both substantially; LoCoMo multi-hop and open-domain answers are also
-  weak with the compact evidence pack, and wider evidence improves offline
-  coverage but has not been rerun end-to-end with the strong reader.
+  raised both substantially; LoCoMo multi-hop and open-domain answers remain
+  weak even with the wider evidence pack.
 - Tool outputs and reasoning traces are excluded by default because they
   dominate raw log size. They can be stored with `--include-tools`; they are
   not part of the default token tape or embedding index.
