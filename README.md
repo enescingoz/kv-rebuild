@@ -30,19 +30,6 @@
 - **Memory scores** · LongMemEval-S and LoCoMo used an external reader and a separate judge. The 95.3% result measures passage retrieval.
 - **Full attention** · We extrapolated beyond Qwen’s 131,072 positions. Predictions matched the reference even when the model repeated itself.
 
-<details>
-<summary>What did our first 4M cache-only test recover?</summary>
-
-In a separate [cache-only test](docs/kv-only.md#one-continuous-stream), we hid five codes in 4M synthetic tokens. The selector kept five passages.
-
-- [**5/5** codes](runs/kv_only/stream.json) recovered with the original questions.
-- [**3/5**](runs/kv_only/replay.json) recovered after rewording.
-- [**0/5**](docs/kv-only.md#test-recall-after-a-restart) recovered after removing those passages.
-
-That test measured recall of five facts. The lossless archive keeps every input ID. Its size depends on the input. [Random IDs](docs/method.md#storage-and-validation) needed **9.03 MB** for the archive alone.
-
-</details>
-
 ## Citation
 
 Please cite [KV Rebuild](CITATION.cff).
