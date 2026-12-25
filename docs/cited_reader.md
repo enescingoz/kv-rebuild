@@ -250,6 +250,23 @@ python experiments/evidence_notes.py "${args[@]}" --examples --preflight --out r
 python experiments/evidence_notes.py "${args[@]}" --examples --out results/notes-examples.json
 ```
 
+### Results with examples
+
+**The examples fixed instruction copying. Evidence coverage still fell.** Across [238 new generations](../runs/research/notes-examples.json), no reply copied the format instruction or hit the token limit. The [process](../runs/research/notes-examples.time) peaked at 3.70 GB.
+
+| Same 119 selected questions | Earlier reader | Direct with examples | Notes with examples |
+|---|---:|---:|---:|
+| Exact answers / 113 | 16 | 14 | **19** |
+| Exact with marked turns from every required session | **11** | 5 | 8 |
+| Word F1 | 23.53% | 20.36% | **25.27%** |
+| Explicit refusals / 6 missing facts | 0 | 6 | 6 |
+| Malformed replies / 119 | 0 | 12 | 7 |
+| Median additional time | — | 3.92 s | 4.72 s |
+
+- Replacing only these 119 decisions with the notes version changes exact answers from 148 to **151/470** across the full benchmark and correct refusals from 5 to **11/30**. It gains twelve exact answers and loses nine. Supported exact answers fall from 90 to **87/470**.
+- All six missing examples were previous guesses. They are a small, selected sample. With notes, 63 answerable questions got valid answers, 43 got explicit refusals and seven got malformed replies. The loss of supporting citations and new invalid replies disqualify this as a default.
+- These results concern the earlier all-dates evidence pack. They do not measure a time-restricted reader or generalize to the removal tests below.
+
 ### What happens when one fact disappears?
 
 **Zero of twelve pairs passed with either prompt.** An independent author provided [twelve short histories](../experiments/fixtures/notes-twins.json). Both versions have the same questions, timestamps, message count and speakers. Only one essential message changes. The [48 generations](../runs/research/notes-twins.json) used a separate prompt for every version in hash order. The [process peak](../runs/research/notes-twins.time) was 3.36 GB.
