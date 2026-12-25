@@ -185,8 +185,22 @@ The [earlier full-width run](../runs/overnight/million-build.json) built 1,048,5
 
 - The verifier checks the pinned report digest, its stock parent, the native 131,072-token prefix, the complete list of block ends and the recorded final 512-token replay at each requested length. It requires the earlier staged run to start at layer zero. That report predates source fingerprints. The file digest identifies the saved result.
 - Input checks use the current model, configuration, MLX versions, source text and local tape. They do not check packed payloads or run the decoder. The six segment ends are sampled hidden-state and logit digests.
-- Full verification still requires a sealed 1M packed archive. It checks all 56 K and V digests at 1M before using the corresponding layers, verifies the shorter prefixes and recomputes the proposed continuations with the original decoder. Keep that archive unchanged during verification.
+- **Build verified** · At 1,048,576 positions the split-head and earlier two-head producers agree on all 56 K and V digests and all eight sampled block outputs. The separate decoder check loads the archived values, recomputes the earlier prefix checksums and runs new continuations after each prefix.
 - We use the original Qwen2.5-1.5B settings with RoPE base 1,000,000, no scaling and no sliding window. All three lengths exceed the configured 131,072 positions. Greedy prediction agreement measures numerical fidelity. Answer quality requires separate tests.
+
+### Two independent builds at 1,048,576 tokens
+
+| Measurement | [Staged two-head reference](../runs/overnight/million-build.json) | [Segmented, one head at a time](../runs/research/seg-1048576.json) |
+|---|---:|---:|
+| Positions | 1,048,576 | 1,048,576 |
+| KV payload on disk | 30.06 GB | **22.56 GB** |
+| Layer K and V fingerprints | Reference | **56/56** |
+| Sampled block ends, one per 131,072 positions | Reference | **8/8** |
+
+- **What matched** · Model, tokenizer input IDs, MLX versions, archive identity and configured position limit. Each sampled output includes the final normalized hidden block, last-position logits and greedy token. Run `PYTHONPATH=experiments python -m unittest test_prefix_audit` to compare the saved reports on macOS.
+- **Process memory** · The [largest recorded build footprint](../runs/research/seg-1048576-peak.time) was **1.70 GB** during an interrupted process. The [final resume](../runs/research/seg-1048576.time) peaked at **1.62 GB**. These peaks exclude other concurrent jobs. Some earlier attempts lack timing logs.
+- **Time** · The 224 completed layer passes sum to 24,033 seconds, about 6 h 41 min. This excludes repeated work after interruptions and time spent waiting or preparing checkpoints. Earlier segments predate source fingerprinting. The producer record marks 181 such layer passes.
+- **Scope** · The original checkpoint is configured for 131,072 positions. The packed archive uses the original BF16 values with a lossless disk codec. The historical token tape, the KV files and peak RAM are three different measurements.
 
 ### Run the checks
 
@@ -203,7 +217,7 @@ python experiments/prefix_audit.py "${common[@]}" --preflight --out results/mill
 # Extend the same checkpoint, then verify before appending further segments
 python experiments/segmented_dense.py --directory results/long --resume \
   --native runs/overnight/native-reference.json --tokens 4194304 --through 1048576 \
-  --extrapolate --checkpoint-layers 4 --reserve-gb 24 --out results/seg-1048576.json
+  --extrapolate --checkpoint-layers 1 --reserve-gb 24 --out results/seg-1048576.json
 python experiments/packed_probe.py --directory results/long --extrapolate --after \
   --build results/seg-1048576.json --out results/probe-1048576-after.json
 python experiments/prefix_audit.py "${common[@]}" \

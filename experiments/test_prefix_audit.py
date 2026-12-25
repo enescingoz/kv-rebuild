@@ -78,6 +78,25 @@ class PrefixAuditTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             staged_endpoints(ref, native, history, probe)
 
+    def test_million_build_matches_staged_reference(self):
+        staged = json.loads((RUNS / "overnight/million-build.json").read_bytes())
+        packed = json.loads((RUNS / "research/seg-1048576.json").read_bytes())
+        self.assertEqual(packed["identity"], staged["identity"])
+        self.assertEqual(packed["reference_sha256"], staged["reference_sha256"])
+        self.assertEqual(packed["tokens_verified"], 1048576)
+        self.assertEqual(packed["native_checked"], 131072)
+        self.assertEqual(len(packed["segments"]), 8)
+        for i, segment in enumerate(packed["segments"], 1):
+            self.assertEqual(segment["end"], i * 131072)
+            self.assertEqual(
+                segment["last"], staged["suffix_blocks"][str(segment["end"])]
+            )
+        final = packed["segments"][-1]["layers"]
+        self.assertEqual(len(final), 28)
+        for a, b in zip(final, staged["layers"], strict=True):
+            self.assertEqual(len(a["kv_sha256"]), 2)
+            self.assertEqual(a["kv_sha256"], b["kv_sha256"])
+
     def test_only_changes_inside_the_prefix_matter(self):
         ids = np.arange(1024, dtype="<u4")
         info = {"tokens": 1024, "kv_bytes": 1024 * 28672}
