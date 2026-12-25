@@ -92,13 +92,15 @@ class BgeEmbedder:
     dim = 384
     query_prefix = "Represent this sentence for searching relevant passages: "
 
-    def __init__(self, path=None):
+    def __init__(self, path=None, max_tokens=None, dtype=None):
         import os
 
         path = path or os.environ.get("MEMORY_BGE_MODEL") or "~/models/compress_kv/dense"
         self.path = Path(path).expanduser()
         if not (self.path / "model.safetensors").exists():
             raise FileNotFoundError(f"Missing BGE-small model at {self.path}")
+        self.max_tokens = int(max_tokens or os.environ.get("MEMORY_BGE_MAX_TOKENS", "512"))
+        self.dtype = dtype or os.environ.get("MEMORY_BGE_DTYPE", "float32")
         self._weights = None
         self._tok = None
 
@@ -111,9 +113,10 @@ class BgeEmbedder:
         mx.set_default_device(mx.cpu)
         tok = Tokenizer.from_file(str(self.path / "tokenizer.json"))
         tok.enable_padding()
-        tok.enable_truncation(max_length=512)
+        tok.enable_truncation(max_length=self.max_tokens)
         raw = mx.load(str(self.path / "model.safetensors"))
-        weights = {k.removeprefix("bert."): v.astype(mx.float16) for k, v in raw.items()}
+        target = mx.float32 if self.dtype in ("float32", "f32") else mx.float16
+        weights = {k.removeprefix("bert."): v.astype(target) for k, v in raw.items()}
         mx.eval(weights)
         self._weights, self._tok = weights, tok
         return weights, tok
@@ -127,8 +130,8 @@ class BgeEmbedder:
         ids = mx.array([b.ids for b in batch])
         segments = mx.array([b.type_ids for b in batch])
         n, length = ids.shape
-        if length > 512:
-            raise ValueError("Split passages longer than 512 BGE tokens")
+        if length > self.max_tokens:
+            raise ValueError(f"Split passages longer than {self.max_tokens} BGE tokens")
         mask = (ids != 0)[:, None, None, :]
 
         def project(x, key):
@@ -178,9 +181,97 @@ class BgeEmbedder:
         return np.concatenate(rows, axis=0) if rows else np.zeros((0, 384), dtype=np.float32)
 
 
+class OnnxBgeEmbedder:
+    """BGE-small-en-v1.5 ONNX (CPU, multi-threaded) for fast large-history indexing.
+
+    Model directory contains ``model.onnx`` or ``model_quantized.onnx`` plus
+    ``tokenizer.json``.  Defaults are chosen for laptop-friendly indexing:
+    128-token truncation and 4 CPU threads.  The query instruction prefix is
+    identical to BgeEmbedder.
+    """
+
+    name = "bge-small-en-v1.5-onnx"
+    dim = 384
+    query_prefix = "Represent this sentence for searching relevant passages: "
+
+    def __init__(self, path=None, model_file=None, max_tokens=None, threads=None):
+        import os
+
+        path = path or os.environ.get("MEMORY_BGE_ONNX_DIR") or "~/models/compress_kv/bge_onnx"
+        self.path = Path(path).expanduser()
+        if model_file:
+            mf = self.path / model_file
+        else:
+            q = self.path / "model_quantized.onnx"
+            mf = q if q.exists() else self.path / "model.onnx"
+        if not mf.exists():
+            raise FileNotFoundError(f"Missing ONNX BGE model at {mf}")
+        self.model_file = mf
+        tok = self.path / "tokenizer.json"
+        if not tok.exists():
+            tok = Path("~/models/compress_kv/dense/tokenizer.json").expanduser()
+        if not tok.exists():
+            raise FileNotFoundError("Missing BGE tokenizer.json")
+        self.tok_path = tok
+        self.max_tokens = int(max_tokens or os.environ.get("MEMORY_BGE_MAX_TOKENS", "128"))
+        self.threads = int(threads or os.environ.get("MEMORY_BGE_THREADS", str(min(4, os.cpu_count() or 1))))
+        self._sess = None
+        self._tok = None
+
+    def _load(self):
+        if self._sess is not None:
+            return self._sess, self._tok
+        import onnxruntime as ort
+        from tokenizers import Tokenizer
+
+        tok = Tokenizer.from_file(str(self.tok_path))
+        tok.enable_truncation(max_length=self.max_tokens)
+        tok.enable_padding(pad_id=0, pad_token="[PAD]")
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = self.threads
+        so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        self._sess = ort.InferenceSession(str(self.model_file), sess_options=so,
+                                           providers=["CPUExecutionProvider"])
+        self._tok = tok
+        return self._sess, tok
+
+    def _forward(self, texts, batch_size=64):
+        import numpy as np
+
+        sess, tok = self._load()
+        input_names = {i.name for i in sess.get_inputs()}
+        outputs = []
+        for start in range(0, len(texts), batch_size):
+            chunk = texts[start : start + batch_size]
+            order = sorted(range(len(chunk)), key=lambda i: len(chunk[i]))
+            encs = tok.encode_batch([chunk[i] for i in order])
+            ids = np.array([e.ids for e in encs], dtype=np.int64)
+            types = np.array([e.type_ids for e in encs], dtype=np.int64)
+            mask = np.array([e.attention_mask for e in encs], dtype=np.int64)
+            feeds = {"input_ids": ids, "attention_mask": mask}
+            if "token_type_ids" in input_names:
+                feeds["token_type_ids"] = types
+            out = sess.run(None, feeds)[0][:, 0, :].astype(np.float32)
+            norms = np.linalg.norm(out, axis=1, keepdims=True)
+            out = out / np.maximum(norms, 1e-12)
+            restored = np.zeros_like(out)
+            for j, i in enumerate(order):
+                restored[i] = out[j]
+            outputs.append(restored)
+        return np.concatenate(outputs, axis=0) if outputs else np.zeros((0, 384), dtype=np.float32)
+
+    def embed_one(self, text):
+        return self._forward([self.query_prefix + text])[0]
+
+    def embed_many(self, texts, batch_size=64):
+        return self._forward(texts, batch_size=batch_size)
+
+
 def make_embedder(kind="hash", model_path=None):
     if kind in ("hash", "hashing", "hash384"):
         return HashingEmbedder()
     if kind in ("bge", "bge-small", "mlx"):
         return BgeEmbedder(model_path)
+    if kind in ("bge-onnx", "onnx"):
+        return OnnxBgeEmbedder(model_path)
     raise ValueError(f"Unknown embedder: {kind}")

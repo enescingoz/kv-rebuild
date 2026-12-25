@@ -114,12 +114,42 @@ def _gate(support, *, min_coverage=0.5, min_dense=0.32, semantic_dense=0.62):
     return bool((lexical_ok and dense_ok) or semantic_ok)
 
 
+SPAN_READER = None
+SPAN_MODEL_SIG = None
+
+
+def _get_span_reader():
+    global SPAN_READER, SPAN_MODEL_SIG
+    from .span_reader import SpanReader
+
+    path = os.environ.get("MEMORY_SPAN_MODEL") or "~/models/compress_kv/reader"
+    if SPAN_READER is None or SPAN_MODEL_SIG != path:
+        SPAN_READER = SpanReader(path)
+        SPAN_MODEL_SIG = path
+    return SPAN_READER
+
+
+def _span_answer(question, pack, min_margin=5.0, max_passages=8):
+    reader = _get_span_reader()
+    items = [p for p in pack if p.get("text")][:max_passages]
+    texts = [p["text"][:4000] for p in items]
+    spans = reader.spans(question, texts)
+    for hit in spans:
+        if not (hit.margin > min_margin):
+            continue
+        text = texts[hit.record]
+        snippet = text[hit.start : hit.end].strip()
+        if snippet:
+            return snippet, [items[hit.record]["message_id"]], float(hit.margin)
+    return None, [], (float(spans[0].margin) if spans else None)
+
+
 def choose_reader(reader="auto"):
     if reader == "auto":
         if os.environ.get("MEMORY_READER_API_KEY") and os.environ.get("MEMORY_READER_MODEL"):
             return "openai"
         return "extractive"
-    if reader not in ("extractive", "openai"):
+    if reader not in ("extractive", "openai", "span"):
         raise ValueError(f"Unknown reader: {reader}")
     return reader
 
@@ -204,9 +234,9 @@ def _openai_call(question, pack, *, max_chars=12000, timeout=None):
 
 def answer_question(store, question, *, reader="auto", top_k=8, project=None,
                     session_id=None, as_of=None, since=None, until=None, role=None,
-                    kinds=None, neighbors=2, max_evidence_chars=12000,
+                    kinds=None, neighbors=4, max_evidence_chars=12000,
                     min_coverage=0.5, min_dense=0.32, force_reader=False,
-                    include_evidence=True):
+                    include_evidence=True, span_min_margin=5.0):
     """Return a structured answer with citations and reopened provenance."""
     question = (question or "").strip()
     if not question:
@@ -242,10 +272,20 @@ def answer_question(store, question, *, reader="auto", top_k=8, project=None,
         }
 
     raw_answer = None
+    span_margin = None
     if chosen == "extractive":
         answer, citations = _extractive(question, pack, terms)
         if not citations:
             return {**base, "refused": True,
+                    "answer": "I don't have enough evidence in memory to answer that.",
+                    "citations": [], "citation_details": [],
+                    "evidence": pack if include_evidence else []}
+    elif chosen == "span":
+        answer, citations, span_margin = _span_answer(
+            question, pack, min_margin=span_min_margin
+        )
+        if not citations:
+            return {**base, "refused": True, "span_margin": span_margin,
                     "answer": "I don't have enough evidence in memory to answer that.",
                     "citations": [], "citation_details": [],
                     "evidence": pack if include_evidence else []}
@@ -291,5 +331,6 @@ def answer_question(store, question, *, reader="auto", top_k=8, project=None,
         "answer": answer,
         "citations": citations,
         "citation_details": details,
+        "span_margin": span_margin,
         "evidence": pack if include_evidence else [],
     }

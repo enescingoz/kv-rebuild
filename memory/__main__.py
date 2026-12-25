@@ -21,7 +21,7 @@ from pathlib import Path
 from .answer import answer_question
 from .eval import evaluate
 from .index import build_embeddings
-from .ingest import build_token_tape, ingest_chatgpt, ingest_devlogs, ingest_jsonl
+from .ingest import build_token_tape, ingest_chatgpt, ingest_devlogs, ingest_files, ingest_jsonl
 from .mcp_server import serve as serve_mcp
 from .retrieve import evidence_pack, search
 from .store import MemoryStore
@@ -116,6 +116,7 @@ def cmd_ask(args):
         out = answer_question(
             store, args.question, reader=args.reader, top_k=args.top_k,
             min_coverage=args.min_coverage, min_dense=args.min_dense,
+            span_min_margin=args.span_min_margin,
             include_evidence=not args.no_evidence, **_filter_kwargs(args),
         )
         if args.json:
@@ -203,9 +204,17 @@ def build_parser():
     cg.add_argument("--build-tape", action="store_true")
     cg.add_argument("--tokenizer", default=None)
     cg.add_argument("--quiet", action="store_true")
+    fl = ing_sub.add_parser("files", help="ingest plaintext/markdown documents as chunks")
+    fl.add_argument("paths", nargs="+")
+    fl.add_argument("--project", default=None)
+    fl.add_argument("--chunk-chars", type=int, default=1200)
+    fl.add_argument("--overlap", type=int, default=150)
+    fl.add_argument("--build-tape", action="store_true")
+    fl.add_argument("--tokenizer", default=None)
+    fl.add_argument("--quiet", action="store_true")
 
     ix = sub.add_parser("index", help="build dense embeddings")
-    ix.add_argument("--embedder", default="hash", choices=["hash", "bge"])
+    ix.add_argument("--embedder", default="hash", choices=["hash", "bge", "bge-onnx"])
     ix.add_argument("--model-path", default=None, help="BGE-small model directory")
     ix.add_argument("--batch-size", type=int, default=256)
     ix.add_argument("--all-roles", action="store_true")
@@ -231,10 +240,11 @@ def build_parser():
 
     ak = sub.add_parser("ask", help="answer from memory with citations or refusal")
     ak.add_argument("question")
-    ak.add_argument("--reader", default="auto", choices=["auto", "extractive", "openai"])
+    ak.add_argument("--reader", default="auto", choices=["auto", "extractive", "openai", "span"])
     ak.add_argument("--top-k", type=int, default=8)
     ak.add_argument("--min-coverage", type=float, default=0.5)
     ak.add_argument("--min-dense", type=float, default=0.32)
+    ak.add_argument("--span-min-margin", type=float, default=5.0)
     ak.add_argument("--no-evidence", action="store_true")
     ak.add_argument("--json", action="store_true")
     _add_filters(ak)
@@ -277,6 +287,13 @@ def cmd_ingest(args):
             out = ingest_chatgpt(
                 store, args.source, default_project=args.project,
                 limit=args.limit, build_tape=args.build_tape,
+                tokenizer_path=args.tokenizer,
+                progress=None if args.quiet else _progress,
+            )
+        elif args.ingest_kind == "files":
+            out = ingest_files(
+                store, args.paths, project=args.project, chunk_chars=args.chunk_chars,
+                overlap=args.overlap, build_tape=args.build_tape,
                 tokenizer_path=args.tokenizer,
                 progress=None if args.quiet else _progress,
             )

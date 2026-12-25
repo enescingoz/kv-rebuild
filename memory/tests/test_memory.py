@@ -7,7 +7,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from memory import MemoryStore, answer_question, build_embeddings, ingest_chatgpt, ingest_devlogs, ingest_jsonl
+from memory import MemoryStore, answer_question, build_embeddings, ingest_chatgpt, ingest_devlogs, ingest_files, ingest_jsonl
 from memory.embed import HashingEmbedder
 from memory.eval import evaluate
 from memory.ingest import tape_text
@@ -256,6 +256,10 @@ class OpenAIMockHandler(BaseHTTPRequestHandler):
             content = "The dashboard color code is 123456 [M:2]."
         elif OpenAIMockHandler.mode == "uncited":
             content = "The dashboard color code is 123456."
+        elif OpenAIMockHandler.mode == "judge_yes":
+            content = '{"correct": true, "reason": "matches the reference"}'
+        elif OpenAIMockHandler.mode == "judge_no":
+            content = '{"correct": false, "reason": "wrong value"}'
         else:
             content = "INSUFFICIENT"
         payload = json.dumps({"choices": [{"message": {"content": content}}]}).encode()
@@ -320,6 +324,23 @@ class OpenAIReaderTests(unittest.TestCase):
         self.assertTrue(out["refused"])
         self.assertEqual(out["citations"], [])
         self.assertIn("123456", out.get("raw_answer", ""))
+
+    def test_llm_judge_mock(self):
+        from memory.judge import judge_answer, parse_verdict
+
+        self.assertEqual(parse_verdict('{"correct": true, "reason": "ok"}')[0], True)
+        self.assertEqual(parse_verdict('{"correct": false, "reason": "no"}')[0], False)
+        OpenAIMockHandler.mode = "judge_yes"
+        out = judge_answer("q?", "123456", "123456",
+                           base_url=os.environ["MEMORY_READER_BASE_URL"],
+                           api_key="test-key", model="judge-model")
+        self.assertTrue(out["correct"])
+        self.assertEqual(out["model"], "judge-model")
+        OpenAIMockHandler.mode = "judge_no"
+        out = judge_answer("q?", "123456", "999999",
+                           base_url=os.environ["MEMORY_READER_BASE_URL"],
+                           api_key="test-key", model="judge-model")
+        self.assertFalse(out["correct"])
 
 
 class DevLogFixtureTests(unittest.TestCase):
@@ -426,6 +447,21 @@ class ChatGptImportTests(unittest.TestCase):
                 self.assertFalse(ans["refused"])
                 self.assertIn("778899", ans["answer"])
                 self.assertTrue(any(d["role"] == "user" for d in ans["citation_details"]))
+
+
+class FileImportTests(unittest.TestCase):
+    def test_ingest_markdown_chunks(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "handbook.md"
+            p.write_text("# Deployment\n\nThe production release key is ZX-7331.\n\nOther notes follow here.\n" * 20, encoding="utf-8")
+            db = str(Path(td) / "files.sqlite3")
+            with MemoryStore(db) as store:
+                out = ingest_files(store, [str(p)], project="handbook")
+                self.assertGreater(out["messages"], 1)
+                build_embeddings(store, embedder="hash")
+                ans = answer_question(store, "What is the production release key?", project="handbook")
+                self.assertFalse(ans["refused"])
+                self.assertIn("ZX-7331", ans["answer"])
 
 
 if __name__ == "__main__":

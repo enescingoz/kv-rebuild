@@ -16,13 +16,14 @@ Owner: memory track. Goal 2 files/branches were not touched.
 - `memory/` package: standalone lossless memory layer with no MLX dependency at its core.
   - `tape.py` — lossless Qwen token tape with BZip2/base-V packing and per-page CRC32.
   - `store.py` — SQLite metadata + content-addressed compressed text blobs + token tape + FTS5/trigram + embeddings.
-  - `ingest.py` — read-only development-log export importer, ChatGPT export importer and generic JSONL importer.
-  - `embed.py`, `index.py` — deterministic 384-d hashing embeddings and optional BGE-small CPU MLX embeddings.
-  - `retrieve.py` — hybrid BM25 + trigram + dense retrieval, project/session/role/time/as-of filters, cached dense matrix, grouped evidence windows (hit plus ordered ±2 neighbours).
-  - `answer.py` — extractive reader and OpenAI-compatible reader, strict citations, missing-specific-term and dense/coverage refusal gate.
+  - `ingest.py` — read-only development-log export importer, ChatGPT export importer, files/markdown chunk importer and generic JSONL importer.
+  - `embed.py`, `index.py` — deterministic 384-d hashing embeddings, optional BGE-small MLX embeddings and optional quantized ONNX BGE-small (CPU, multi-threaded).
+  - `retrieve.py` — hybrid BM25 + trigram + dense retrieval, project/session/role/time/as-of filters, cached dense matrix, grouped evidence windows (hit plus ordered ±4 neighbours).
+  - `answer.py` — extractive reader, optional local span reader and OpenAI-compatible reader, strict citations, missing-specific-term and dense/coverage refusal gate.
   - `mcp_server.py` — minimal MCP stdio server with five tools.
   - `eval.py`, `old_facts.py` — benchmark harness and old-fact / old-user-question suite builders.
   - `benchmarks/locomo.py`, `benchmarks/longmemeval.py` — public evidence-retrieval evaluation harnesses.
+  - `span_reader.py` — optional local MiniLM extractive span reader (experimental).
   - `__main__.py` — CLI (`ingest`, `index`, `stats`, `verify`, `search`, `ask`, `open`, `eval`, `projects`, `mcp`).
 - 18 unit tests pass (`unittest discover -s memory/tests`), including lossless tape round-trip/tamper detection, exact reopen, hybrid filters, as-of updates, missing-entity refusal, MCP protocol, OpenAI mock reader, ChatGPT importer, public-benchmark helpers, BGE optional embedder, and synthetic development-log fixture ingestion.
 - Real local ingestion completed on one private development-log sample (read-only source; no content is committed).
@@ -45,8 +46,8 @@ Storage projection at this rate: roughly 1.0 GB/year including FTS + vectors; th
 
 ### Public benchmark snapshots
 
-- **LoCoMo** (10 conversations, 5,882 turns, 1,986 questions; BGE-small CPU embeddings): at top-20, any-evidence recall 0.750 / all 0.646 / mean 0.695 direct; including ±1 neighbours 0.885 any / 0.782 all / 0.833 mean. Single-hop context recall 0.935 any / 0.911 all; multi-hop remains the main gap. Median search ~33 ms.
-  - Extractive reader baseline at top-10: only 16.7% of answerable outputs contain the expected string, while 15.7% of answerable questions are refused and 18.0% of the 444 adversarial/unanswerable questions are refused. This separates retrieval (strong) from answer synthesis and adversarial refusal (weak); consumers should use the MCP evidence with their own reasoning reader, and a stronger refusal verifier is still needed.
+- **LoCoMo** (10 conversations, 5,882 turns, 1,986 questions; quantized ONNX BGE-small CPU, 128-token truncation): at top-20, direct any 0.7528 / all 0.6485 / mean 0.6977; including the default ±4-turn context **0.9431 any / 0.8615 all / 0.9036 mean**. Single-hop context 0.9786 any / 0.9762 all; temporal 0.9283 / 0.9097; multi-hop 0.8972 any / **0.4149 all** (up from 0.2695 at ±1 neighbours before the wider evidence window and ONNX embedding switch). Median search ~49 ms.
+  - Extractive reader baseline at top-10: only 16.7% of answerable outputs contain the expected string, while 15.7% of answerable questions are refused and 18.0% of the 444 adversarial/unanswerable questions are refused. This separates retrieval (strong) from answer synthesis and adversarial refusal (weak); consumers should use the MCP evidence with their own reasoning reader, and a stronger refusal verifier is still needed. Optional MiniLM span reader margins did not separate adversarial questions on a 199-question probe, so it remains an experimental extractive helper.
 - **LongMemEval-S, balanced 120-question subset** (20 per type; hash embeddings + BM25/trigram, message_k=50): answer session recall@10 any **0.958**, all **0.883**; recall@5 any 0.925, all 0.800. Multi-session all@10 0.60 and preference any@10 0.80 are the weakest categories; median retrieval ~0.20 s.
 
 ### Old-fact evaluation (local, not committed)

@@ -37,20 +37,26 @@ the Python standard library otherwise. The token tape needs a Qwen2.5 tokenizer
 (default `~/models/Qwen2.5-1.5B/tokenizer.json`, override with `--tokenizer` or
 `MEMORY_TOKENIZER`).
 
-Optional semantic embeddings: BGE-small-en-v1.5 runs on CPU through MLX (it is
-explicitly pinned to CPU so it does not compete with GPU jobs):
+Optional semantic embeddings: BGE-small-en-v1.5 can run in two ways:
 
 ```bash
-uv pip install --python .venv/bin/python -r memory/requirements-bge.txt
-# model dir with config.json, model.safetensors, tokenizer.json
+# Fast CPU ONNX (recommended for large histories; needs model.onnx or
+# model_quantized.onnx + tokenizer.json in the model directory)
+uv pip install --python .venv/bin/python -r memory/requirements-onnx.txt
 .venv/bin/python -m memory --db memory_results/memory.sqlite3 index \
-  --embedder bge --model-path /path/to/bge-small-en-v1.5 --batch-size 32
+  --embedder bge-onnx --model-path /path/to/bge-onnx-dir --batch-size 128
+
+# MLX CPU path (no ONNX; model.safetensors + tokenizer.json)
+uv pip install --python .venv/bin/python -r memory/requirements-bge.txt
+.venv/bin/python -m memory --db memory_results/memory.sqlite3 index \
+  --embedder bge --model-path /path/to/bge-small-dir --batch-size 32
 ```
 
-Without the optional model, the deterministic hashing embedder is used. On
-long multi-hundred-token turns, BGE on CPU costs on the order of 0.5 s/message;
-for a 28k-message development log use the default hash index or run BGE when
-the GPU is free. On short LoCoMo turns it indexed 5,882 messages in ~3.5 min.
+Without an optional model, the deterministic hashing embedder is used. The
+ONNX path truncates long documents to 128 tokens and uses 4 CPU threads; on
+short LoCoMo turns it indexed 5,882 messages in ~2 min. The MLX path is slower
+on long CPU sequences (~0.5 s/message for long turns). Both use the BGE query
+instruction prefix.
 
 ## Quick start
 
@@ -100,7 +106,8 @@ Never commit real histories, SQLite databases, generated suites or exports.
 | `ingest devlogs --source DIR` | Read a development-log session export (read-only); extracts dialogue from rollout JSONL events and falls back to turn-summary JSONL |
 | `ingest jsonl PATH` | Generic JSONL rows (`session_id`, `project`, `ts`, `role`, `text`) |
 | `ingest chatgpt --source PATH` | OpenAI ChatGPT export `conversations.json` (mapping trees) |
-| `index [--embedder hash\|bge --model-path DIR]` | Build dense vectors (hash default; BGE-small CPU optional) |
+| `ingest files PATH...` | Plaintext / markdown / code files as overlapping document chunks |
+| `index [--embedder hash\|bge\|bge-onnx --model-path DIR]` | Build dense vectors (hash default; BGE-small MLX or ONNX CPU optional) |
 | `search QUERY [--project --as-of --since --until --role]` | Hybrid BM25 + trigram + dense results with filters |
 | `ask QUESTION [--reader auto\|extractive\|openai]` | Answer with reopened citations or refuse |
 | `open ID` | Verify SHA-256 and reopen one exact message |
@@ -131,6 +138,16 @@ tree, keeps `user`/`assistant` text turns, converts `create_time` epochs to UTC
 ISO timestamps, and stores one session per conversation with the conversation
 title as the project name. Other exports can be normalized to the generic JSONL
 shape.
+
+### Document / notes importer
+
+`ingest files PATH...` reads plaintext, markdown, reStructuredText, Python,
+JSON and CSV files (or directories) as overlapping chunks (default 1,200
+characters with 150 character overlap), one session per file, with the file
+modification time as UTC timestamp and the file's parent directory (or
+`--project`) as project. Chunk messages use `role=document` and are included in
+the default embedding pass. This extends the memory layer beyond agent chats
+to handbooks, notes and research documents.
 
 ## Data model
 
@@ -163,7 +180,7 @@ SQLite tables:
    inclusive `since`/`as_of`/`until` timestamp bounds. Date-only bounds become
    start/end of day UTC.
 
-The evidence pack groups each hit with adjacent turns (two before and after,
+The evidence pack groups each hit with adjacent turns (four before and after,
 ordered toward the likely answer: forward after a user hit, backward before an
 assistant hit) and marks neighbours with `is_neighbor`. Every message in the
 pack carries an id, timestamp, project, role and text SHA. This is what lets a
@@ -223,6 +240,13 @@ substring answer accuracy, correct refusal rate on unanswerable rows, false
 refusal rate, citation-present rate, citation-support rate, median search and
 answer latency.
 
+Optional answer-quality judge adapter (`memory/judge.py`): `judge_answer` and
+`judge_suite` call an OpenAI-compatible endpoint with a pinned judge prompt
+(question, reference answer, candidate answer → JSON correct/reason). Set
+`MEMORY_JUDGE_BASE_URL`, `MEMORY_JUDGE_API_KEY`, `MEMORY_JUDGE_MODEL`; raw
+verdict text is preserved for audit. A local mock server tests the path; an
+official external judge run still requires credentials and a strong reader.
+
 `memory.old_facts` builds a private local suite from the oldest fraction of
 assistant messages by masking a code/number-like identifier in an excerpt and
 asking for the exact missing value; it adds four deliberately unanswerable
@@ -239,19 +263,20 @@ contain private history text and must stay in an ignored directory such as
 whether retrieved turns carry the labelled evidence `dia_id`. The dataset and
 generated reports stay local and are not committed.
 
-With BGE-small embeddings on CPU (`--embedder bge`, retrieval on every turn):
+With BGE-small embeddings on CPU (ONNX quantized, 128-token truncation,
+`--embedder bge-onnx`, retrieval on every turn), context recall is measured
+with the default ±4-turn evidence window:
 
-| Top-k | Any-evidence recall | All-evidence recall | Mean evidence recall | Any-evidence recall incl. ±1 neighbours | All-evidence recall incl. ±1 neighbours |
+| Top-k | Any evidence direct | All evidence direct | Any incl. ±4 turns | All incl. ±4 turns | Mean evidence incl. ±4 turns |
 |---:|---:|---:|---:|---:|---:|
-| 10 | 0.6923 | 0.5906 | 0.6368 | 0.8278 | 0.7221 |
-| 20 | 0.7503 | 0.6460 | 0.6948 | 0.8852 | 0.7820 |
+| 20 | 0.7528 | 0.6485 | **0.9431** | **0.8615** | **0.9036** |
 
-Median search latency is ~33 ms per question (including BGE query encoding on
-CPU). By category at top-20, single-hop evidence recall including neighbours is
-0.9346 any / 0.9108 all; multi-hop is 0.7943 any / 0.2695 all; temporal is
-0.8598 / 0.8069. LoCoMo contains questions whose evidence depends on images or
-inference not present in the text (e.g., “what did X paint?”); no text-only
-memory can retrieve those. Multi-hop remains the main open retrieval gap.
+Median search latency is ~49 ms per question. By category at top-20 (context
+window): single-hop recall is 0.9786 any / 0.9762 all; temporal 0.9283 /
+0.9097; multi-hop is 0.8972 any / 0.4149 all (improved from 0.27 all at
+±1 context window). LoCoMo contains questions whose evidence depends on images
+or inference not present in the text (e.g., “what did X paint?”); no text-only
+memory can retrieve those. Multi-hop remains the hardest category.
 
 An extractive-reader baseline on the same questions (top-10) contains the
 expected answer string for only 16.7% of the 1,542 answerable questions; it
@@ -259,13 +284,17 @@ refuses 15.7% of answerable and 18.0% of the 444 adversarial/unanswerable
 questions. This shows why the intended interface is
 `memory_search`/`memory_ask` returning evidence and citations for the calling
 agent/reader, and why a stronger claim-verification refusal layer is still
-needed.
+needed. An optional local span reader (`--reader span`, MiniLM SQuAD2 on CPU) is
+also provided; on LoCoMo its margins did not separate answerable from
+adversarial questions, so it is an experimental extractive helper, not a
+solution to adversarial refusal.
 
 Re-run:
 
 ```bash
 .venv/bin/python -m memory.benchmarks.locomo build \
-  --db memory_results/locomo.sqlite3 --data /path/to/locomo10.json --embedder bge
+  --db memory_results/locomo.sqlite3 --data /path/to/locomo10.json --embedder bge-onnx \
+  --model-path /path/to/bge-onnx-dir
 .venv/bin/python -m memory.benchmarks.locomo eval \
   --db memory_results/locomo.sqlite3 --data /path/to/locomo10.json --top-k 20
 ```

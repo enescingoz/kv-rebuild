@@ -300,6 +300,61 @@ def ingest_jsonl(store, path, *, default_project=None, session_id=None,
     return dict(summary)
 
 
+def ingest_files(store, paths, *, project=None, chunk_chars=1200, overlap=150,
+                 build_tape=False, tokenizer_path=None, progress=None):
+    """Ingest plaintext / markdown files as chunked document messages."""
+    from datetime import datetime, timezone
+
+    summary = Counter()
+    for path_str in paths:
+        path = Path(path_str).expanduser().resolve()
+        if path.is_dir():
+            files = sorted(p for p in path.rglob("*") if p.is_file() and p.suffix.lower() in (".md", ".txt", ".rst", ".py", ".json", ".csv"))
+        else:
+            files = [path]
+        for fp in files:
+            try:
+                text = fp.read_text(encoding="utf-8", errors="replace")
+            except Exception:
+                continue
+            if not text.strip():
+                continue
+            import hashlib
+
+            sid = "file:" + hashlib.sha256(str(fp).encode()).hexdigest()[:16]
+            ts = datetime.fromtimestamp(fp.stat().st_mtime, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            proj = project or str(fp.parent)
+            store.clear_session(sid)
+            store.put_session({
+                "id": sid, "provider": "files", "project_path": proj,
+                "started_at": ts, "ended_at": ts, "source": str(fp),
+                "meta": {"file": str(fp)},
+            })
+            step = max(1, chunk_chars - overlap)
+            seq = 0
+            for start in range(0, len(text), step):
+                chunk = text[start : start + chunk_chars]
+                if not chunk.strip():
+                    continue
+                seq += 1
+                store.insert_message(
+                    sid, seq, "document", chunk, kind="document_chunk", ts=ts,
+                    project_path=proj, source="files", source_ref=f"{fp.name}:{start}",
+                    meta={"file": str(fp), "offset": start},
+                )
+                summary["messages"] += 1
+                if start + chunk_chars >= len(text):
+                    break
+            summary["sessions"] += 1
+        store.conn.commit()
+    if build_tape:
+        info = build_token_tape(store, tokenizer_path=tokenizer_path, progress=progress,
+                                roles=("user", "assistant", "document"))
+        summary["tape_tokens"] = info.get("tokens", 0)
+        summary["tape_bytes"] = info.get("bytes", 0)
+    return dict(summary)
+
+
 def _iso_from_epoch(v):
     try:
         return datetime.fromtimestamp(float(v), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")

@@ -107,7 +107,8 @@ def evidence_ids(evidence):
     return out
 
 
-def evaluate_locomo(store, data, *, top_k=10, answer=False, max_questions=None):
+def evaluate_locomo(store, data, *, top_k=10, answer=False, max_questions=None,
+                    context_radius=4, reader="extractive", span_min_margin=5.0):
     records = []
     for sample_idx, sample in enumerate(data):
         sample_id = str(sample.get("sample_id") or f"sample-{sample_idx}")
@@ -129,7 +130,7 @@ def evaluate_locomo(store, data, *, top_k=10, answer=False, max_questions=None):
             # Contextual view: the MCP evidence pack includes adjacent turns.
             ctx_ids = set(got_set)
             for r in results:
-                for nb in store.neighbors(r["message_id"], radius=1):
+                for nb in store.neighbors(r["message_id"], radius=context_radius):
                     d = dia_id_of(store, nb["id"])
                     if d:
                         ctx_ids.add(d)
@@ -150,7 +151,8 @@ def evaluate_locomo(store, data, *, top_k=10, answer=False, max_questions=None):
             if answer:
                 t1 = perf_counter()
                 ans = answer_question(store, question, top_k=top_k, project=sid,
-                                      reader="extractive", include_evidence=False)
+                                      reader=reader, span_min_margin=span_min_margin,
+                                      include_evidence=False)
                 row["answer"] = ans["answer"]
                 row["refused"] = ans["refused"]
                 row["citations"] = ans["citations"]
@@ -181,6 +183,7 @@ def evaluate_locomo(store, data, *, top_k=10, answer=False, max_questions=None):
         by_cat[str(r["category"])].append(r)
     summary = {
         "top_k": top_k,
+        "context_radius": context_radius,
         "overall": rates(records),
         "by_category": {k: rates(v) for k, v in sorted(by_cat.items())},
     }
@@ -211,7 +214,7 @@ def main(argv=None):
     b.add_argument("--db", required=True)
     b.add_argument("--data", required=True)
     b.add_argument("--limit", type=int)
-    b.add_argument("--embedder", default="bge", choices=["hash", "bge"])
+    b.add_argument("--embedder", default="bge", choices=["hash", "bge", "bge-onnx"])
     b.add_argument("--model-path", default=None)
     e = sub.add_parser("eval")
     e.add_argument("--db", required=True)
@@ -219,6 +222,9 @@ def main(argv=None):
     e.add_argument("--top-k", type=int, default=10)
     e.add_argument("--answer", action="store_true")
     e.add_argument("--max-questions", type=int)
+    e.add_argument("--context-radius", type=int, default=4)
+    e.add_argument("--reader", default="extractive", choices=["extractive", "openai", "span"])
+    e.add_argument("--span-min-margin", type=float, default=5.0)
     e.add_argument("--out")
     a = p.parse_args(argv)
     data = load_locomo(a.data)
@@ -230,7 +236,8 @@ def main(argv=None):
     else:
         with MemoryStore(a.db) as store:
             rep = evaluate_locomo(store, data, top_k=a.top_k, answer=a.answer,
-                                  max_questions=a.max_questions)
+                                  max_questions=a.max_questions, context_radius=a.context_radius,
+                                  reader=a.reader, span_min_margin=a.span_min_margin)
         if a.out:
             Path(a.out).write_text(json.dumps(rep, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps(rep["summary"], indent=2))

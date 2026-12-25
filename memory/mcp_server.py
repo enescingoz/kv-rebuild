@@ -38,7 +38,7 @@ TOOLS = [
                 "since": {"type": "string"},
                 "until": {"type": "string"},
                 "role": {"type": "string"},
-                "neighbors": {"type": "integer", "default": 2},
+                "neighbors": {"type": "integer", "default": 4},
             },
             "required": ["query"],
         },
@@ -56,7 +56,7 @@ TOOLS = [
                 "since": {"type": "string"},
                 "until": {"type": "string"},
                 "role": {"type": "string"},
-                "reader": {"type": "string", "enum": ["auto", "extractive", "openai"], "default": "auto"},
+                "reader": {"type": "string", "enum": ["auto", "extractive", "openai", "span"], "default": "auto"},
             },
             "required": ["question"],
         },
@@ -145,7 +145,7 @@ def _call_tool(store, name, args):
             as_of=args.get("as_of"), since=args.get("since"), until=args.get("until"),
             role=args.get("role"),
         )
-        pack = evidence_pack(store, res, neighbors=int(args.get("neighbors", 2)), max_chars=12000)
+        pack = evidence_pack(store, res, neighbors=int(args.get("neighbors", 4)), max_chars=16000)
         return {"query": query, "results": res, "evidence": pack}, False
     if name == "memory_ask":
         question = str(args.get("question", "")).strip()

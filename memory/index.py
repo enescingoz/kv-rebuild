@@ -9,7 +9,7 @@ import numpy as np
 from .embed import make_embedder
 
 
-def build_embeddings(store, *, embedder="hash", batch_size=256, roles=("user", "assistant"),
+def build_embeddings(store, *, embedder="hash", batch_size=256, roles=("user", "assistant", "document"),
                      model_path=None, progress=None, all_roles=False):
     emb = make_embedder(embedder, model_path=model_path)
     if all_roles:

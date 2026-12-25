@@ -10,6 +10,7 @@ from .ingest import (  # noqa: F401
     build_token_tape,
     ingest_chatgpt,
     ingest_devlogs,
+    ingest_files,
     ingest_jsonl,
     tape_text,
 )

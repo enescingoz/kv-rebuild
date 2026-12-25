@@ -183,7 +183,7 @@ def main(argv=None):
     b.add_argument("--data", required=True)
     b.add_argument("--per-type", type=int, default=20)
     b.add_argument("--max-questions", type=int)
-    b.add_argument("--embedder", default="hash", choices=["hash", "bge"])
+    b.add_argument("--embedder", default="hash", choices=["hash", "bge", "bge-onnx"])
     b.add_argument("--model-path", default=None)
     e = sub.add_parser("eval")
     e.add_argument("--db", required=True)

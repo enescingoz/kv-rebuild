@@ -258,6 +258,129 @@ def _dense_candidates(store, query, filters, limit=120):
 def search(store, query, top_k=8, *, project=None, session_id=None, as_of=None,
            since=None, until=None, role=None, kinds=None, max_text_chars=4000,
            neighbors=None):
+    """Return the top fused candidates; optional multi-query expansion.
+
+    Expansion is controlled by ``expand`` (default from environment variable
+    ``MEMORY_QUERY_EXPANSION``).  It takes distinctive terms from the top
+    initial hits, issues a second retrieval and fuses the two rankings.  This
+    is a deterministic pseudo-relevance-feedback pass for multi-turn/multi-hop
+    questions.
+    """
+    query = (query or "").strip()
+    if not query:
+        return []
+    filters = Filters(project, session_id, as_of, since, until, role, kinds)
+    base = _search_base(store, query, top_k, filters, max_text_chars, neighbors)
+    if not _expansion_enabled() or len(base) < 2:
+        return base
+    extra_terms = _expansion_terms(base, query, max_terms=6)
+    if not extra_terms:
+        return base
+    expanded = query + " " + " ".join(extra_terms)
+    extra = _search_base(store, expanded, top_k, filters, max_text_chars, neighbors)
+    return _fuse_rankings(base, extra, top_k)
+
+
+def _expansion_enabled(expand=None):
+    if expand is None:
+        raw = os.environ.get("MEMORY_QUERY_EXPANSION", "0").strip().lower()
+        return raw in ("1", "true", "yes", "on")
+    return bool(expand)
+
+
+def _expansion_terms(results, query, max_terms=6):
+    from collections import Counter
+
+    stop = STOP
+    qterms = set(query_terms(query))
+    df = Counter()
+    tf = Counter()
+    for r in results[:5]:
+        toks = [
+            w.lower() for w in re.findall(r"[A-Za-z][A-Za-z'-]{2,}", r.get("text") or "")
+            if w.lower() not in stop and w.lower() not in qterms
+        ]
+        for w in set(toks):
+            df[w] += 1
+        for w in toks:
+            tf[w] += 1
+    # prefer terms shared by several top hits, then frequent ones
+    ranked = sorted(df, key=lambda w: (-df[w], -tf[w], w))
+    return ranked[:max_terms]
+
+
+def _fuse_rankings(base, extra, top_k):
+    scores = {}
+    items = {}
+    for res, weight in ((base, 1.0), (extra, 0.8)):
+        for rank, item in enumerate(res, 1):
+            mid = item["message_id"]
+            scores[mid] = scores.get(mid, 0.0) + weight / (60.0 + rank)
+            items.setdefault(mid, item)
+    ordered = sorted(scores, key=lambda m: -scores[m])[:top_k]
+    out = []
+    for mid in ordered:
+        item = dict(items[mid])
+        item["score"] = round(scores[mid], 6)
+        out.append(item)
+    return out
+
+
+def _search_base(store, query, top_k, filters, max_text_chars, neighbors):
+    bm = _fts_candidates(store, query, filters)
+    tri = _trigram_candidates(store, query, filters)
+    dense = _dense_candidates(store, query, filters)
+    terms = query_terms(query)
+    # Reciprocal rank fusion; dense and trigram are weighted slightly under BM25.
+    scores = {}
+    components = {}
+    for name, ranked, weight in (("bm25", bm, 1.0), ("trigram", tri, 0.85), ("dense", dense, 0.85)):
+        for rank, (mid, raw) in enumerate(ranked, 1):
+            scores[mid] = scores.get(mid, 0.0) + weight / (60.0 + rank)
+            components.setdefault(mid, {})[name] = raw
+    if not scores:
+        return []
+    # Re-rank fused candidates with query coverage and exact substring evidence.
+    ordered = sorted(scores.items(), key=lambda kv: -kv[1])
+    # Only need text for the top candidates; most retrieval quality lives here.
+    shortlist = [mid for mid, _ in ordered[: min(len(ordered), max(200, top_k * 8))]]
+    rescored = []
+    for mid in shortlist:
+        m = store.message(mid)
+        if not m:
+            continue
+        text = store.get_text(m["text_sha"])
+        lower = text.lower()
+        covered = sum(1 for t in terms if t in lower)
+        coverage = covered / len(terms) if terms else 0.0
+        all_terms = bool(terms) and covered == len(terms)
+        # explicit numbers/codes count more than common prose words
+        code_hit = any(t.isdigit() and t in lower for t in terms) or any(
+            re.search(r"[0-9a-f]{6,}", t) and t in lower for t in terms
+        )
+        final = scores[mid] + 0.012 * coverage + (0.012 if all_terms else 0.0) + (0.02 if code_hit else 0.0)
+        rescored.append((mid, final, coverage, all_terms, code_hit))
+    rescored.sort(key=lambda x: -x[1])
+    out = []
+    for mid, final, coverage, all_terms, code_hit in rescored[:top_k]:
+        item = _message_summary(store, mid, max_chars=max_text_chars)
+        if not item:
+            continue
+        item["score"] = round(final, 6)
+        item["coverage"] = round(coverage, 3)
+        item["all_terms"] = all_terms
+        item["code_hit"] = code_hit
+        item["components"] = components.get(mid, {})
+        out.append(item)
+    if neighbors:
+        # optional immediate context expansion for callers that want it
+        out = evidence_pack(store, out, neighbors=neighbors, max_chars=max_text_chars)
+    return out
+
+
+def _legacy_search(store, query, top_k=8, *, project=None, session_id=None, as_of=None,
+                   since=None, until=None, role=None, kinds=None, max_text_chars=4000,
+                   neighbors=None):
     """Return the top fused candidates with evidence fields and scores."""
     query = (query or "").strip()
     if not query:
