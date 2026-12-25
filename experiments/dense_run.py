@@ -18,6 +18,7 @@ NATIVE = 131072
 MILLION = 8 * NATIVE
 STAGED = HERE.parent / "runs/overnight/million-build.json"
 STAGED_HASH = "e2b9477574da862f825549bbaa9d0edadbeef2e8aa7e0a99d0981786124b6b84"
+INPUT_HASH = "f8c0e3c30ca59f01842b5d29d7a7d90386a273dbfb0fc036955416a7d276220a"
 
 
 def digest(path):
@@ -267,6 +268,14 @@ def locked(root, native, target, reserve, *, anchored=False, through=None):
             "1",
             "--resume",
         )
+        if anchored and n == stops[0]:
+            # The first export already contains the complete immutable tape.
+            proof, times = run_step(
+                root, f"inputs-{FULL}", "attention_inputs", ["--directory", cache]
+            )
+            peaks.update(times)
+            if digest(proof) != INPUT_HASH:
+                raise ValueError("Unexpected Python source or input archive")
         probe = step(
             "probe" if anchored else "query",
             "packed_probe",
@@ -363,6 +372,7 @@ def locked(root, native, target, reserve, *, anchored=False, through=None):
     if anchored:
         result["through"] = stops[-1]
         result["anchor_tokens"] = MILLION
+        result["input_proof_sha256"] = INPUT_HASH
         result["prefix_audit_sha256"] = digest(root / f"prefix-audit-{MILLION}.json")
     temp = root / "summary.new"
     temp.write_text(json.dumps(result, indent=2) + "\n")

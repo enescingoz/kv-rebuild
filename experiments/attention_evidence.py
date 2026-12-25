@@ -8,7 +8,7 @@ from hashlib import sha256
 from pathlib import Path
 from statistics import median
 
-from dense_run import FULL, LIMIT, NATIVE, digest, peak, read, summarize
+from dense_run import FULL, INPUT_HASH, LIMIT, NATIVE, digest, peak, read, summarize
 
 HERE = Path(__file__).resolve().parent
 RUNS = HERE.parent / "runs"
@@ -267,6 +267,26 @@ def source_hash(name):
     return digest(HERE / (name + ".py"))
 
 
+def input_proof(folder):
+    """The complete tape is available before all dense layers are built."""
+    name = f"inputs-{FULL}"
+    doc, proof = snapshot(folder / (name + ".json"))
+    require(
+        proof == INPUT_HASH
+        and doc["script_sha256"] == source_hash("attention_inputs")
+        and doc["matched_ids"] == FULL
+        and doc["pages_checked"] == 64
+        and [r["tokens"] for r in doc["prefixes"]] == [NATIVE, BASE, *PREFIXES]
+        and all(
+            (r["tape_bytes"], r["input_sha256"], r["tape_sha256"])
+            == PREFIXES[r["tokens"]]
+            for r in doc["prefixes"][2:]
+        ),
+        "Invalid or different 4M input archive",
+    )
+    return attempts(folder, name, proof, "attention_inputs")[0]
+
+
 def check_reference(build, audit, hidden, n, anchor_hash, hashes, native_hash):
     start = n - STEP
     end = build["segments"][-1]
@@ -373,6 +393,7 @@ def verify(
     parent_hash = ROOT
     links, results = [], []
     times = {category: {} for category in ("build", "query", "validation")}
+    times["input_verification"] = input_proof(folder)
     for n in range(BASE + STEP, through + 1, STEP):
         names = {
             "build": f"seg-{n}",
@@ -467,6 +488,8 @@ def verify(
         "through": through,
         "root_sha256": ROOT,
         "native_sha256": native_hash,
+        "input_proof_sha256": INPUT_HASH,
+        "archive_ids_verified": FULL,
         "anchor_tokens": BASE,
         "independent_rows_after_anchor": through - BASE,
         "reader_limit_bytes_exclusive": LIMIT,
@@ -479,7 +502,7 @@ def verify(
         "scope": [
             "Saved report consistency only. The original runs performed model inference and decoded the KV.",
             "Stock through 131072. The staged 1048576 anchor lacks complete raw hidden comparisons. Later positions extrapolate.",
-            "Process totals cover available extension attempts only. Legacy build peaks are incomplete. Only the query process is budgeted.",
+            "Input verification is separate. The other totals cover available extension attempts only. Legacy build peaks are incomplete. Only the query process is budgeted.",
             "Branch times and logical reads exclude archive opening and the 512-row reopen control. Each question scans all historical KV per prediction without replaying history.",
             "Logical decoded and packed reads are not physical disk traffic. No practical latency claim.",
             "Deleted retry logs cannot be detected from the remaining reports.",

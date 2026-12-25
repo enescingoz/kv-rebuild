@@ -33,6 +33,9 @@ def dump(folder, name, doc):
 
 def fixture(folder, through=FIRST):
     """Exercise the real chain geometry using copied 1M records as stand-ins."""
+    for kind in ("json", "time"):
+        name = f"inputs-{FULL}.{kind}"
+        (folder / name).write_bytes((RUNS / "research" / name).read_bytes())
     anchor = folder / "seg-1048576.json"
     build = read(anchor if anchor.exists() else RUNS / "research/seg-1048576.json")
     probe = read(RUNS / "research/probe-1048576-after.json")
@@ -187,10 +190,17 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(row["reader_passed"])
         self.assertFalse(row["full_4m_reader_passed"])
         self.assertEqual(row["independent_rows_after_anchor"], STEP)
+        self.assertEqual(row["archive_ids_verified"], FULL)
         with self.assertRaises(ValueError):
             gate.verify(self.folder, FIRST + NATIVE)
         with self.assertRaises(FileNotFoundError):
             gate.verify(self.folder, FULL)
+        path = self.folder / f"inputs-{FULL}.json"
+        wrong = read(path)
+        wrong["matched_ids"] -= 1
+        path.write_text(json.dumps(wrong))
+        with self.assertRaisesRegex(ValueError, "input archive"):
+            gate.verify(self.folder, FIRST)
 
     def test_regenerated_anchor(self):
         built = read(RUNS / "research/seg-1048576.json")

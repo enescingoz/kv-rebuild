@@ -57,6 +57,24 @@ To audit the saved extensions and timings without the model, specify the last **
 python experiments/attention_evidence.py --directory results/checked-4m --through 4194304
 ```
 
+### Verify the 4M input without a model forward pass
+
+| Input audit | Measured |
+|---|---:|
+| [Token IDs matched in order](../runs/research/inputs-4194304.json) | **4,194,304 / 4,194,304** |
+| Files tokenized / pages decoded | 961 / 64 |
+| Token tape | 2,930,444 bytes |
+| [Wall time / process peak](../runs/research/inputs-4194304.time) | 10.50 s / 0.168 GB |
+
+The [independent decoder](../experiments/attention_inputs.py) reads the 64 bzip2 pages directly, checks their offsets and checksums, and compares every ID against the sorted Python files in Transformers 5.25.0. Each file is tokenized separately with the Qwen tokenizer and no added special tokens. The final file is truncated at the target. The audit also checks the stock, 1M and 12 extension input fingerprints. It imports neither MLX nor the archive writer.
+
+The anchored command runs this once, as soon as the complete tape is available. To repeat just that check, use the command below with a fresh output file. The tape already exists during the build. K/V coverage and predictions are separate checks.
+
+```bash
+python experiments/attention_inputs.py --directory results/checked-4m/cache \
+  --out results/repeated-input-check.json
+```
+
 ## How can we check an entire prefix?
 
 1. **Run the reader first.** A new process verifies the token archive, reloads the final 512 positions for a consistency check and runs three separate four-step greedy continuations from the complete cache. No earlier transformer pass is repeated for these questions. Each prediction reads the full KV prefix.

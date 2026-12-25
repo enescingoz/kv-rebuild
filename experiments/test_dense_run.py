@@ -105,12 +105,12 @@ class DenseRunTests(unittest.TestCase):
                 return locked(root, STOCK, FULL, 24, anchored=True, through=n)
 
             self.assertEqual(resume(MILLION)["boundaries"], [])
-            self.assertEqual(len(calls), 7)
+            self.assertEqual(len(calls), 8)
             self.assertEqual(resume(first)["through"], first)
             self.assertFalse(verify(root, first)["full_4m_reader_passed"])
             saved = resume(second)
             self.assertEqual(resume(second), saved)
-            self.assertEqual(len(calls), 17)
+            self.assertEqual(len(calls), 18)
             self.assertEqual(
                 verify(root, second)["independent_rows_after_anchor"], 524288
             )
