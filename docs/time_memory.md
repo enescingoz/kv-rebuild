@@ -194,3 +194,26 @@ Use the same private pack as above and point `reader` to the Qwen3-4B-Instruct-2
   --manifest results/strict-pack.json --reader-tokenizer "$reader/tokenizer.json" \
   --out results/deep-turns.json
 ```
+
+## Did the user say zero?
+
+**Unsupported answers fell from 17 to 9 on 30 missing facts.** We designed the [check](../experiments/absence_check.py) after seeing these errors. This [replay](../runs/research/absence.json) measures its effect on the same replies. It needs a fresh test.
+
+| Original restricted group | Answers before | Withheld | Answers after |
+|---|---:|---:|---:|
+| Evidence available | 383/429 | 6 | 377/429 |
+| Required evidence comes later | 19/41 | 2 | 17/41 |
+| No answer in the history | 17/30 | 8 | 9/30 |
+
+- For a complete reply of `0`, `zero`, `none` or `never`, require a corresponding negative expression in a cited user message. The same clause must share two content terms with the question, or one for a one-term question. This can still match the wrong subject or date.
+- The six explicit refusals and seven invalid replies on missing facts stayed separate. We give no credit for withholding an answer. On eligible questions all **140 exact matches** survived, including **91 with marked citations**. Useful paraphrases could still have been lost.
+- The biggest gap is combining sources. For **121** multi-session questions, the prompt showed all marked sessions in **90**, the answer cited all in **21**, and **8** also matched the reference text.
+- Wording matters too. For 46 elapsed-time questions, two replies matched the text. The [unit-aware check](../experiments/duration_score.py) could parse 44 labels and accepted nine replies, seven with marked citations. Preference questions use guidance about what the answer should address. Zero literal matches on 30 questions cannot tell us how useful the advice was.
+
+Repeat after the paired reader run, using the same shell variables. Only the aggregate results are public.
+
+```bash
+python experiments/absence_check.py "${inputs[@]}" "${checks[@]}" \
+  --audit results/strict-check.json --trial results/strict-reader.json \
+  --progress results/strict-reader.progress.json --out results/absence.json
+```
