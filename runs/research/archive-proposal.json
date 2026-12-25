@@ -1,0 +1,45 @@
+{
+  "script": "d7ae7c26e7ea27b248459561e125a260864fb509e1d7d1d6c5d08e5ab86d383a",
+  "tokenizer": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+  "controls": {
+    "page-holdout": "6c605a0693cbe8f0f1bacf205ac3cd30b5c6aa73ecf6e79e5b14d5bed0a9ecbf",
+    "audit-262144": "37b015ef9aa74c53431e0321e15f7db38cc0f770fe38fe1c82d5295c378c338f",
+    "prefix-audit-1048576": "19de6995f2456bcf674b76e097972d412d15cac9f8362957ba5ebaa00cf8625e"
+  },
+  "greedy": {
+    "262144": {
+      "probe": "3990e7b3d75a3e8e4d1381799b866593ad16c5337c20c55516cbdc0bb9def0e4",
+      "scans": 12,
+      "nonempty": 9,
+      "drafted": 18,
+      "accepted": 0
+    },
+    "524288": {
+      "probe": "e8df8a1f0fa21824c68028decb7c2729ca6f51d0b2f19acdc3334535f69fb9cf",
+      "scans": 11,
+      "nonempty": 8,
+      "drafted": 17,
+      "accepted": 1
+    },
+    "786432": {
+      "probe": "7403e579c9200227bec9ca43e971ac8ad9c73ac5bb74018017d5d5bd9c13bda6",
+      "scans": 10,
+      "nonempty": 7,
+      "drafted": 16,
+      "accepted": 2
+    },
+    "1048576": {
+      "probe": "445305d60cdc4bf1be3c75ad367b9869e2cb8a8e0b18c6143f5d95d9ff3b7700",
+      "scans": 12,
+      "nonempty": 9,
+      "drafted": 18,
+      "accepted": 0
+    }
+  },
+  "source_forced": {
+    "cases": 12,
+    "first_match": 0,
+    "second_match": 0,
+    "greedy_input": 1
+  }
+}

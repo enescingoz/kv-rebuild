@@ -393,3 +393,23 @@ The [tile experiment](../experiments/retile_attention.py) also accepts `--width 
   --control runs/overnight/million-build.json --width 320 \
   --extrapolate --out results/retile-small.json
 ```
+
+### Can the archive draft the next tokens?
+
+**Only three of 48 simulated scans were saved.** We tried copying tokens from the most recent occurrence of the longest matching suffix in the archived prefix. The target was the [full-attention decoder's greedy continuation](full_reference.md#predictions-after-each-verified-prefix). This is different from asking what the file originally contained.
+
+| [Trace replay](../runs/research/archive-proposal.json) | Proposals with at least one token | IDs proposed | IDs accepted | Simulated scans / 12 |
+|---|---:|---:|---:|---:|
+| 262,144 | 9 | 18 | 0 | 12 |
+| 524,288 | 8 | 17 | 1 | 11 |
+| 786,432 | 7 | 16 | 2 | 10 |
+| 1,048,576 | 9 | 18 | 0 | 12 |
+
+- [The policy](../experiments/archive_proposal.py) sees the prompt and committed reply tokens. It matches up to 16 IDs against the prefix and suggests up to three following tokens. It stops accepting at the first mismatch and uses the target's next token for the correction or bonus. No match can reach beyond the stored prefix.
+- The same three short prompts run at all four lengths. Each has four greedy output tokens. The simulation assumes a whole proposal can be checked in one scan with unchanged logits. It measures neither latency nor the numerical effects of batched verification.
+- A separate [12-prompt control](../runs/research/page-holdout.json) matched 0/12 first choices and 0/12 second choices. The second input used the original source token. Only one of those inputs matched the first greedy choice, so these are separate checks.
+
+```bash
+python experiments/archive_proposal.py --tape results/long/history.qbc \
+  --out results/archive-proposal.json
+```
