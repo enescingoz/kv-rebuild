@@ -5,12 +5,120 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from dense_run import peak, read, run_step, summarize
+from dense_run import (
+    FULL,
+    MILLION,
+    NATIVE,
+    STAGED,
+    boundaries,
+    check_anchor,
+    digest,
+    locked,
+    peak,
+    read,
+    run_step,
+    summarize,
+)
 
 HERE = Path(__file__).resolve().parents[1] / "runs" / "research"
+STOCK = HERE.parent / "overnight/native-reference.json"
 
 
 class DenseRunTests(unittest.TestCase):
+    def test_schedule(self):
+        cfg = {"target": FULL, "reserve_gb": 24, "root": digest(STOCK)}
+        stops = boundaries(cfg, NATIVE, True, None)
+        self.assertEqual(stops, range(524288, FULL + 1, 262144))
+        self.assertEqual(len([n for n in stops if n > MILLION]), 12)
+        for settings, size, anchored, stop in (
+            (cfg, 1024, True, MILLION),
+            (cfg, NATIVE, False, MILLION),
+            (cfg, NATIVE, True, MILLION - 262144),
+            (cfg, NATIVE, True, FULL + 262144),
+            (cfg, NATIVE, True, MILLION + NATIVE),
+            (dict(cfg, root="bad"), NATIVE, True, None),
+            (dict(cfg, reserve_gb=0), NATIVE, True, None),
+            (dict(cfg, target=MILLION), NATIVE, True, None),
+        ):
+            with self.assertRaises(ValueError):
+                boundaries(settings, size, anchored, stop)
+
+    def test_published_anchor(self):
+        report = read(HERE / "prefix-audit-1048576.json")
+        pairs = [
+            (HERE / f"seg-{n}.json", HERE / f"probe-{n}-after.json")
+            for n in (524288, 786432, MILLION)
+        ]
+        check_anchor(report, pairs, digest(STOCK))
+        for item, key, value in (
+            (report, "layers_verified", 27),
+            (report, "control_sha256", digest(STOCK)),
+            (report, "packed_read", 1),
+            (report["prefixes"][1], "probe_sha256", digest(pairs[0][1])),
+            (report["prefixes"][2], "predictions", 11),
+        ):
+            old = item[key]
+            item[key] = value
+            with self.assertRaises(ValueError):
+                check_anchor(report, pairs, digest(STOCK))
+            item[key] = old
+
+    def test_anchored_resume_and_handoff(self):
+        """Exercise real receipts with saved prefix reports and simulated extensions."""
+        from attention_evidence import verify
+        from test_attention_evidence import TIMING, fixture
+
+        calls = []
+        first, second = 1310720, 1572864
+
+        def child(cmd, check):
+            self.assertTrue(check)
+            name = cmd[2].name.split(".")[0]
+            calls.append(name)
+            source = fake / (name + ".json")
+            if not source.exists():
+                source = HERE / (name + ".json")
+            if name.startswith("audit-"):
+                anchor = (
+                    STAGED if name == f"audit-{first}" else root / f"audit-{first}.json"
+                )
+                self.assertEqual(cmd[cmd.index("--anchor") + 1], anchor)
+                self.assertIn("--direct", cmd)
+            if name.startswith("probe-"):
+                self.assertIn("--uncached", cmd)
+                self.assertIn("--after", cmd)
+                self.assertNotIn("--prefetch", cmd)
+            if name == f"chain-{second}":
+                self.assertEqual(cmd.count("--link"), 2)
+            cmd[-1].write_bytes(source.read_bytes())
+            cmd[2].write_text(TIMING)
+
+        with (
+            tempfile.TemporaryDirectory() as work,
+            tempfile.TemporaryDirectory() as inputs,
+            patch("dense_run.subprocess.run", side_effect=child),
+        ):
+            root, fake = Path(work), Path(inputs)
+            fixture(fake, second)
+
+            def resume(n):
+                return locked(root, STOCK, FULL, 24, anchored=True, through=n)
+
+            self.assertEqual(resume(MILLION)["boundaries"], [])
+            self.assertEqual(len(calls), 7)
+            self.assertEqual(resume(first)["through"], first)
+            self.assertFalse(verify(root, first)["full_4m_reader_passed"])
+            saved = resume(second)
+            self.assertEqual(resume(second), saved)
+            self.assertEqual(len(calls), 17)
+            self.assertEqual(
+                verify(root, second)["independent_rows_after_anchor"], 524288
+            )
+            with self.assertRaisesRegex(ValueError, "shorten"):
+                resume(first)
+            with self.assertRaisesRegex(ValueError, "settings changed"):
+                locked(root, STOCK, FULL, 24)
+
     def test_timings(self):
         self.assertEqual(
             peak(HERE / "disk-anchor.time"),

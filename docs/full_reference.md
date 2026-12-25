@@ -38,17 +38,24 @@ python experiments/dense_run.py --directory results/checked-small \
 
 The [small run](../runs/research/dense-run-small.json) matched **12/12** predictions at 2,048 tokens and **12/12** at 3,072. Each comparison covered 1,823,232 logits and 66,048 hidden values. The largest of ten measured child processes peaked at **1.20 GB**. Repeating the command reused the saved results and reproduced the same summary bytes.
 
-For the **4M experiment** use a fresh directory. Budget roughly 90 GB for the packed data plus scratch space and the 24 GB reserve. The full experiment can take days. This is a reproduction command, not a completed 4M result.
+For the **4M experiment** use a fresh directory. Budget roughly 90 GB for packed K/V plus scratch space and the 24 GB reserve. Allow several days. See [the latest verified boundary](status-attention.md) before quoting any results.
 
 ```bash
 python experiments/dense_run.py --directory results/checked-4m \
-  --native runs/overnight/native-reference.json --tokens 4194304 --reserve-gb 24
+  --native runs/overnight/native-reference.json --tokens 4194304 --anchored --reserve-gb 24
 ```
 
-- **Reference** · Start with the supplied stock fingerprints, then independently compute the next segment using original decoder blocks, both heads and direct writes. Check all earlier KV hashes before reusing the prefix. This is a [chain of checks](../experiments/reference_chain.py). The command uses one native-length segment per extension. The separate long-running experiment uses a staged 1M anchor and two segments per extension.
-- **Checks** · At every boundary, match all 28 layers, [every newly computed final hidden row](../experiments/hidden_audit.py) and 12 complete prediction records. Each new question starts after the whole prefix. The reader reloads the entire packed KV once per prediction.
-- **Reports** · Read `summary.json` inside the chosen directory. It separates the maximum measured build/query process footprint from the maximum across all child processes, including verification. A missing peak in an attempt's timing file prevents a clean pass. The supplied stock run, Python launcher, filesystem cache and disk space are separate.
-- **Restart** · Repeat the same command in the same environment. Preserve the private work directory, including timing files and receipts. The runner checks saved reports and retires a final hidden file only after verifying its digest. Keep the directory private because it contains source tokens, state and local paths.
+- **Anchor** · Rebuild the first 1,048,576 positions. Check the 131,072 stock control and the [pinned full-width build](../runs/overnight/million-build.json). Independently check 12 predictions apiece at 524,288, 786,432 and 1,048,576. The historical anchor has sampled hidden checks. The reproduction uses the same split reader throughout, including the early prefixes where the original run used different I/O settings.
+- **Extensions** · In each of 12 [links](../experiments/reference_chain.py), validate the previous K/V before reuse. Recompute the next 262,144 positions with the stock decoder blocks and both heads. Compare 56 cumulative K/V digests, [every new final hidden row](../experiments/hidden_audit.py) and 12 predictions after the entire prefix. Reusing a checked prefix differs from recomputing the full reference from zero.
+- **Reader** · Stage weights and load one K/V head at a time. Each prediction reads all packed K/V. The three prompts do no historical prefill. A separate 512-row control checks the last block.
+- **Restart** · Add `--through 1310720` to stop after the first link. Remove it or raise it in steps of 262,144 to continue. Keep the same input, environment, directory, receipts and timings. The runner checks each saved report before reuse. Keep the directory private because it contains source tokens, state and local paths.
+- **Reports** · `summary.json` separates the largest build or reader peak from the peak across all child processes, including verification. The supplied stock run, Python launcher, filesystem cache and disk space are separate.
+
+To audit the saved extensions and timings without the model, specify the last **completed** boundary. The [report checker](../experiments/attention_evidence.py) separates reader peaks from build and validation peaks. It exits with an error for missing measurements or a reader peak of 5 GB or more. Earlier stops cannot pass the full 4M check.
+
+```bash
+python experiments/attention_evidence.py --directory results/checked-4m --through 4194304
+```
 
 ## How can we check an entire prefix?
 
