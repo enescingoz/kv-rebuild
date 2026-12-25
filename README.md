@@ -8,6 +8,10 @@
 >
 > **Open source. Reproducible. No retraining required.**
 
+> [!NOTE]
+> - **Full attention (1.31M)** · Run inference over the entire history with much less RAM by loading the KV cache from disk one layer at a time.
+> - **Local attention (4M)** · Use the archive as searchable long-term memory and rebuild past local KV states on demand.
+
 | Tokens · attention | Full attention in RAM (est.) | KV Rebuild peak RAM | Context storage |
 |---|---:|---:|---|
 | [1,310,720 · Full](docs/full_reference.md#dense-extensions-beyond-the-1m-anchor) | 🔴 **40.67 GB** | 🟢 [**2.25 GB**](runs/research/probe-1310720-after.time) | **28.20 GB** KV on disk |
