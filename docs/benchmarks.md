@@ -1,8 +1,26 @@
 # KV Rebuild benchmarks
 
-**[Five of seven capabilities demonstrated](../README.md#what-have-we-verified)** on an M5 MacBook Air. State comparisons use Qwen2.5-1.5B BF16. The public answer tests use 4-bit Instruct readers. The two remaining goals are reliable answers to arbitrary questions and stock-equivalent full attention at 4,194,304 tokens.
+**[Five of seven KV-cache capabilities demonstrated](../README.md#what-have-we-verified)** on an M5 MacBook Air. State comparisons use Qwen2.5-1.5B BF16. The public answer tests use 4-bit Instruct readers. For the KV experiments, the two remaining goals are reliable answers to arbitrary questions and stock-equivalent full attention at 4,194,304 tokens. The separate long-term memory layer (Goal 1) is summarized above.
 
 [Check the numbers](#check-the-numbers) · [Full attention](#full-attention) · [Local replay](#local-replay) · [Finding and answering](#finding-and-answering)
+
+## Reliable long-term memory (Goal 1)
+
+The verifiable memory layer has full public benchmark coverage and reproducible
+local evaluations. Strong-reader scores use the user's Codex subscription on
+public data only (separate `gpt-6.2-sol` judge confirmation in parentheses).
+
+| Evaluation | Coverage | Result |
+|---|---|---|
+| LongMemEval-S | full 500 | **85.6%** LLM-judge correct (84.4% separate judge), 14.4% refusal, token F1 0.514 |
+| LoCoMo | full 1,986 | **71.8%** LLM-judge correct (71.7% separate judge), 93.3% adversarial refusal, token F1 0.428 |
+| MemoryAgentBench | all 3,671 QAs | direct extraction/QA substring EM 0.857; EventQA 0.959; ICL 0.928; Conflict Resolution 0.651 (single-hop 0.982, multi-hop 0.320); RULER-QA 0.760; recsys recall@10 0.179; infbench_sum simplified F1 0.390 |
+| Private local history | 28,675 messages / 8.22M tokens | lossless tape 3.04 MB; old-fact answer 0.92 / recall@8 0.96; verify passes |
+
+Details, limitations and dataset hashes: [memory_system.md](memory_system.md) ·
+[status-memory.md](status-memory.md). Reproduce the QA runs with
+`memory/benchmarks/codex_eval.py`, `memoryagentbench.py` and
+`infbench_sum.py`; the core retrieval, integrity and unit tests are local.
 
 ## Full attention
 

@@ -11,7 +11,7 @@ judged correct (1,107/1,542 judged with reference), with **93.3%** refusal on
 LoCoMo's 446 adversarial questions. Added a MemoryAgentBench retrieval/QA
 harness and covered **all 3,671 MemoryAgentBench QAs** (full FactConsolidation 800, EventQA 1,500, RULER-QA 200, in-context-learning 500, recsys_redial 200, detective QA 71, mapped LongMemEval_s* 300, and infbench_sum 100 book summaries with a simplified combined judge): direct 3,071-question extraction/QA slice scored **85.7% substring exact match** (mean F1 0.857), recsys recall@10 was 0.179, and infbench_sum summaries scored mean keypoint recall 0.403 / precision 0.414 / F1 0.390. Open items: independent third-party replication and a leaderboard-style submission; a separate Codex judge model (`gpt-6.2-sol`) confirmed the headline scores (LongMemEval 84.4%, LoCoMo 71.7%), though it still runs under the same subscription. Recsys and infbench_sum local scores are approximations.
 
-Branch: `goal/memory`, based on `dev` at `1d8f3d6` (separate worktree).
+Branch: `goal/memory`, based on `dev` at `1d8f3d6` and merged with `main` (separate worktree; ready to merge into `dev`/`main`).
 Owner: memory track. Goal 2 files/branches were not touched.
 
 ## Current state (2026-12-25)
@@ -125,5 +125,5 @@ conversation windows replaced a flat hit-only evidence pack.
 
 ## Coordination
 
-- Branch `goal/memory` is pushed to origin and not merged into `dev`. Goal 2 files were not edited. `memory_results/` and local databases are git-ignored private artifacts.
+- Branch `goal/memory` is merged with `main` and ready to merge into `dev`/`main`. Goal 2 files were not edited beyond accepting the existing `main` history. `memory_results/` and local databases are git-ignored private artifacts.
 - GPU-heavy work is avoided while Goal 2's 4M build runs.
