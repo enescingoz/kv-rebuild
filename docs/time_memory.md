@@ -268,6 +268,24 @@ python experiments/marked_turns.py "${inputs[@]}" "${checks[@]}" "${base[@]}" \
 - **Scoring** · Mean word F1 rose from 43.64% to 52.95%. The control answered 394 questions, declined eight and had no malformed replies. Complete marked citations rose from 203 to 320. A marked message can still support the wrong conclusion. Literal equality cannot score a recommendation against a personalization rubric.
 - **Cost** · The control used 752 preselected messages. Its [process peak](../runs/research/marked-402.time) was 3.75 GB. Median generation time was 1.46 s on a shared GPU. This excludes live search. A real system needs to choose messages without access to the benchmark annotations.
 
+### Does one additional message change an answer?
+
+On **88 multi-session questions**, the restricted prompt already included every marked message verbatim in the same order. The [paired baseline](../runs/research/extra-input.json) had **19/88** exact answers with the retrieved excerpts and **41/88** with only the marked messages. Removing surrounding text fixed 25 answers and lost three. This subset was selected after the previous run.
+
+- [Freeze two prompts](../experiments/extra_turn.py) per question. Start from the marked messages and add one unmarked user excerpt from the restricted input. Both options come from the same session and occupy the same slot relative to the marked evidence. The shorter excerpt must have at least 80% as many characters as the longer one.
+- Choose the pair with the largest difference in unique words shared with the question. Break ties in source order. Keep all 88 pairs even when the model missed the original question. A message without a benchmark mark can still help.
+- Score exact answers, gains and losses, and citations to the additional message. Both variants use benchmark labels to construct the prompt. Neither is a deployed retrieval method.
+
+Use the previous reader run, its private progress file and the time-trial arguments above.
+
+```bash
+extra=("${inputs[@]}" "${checks[@]}" "${base[@]}" --report results/marked-402.json
+       --marked results/marked-402.progress.json)
+python experiments/extra_turn.py "${extra[@]}" --preflight --out results/extra-input.json
+/usr/bin/time -lo results/extra-88.time python experiments/extra_turn.py \
+  "${extra[@]}" --frozen results/extra-input.json --reader "$reader" --out results/extra-88.json
+```
+
 ### Prepare replies for LongMemEval evaluation
 
 The [local exporter](../experiments/judge_export.py) checks the saved answers against the paired trial and writes the [official input format](https://github.com/xiaowu0162/LongMemEval/blob/main/README.md#L76-L90). It performs no remote evaluation. Keep both files private. The upstream evaluation script sends the question, reference and proposed answer to the selected judge.
