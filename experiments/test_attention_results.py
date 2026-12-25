@@ -30,14 +30,18 @@ class DenseResults(unittest.TestCase):
         layers = row["matched_kv_digests"] // 2
         hidden = row["matched_raw_hidden_rows"]
         self.assertEqual(row["packed_bytes"], row["packed_bytes_per_prediction"])
+        self.assertEqual(row["raw_kv_bytes"], row["tokens"] * 28 * 2 * 128 * 2 * 2)
+        self.assertEqual(
+            cells("README.md", f"Inference RAM at {row['tokens']:,} tokens"),
+            [
+                gb(weights + row["raw_kv_bytes"]),
+                gb(row["query_process_peak_bytes"]) + " peak",
+            ],
+        )
+        self.assertEqual(
+            cells("README.md", "Packed KV on disk"), ["—", gb(row["packed_bytes"])]
+        )
         expected = {
-            "All BF16 weights + unpacked KV in RAM, estimated": gb(
-                weights + row["raw_kv_bytes"]
-            ),
-            "Peak inference process memory, measured": gb(
-                row["query_process_peak_bytes"]
-            ),
-            "Packed KV on disk, scanned per prediction": gb(row["packed_bytes"]),
             "Median time after setup, first prediction / four predictions": (
                 f"{row['median_first_s']:.2f} s / {row['median_branch_s']:.2f} s"
             ),

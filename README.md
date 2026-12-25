@@ -1,21 +1,24 @@
 # KV Rebuild
 
-**Full attention over 1,310,720 tokens on an M5 MacBook Air. Peak inference memory was 2.25 GB.**
+**Full attention over 1,310,720 tokens on an M5 MacBook Air**
 
-KV Rebuild runs Qwen2.5-1.5B in BF16 with MLX. It loads weights one layer at a time and reads one key–value (KV) head at a time from disk. Each prediction uses the full history without running the model over those input tokens again.
+| Qwen2.5-1.5B · BF16 | Fully in RAM, estimated | KV Rebuild, measured |
+|---|---:|---:|
+| **Inference RAM at 1,310,720 tokens** | 🔴 **40.67 GB** | 🟢 [**2.25 GB peak**](runs/research/probe-1310720-after.time) |
+| Packed KV on disk | — | [**28.20 GB**](runs/research/seg-1310720.json) |
+
+- **Fully in RAM** · [3.09 GB of weights + 37.58 GB of unpacked KV](docs/full_reference.md#dense-extensions-beyond-the-1m-anchor), before runtime overhead.
+- **KV Rebuild** · MLX loads one layer of weights and one key–value (KV) head at a time. The process peak includes weights, buffers and runtime. It excludes the system file cache.
+- **Trade-off** · Each prediction scans all 28.20 GB of packed KV without running the model over the input again.
 
 | 1,310,720-token benchmark | Result |
 |---|---:|
-| All BF16 weights + unpacked KV in RAM, estimated | 40.67 GB |
-| [Peak inference process memory, measured](runs/research/probe-1310720-after.time) | 🟢 **2.25 GB** |
-| [Packed KV on disk, scanned per prediction](runs/research/seg-1310720.json) | 28.20 GB |
 | [Median time after setup, first prediction / four predictions](runs/research/probe-1310720-after.json) | 11.31 s / 29.25 s |
 | [Layers with matching KV digests](runs/research/audit-1310720.json) | 🟢 **28/28** |
 | [New final hidden rows matched](runs/research/hidden-1310720.json) | **262,144/262,144** |
 | [Greedy predictions matched across three prompts](runs/research/chain-1310720.json) | 🟢 **12/12** |
 | [BF16 logits / hidden values matched by digest](runs/research/attention-1310720.json) | **1,823,232 / 66,048** |
 
-- **Memory** · The measured peak includes staged weights, buffers and runtime. It excludes the system file cache. The estimate adds 3.09 GB of weights to 37.58 GB of unpacked KV.
 - **Verification** · A two-head reference reused the [verified 1,048,576-token prefix](docs/full_reference.md#two-independent-builds-at-1048576-tokens), recomputed the next 262,144 positions and checked four predictions per prompt.
 - **Limit** · Qwen is configured for 131,072 positions. We extrapolated beyond that window. The outputs were repetitive, so the matches establish numerical agreement only.
 
