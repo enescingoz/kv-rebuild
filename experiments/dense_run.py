@@ -4,6 +4,7 @@ import argparse
 import fcntl
 import json
 import os
+import re
 import subprocess
 import sys
 from hashlib import file_digest
@@ -95,15 +96,35 @@ def run_step(root, name, script, args):
     """Keep every timing, publish only a complete JSON result and pin it for resume."""
     out = root / f"{name}.json"
     receipt = root / f"{name}.receipt"
+    record = receipt.with_suffix(".new")
     source = HERE / (script + ".py")
     key = {"source": digest(source), "args": list(map(str, args))}
-    if receipt.exists():
-        recorded = read(receipt)
+    if receipt.exists() or record.exists():
+        # A process may exit between publishing the result and its receipt.
+        # Recover the incomplete pair only if all contents are still bound.
+        complete = receipt.exists()
+        recorded = read(receipt if complete else record)
+        if not re.fullmatch(
+            re.escape(name) + r"\.[0-9a-f]{32}\.time", recorded["time"]
+        ):
+            raise ValueError(f"Wrong timing for {name}")
         timing = root / recorded["time"]
-        if timing.parent != root or recorded != dict(
-            key, result=digest(out), time=timing.name, timing=digest(timing)
+        tmp = root / ("." + timing.with_suffix(".json").name)
+        payload = out if complete or out.exists() else tmp
+        if (
+            payload.is_symlink()
+            or timing.is_symlink()
+            or recorded
+            != dict(
+                key, result=digest(payload), time=timing.name, timing=digest(timing)
+            )
         ):
             raise ValueError(f"{name} changed after completion")
+        if not complete:
+            peak(timing)
+            if payload == tmp:
+                tmp.replace(out)
+            record.replace(receipt)
     else:
         if out.exists():
             raise ValueError(f"Unidentified output {out}")
@@ -128,13 +149,16 @@ def run_step(root, name, script, args):
         result = read(tmp)
         if not isinstance(result, dict):
             raise ValueError("Expected a JSON report")
-        tmp.replace(out)
-        record = receipt.with_suffix(".new")
-        record.write_text(
-            json.dumps(
-                dict(key, result=digest(out), time=timing.name, timing=digest(timing))
+        writing = root / f".{name}.{tag}.receipt"
+        with writing.open("x") as stream:
+            json.dump(
+                dict(key, result=digest(tmp), time=timing.name, timing=digest(timing)),
+                stream,
             )
-        )
+            stream.flush()
+            os.fsync(stream.fileno())
+        writing.replace(record)
+        tmp.replace(out)
         record.replace(receipt)
     paths = sorted(root.glob(f"{name}.*.time"))
     if not paths:

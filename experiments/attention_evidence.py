@@ -281,6 +281,13 @@ def source_hash(name):
     return digest(HERE / (name + ".py"))
 
 
+def reference_sources():
+    return {
+        k: source_hash(k)
+        for k in ("streamed_reference", "full_reference", "reference_checkpoint")
+    }
+
+
 def input_proof(folder):
     """The complete tape is available before all dense layers are built."""
     name = f"inputs-{FULL}"
@@ -344,11 +351,7 @@ def check_reference(build, audit, hidden, n, anchor_hash, hashes, native_hash):
     require(
         audit["method"] == "stock_layer_audit"
         and audit["context"] == CONTEXT
-        and audit["implementation"]
-        == {
-            k: source_hash(k)
-            for k in ("streamed_reference", "full_reference", "reference_checkpoint")
-        }
+        and audit["implementation"] == reference_sources()
         and audit["anchor_sha256"] == anchor_hash
         and audit["extrapolated"] is True
         and audit["build_sha256"] == hashes["build"]
@@ -615,6 +618,62 @@ def verify(
     }
 
 
+def inspect_checkpoint(folder, n, root, native, checkpoint):
+    """Inspect only the last committed full-width layer, ignoring pending writes."""
+    require(n in PREFIXES, "Unknown extension boundary")
+    previous, native_hash = anchor(folder, root, native)
+    parent = ROOT
+    if n > BASE + STEP:
+        earlier = verify(folder, n - STEP, root, native)
+        previous = read(folder / f"seg-{n - STEP}.json")
+        parent = earlier["boundaries"][-1]["sha256"]["audit"]
+    build, build_key = snapshot(folder / f"seg-{n}.json")
+    probe, probe_key = snapshot(folder / f"probe-{n}-after.json")
+    check_build(build, previous, n, native_hash)
+    check_reader(build, probe, n)
+    require(probe["build_sha256"] == build_key, "Reader belongs to another build")
+    path = checkpoint / "audit.json"
+    state, key = snapshot(path)
+    depth = len(state["hashes"])
+    require(
+        1 <= depth <= 28
+        and state["inputs"]
+        == {
+            "identity": build["identity"],
+            "build": build_key,
+            "probe": probe_key,
+            "anchor": parent,
+            "direct": True,
+            "implementation": reference_sources(),
+        }
+        and state["hashes"] == pairs(build["segments"][-1])[:depth]
+        and len(state["times"]) == depth
+        and all(map(positive, state["times"])),
+        "Mismatched reference checkpoint",
+    )
+    saved = checkpoint / f"hidden-{depth}.bf16"
+    size = (STEP + PRIVATE) * 3072
+    require(
+        not saved.is_symlink()
+        and saved.stat().st_size == size
+        and digest(saved) == state["sha256"],
+        "Invalid saved hidden rows",
+    )
+    require(digest(path) == key, "Checkpoint advanced during inspection. Retry.")
+    return {
+        "method": "reference_checkpoint_inspection",
+        "target": n,
+        "anchor_tokens": n - STEP,
+        "completed_layers": depth,
+        "layer_seconds": sum(state["times"]),
+        "checkpoint_bytes": size,
+        "checkpoint_sha256": state["sha256"],
+        "journal_sha256": key,
+        "inputs": state["inputs"],
+        "scope": "Saved layer only. Boundary predictions and final hidden rows require a completed comparison.",
+    }
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", type=Path, required=True)
@@ -626,9 +685,19 @@ if __name__ == "__main__":
         "--native", type=Path, default=RUNS / "overnight/native-reference.json"
     )
     parser.add_argument("--out", type=Path)
+    parser.add_argument(
+        "--checkpoint",
+        type=Path,
+        help="Inspect a reference in progress without running inference or accepting a boundary",
+    )
     args = parser.parse_args()
     try:
-        result = verify(args.directory, args.through, args.root, args.native)
+        params = args.directory, args.through, args.root, args.native
+        result = (
+            inspect_checkpoint(*params, args.checkpoint)
+            if args.checkpoint
+            else verify(*params)
+        )
     except (OSError, ValueError, KeyError, IndexError, TypeError) as exc:
         parser.error(str(exc))
     output = json.dumps(result, indent=2, allow_nan=False)
@@ -637,5 +706,7 @@ if __name__ == "__main__":
             print(output, file=stream)
     else:
         print(output)
-    if not result["reader_passed"] or not result["timing_files_complete"]:
+    if not args.checkpoint and (
+        not result["reader_passed"] or not result["timing_files_complete"]
+    ):
         raise SystemExit(1)

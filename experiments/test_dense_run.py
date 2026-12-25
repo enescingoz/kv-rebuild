@@ -161,6 +161,50 @@ class DenseRunTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 run_step(*args)
 
+    def test_restart_between_report_and_receipt(self):
+        original = Path.replace
+
+        def child(cmd, check):
+            self.assertTrue(check)
+            cmd[2].write_text("10.00 real\n1700 peak memory footprint\n")
+            cmd[-1].write_text('{"layer":28}')
+
+        def interrupt(source, target):
+            if target.name == stop:
+                raise InterruptedError
+            return original(source, target)
+
+        for stop, corrupt in (
+            ("job.json", False),
+            ("job.receipt", False),
+            ("job.receipt", True),
+        ):
+            with (
+                self.subTest(stop=stop, corrupt=corrupt),
+                tempfile.TemporaryDirectory() as d,
+                patch("dense_run.subprocess.run", side_effect=child) as launch,
+            ):
+                root = Path(d)
+                args = root, "job", "hidden_audit", ["--require-all"]
+                with (
+                    patch.object(Path, "replace", new=interrupt),
+                    self.assertRaises(InterruptedError),
+                ):
+                    run_step(*args)
+                self.assertTrue((root / "job.new").exists())
+                if corrupt:
+                    (root / "job.json").write_text("{}")
+                    with self.assertRaisesRegex(ValueError, "changed after completion"):
+                        run_step(*args)
+                    self.assertFalse((root / "job.receipt").exists())
+                else:
+                    output, peaks = run_step(*args)
+                    self.assertEqual(read(output), {"layer": 28})
+                    self.assertEqual(list(peaks.values()), [1700])
+                    self.assertTrue((root / "job.receipt").exists())
+                    self.assertFalse((root / "job.new").exists())
+                launch.assert_called_once()
+
     def test_summary(self):
         build = read(HERE / "segment-smoke.json")
         p = read(HERE / "probe-2048-after.json")

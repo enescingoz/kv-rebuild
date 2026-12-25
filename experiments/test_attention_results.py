@@ -1,6 +1,9 @@
 """Cross-check published dense extension tables without model weights or MLX."""
 
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from statistics import median
 
 import attention_evidence as evidence
@@ -19,6 +22,39 @@ def measured(name, source):
 
 
 class DenseResults(unittest.TestCase):
+    def test_reference_checkpoint_reopens_only_committed_rows(self):
+        n, depth = 1310720, 11
+        report = evidence.read(REPORTS / "inspect-1310720-layer-11.json")
+        state, key = evidence.snapshot(REPORTS / "journal-1310720-layer-11.json")
+        build, build_key = evidence.snapshot(REPORTS / f"seg-{n}.json")
+        self.assertEqual(report["journal_sha256"], key)
+        self.assertEqual(report["checkpoint_sha256"], state["sha256"])
+        self.assertEqual(report["checkpoint_bytes"], (262144 + 43) * 3072)
+        self.assertEqual(report["target"], n)
+        self.assertEqual(report["completed_layers"], depth)
+        self.assertEqual(report["inputs"], state["inputs"])
+        self.assertEqual(report["inputs"]["build"], build_key)
+        self.assertEqual(report["layer_seconds"], sum(state["times"]))
+        self.assertEqual(state["hashes"], evidence.pairs(build["segments"][-1])[:depth])
+        self.assertNotIn("reader_passed", report)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            journal = directory / "audit.json"
+            journal.write_text(json.dumps(state))
+            pending = directory / "pending.bf16"
+            pending.write_bytes(b"unfinished")
+            params = REPORTS, n, ROOT, NATIVE, directory
+            with self.assertRaises(FileNotFoundError):
+                evidence.inspect_checkpoint(*params)
+            (directory / f"hidden-{depth}.bf16").write_bytes(b"truncated")
+            with self.assertRaisesRegex(ValueError, "Invalid saved hidden rows"):
+                evidence.inspect_checkpoint(*params)
+            state["hashes"][-1].reverse()
+            journal.write_text(json.dumps(state))
+            with self.assertRaisesRegex(ValueError, "Mismatched reference checkpoint"):
+                evidence.inspect_checkpoint(*params)
+            self.assertEqual(pending.read_bytes(), b"unfinished")
+
     def test_published_reader_rows(self):
         previous, native = evidence.anchor(REPORTS, ROOT, NATIVE)
         for n in range(evidence.BASE + evidence.STEP, BUILT + 1, evidence.STEP):

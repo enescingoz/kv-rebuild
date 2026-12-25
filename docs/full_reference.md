@@ -58,6 +58,21 @@ To audit the saved extensions and timings without the model, specify the last **
 python experiments/attention_evidence.py --directory results/checked-4m --through 4194304
 ```
 
+### Pause and resume
+
+- **Stop at a milestone** · Start the anchored command above with `--through 1310720`. For the next session, use the same directory and change the stop to `1572864`. Keep `--tokens 4194304` constant.
+- **Stop sooner** · In the terminal running the public command, press Ctrl+C once and wait for it to exit. The builder and reference save each completed layer. An unfinished layer or interrupted reader may run again. A sleeping Mac makes no progress until it wakes.
+- **Resume** · If the process is still alive after wake, let it continue. Otherwise repeat the command. Keep all local files in the run directory, including hidden rows, manifests, timings and receipts. Git contains the reports only.
+
+To inspect a saved reference during a run, use a second terminal. This reads the private state without changing it. Run after the first layer has been saved and before the runner retires the final hidden file.
+
+```bash
+python experiments/attention_evidence.py --directory results/checked-4m \
+  --through 1310720 --checkpoint results/checked-4m/state-1310720
+```
+
+The [sample inspection](../runs/research/inspect-1310720-layer-11.json) matched 805,438,464 bytes of hidden rows to the [layer 11 journal](../runs/research/journal-1310720-layer-11.json). This confirms the saved restart point. Final predictions still require all 28 layers and the comparison steps.
+
 ### Verify the 4M input without a model forward pass
 
 | Input audit | Measured |
