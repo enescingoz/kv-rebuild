@@ -27,6 +27,29 @@ Each head has `n × (n + 1) / 2` permitted causal pairs. Increasing the prefix f
 - **Read budget** · Keeping the same bytes per position would take **90.25 GB** on disk at 4M. A full scan in two seconds would need **45.12 GB/s** of effective throughput before any extra work. The [524K read-ahead experiment](scaling.md#how-far-is-one-token-per-second-at-4m) measured 5.88 GB/s during generation. Different setups can have different rates.
 - **Audit** · Run `python3 experiments/test_research_results.py SegmentControls.test_million_token_scaling_costs` to recompute the scenarios and check the 1M prediction records.
 
+## Run a checked build with one command
+
+On Apple Silicon, follow the [environment setup](../README.md) first. [The runner](../experiments/dense_run.py) takes a stock reference, builds a new packed archive, then runs a split-head reader and an independent two-head reference after each extension. Try this small run first.
+
+```bash
+python experiments/dense_run.py --directory results/checked-small \
+  --native runs/research/stock-1024.json --tokens 3072
+```
+
+The [small run](../runs/research/dense-run-small.json) matched **12/12** predictions at 2,048 tokens and **12/12** at 3,072. Each comparison covered 1,823,232 logits and 66,048 hidden values. The largest of ten measured child processes peaked at **1.20 GB**. Repeating the command reused the saved results and reproduced the same summary bytes.
+
+For the **4M experiment** use a fresh directory. Budget roughly 90 GB for the packed data plus scratch space and the 24 GB reserve. The full experiment can take days. This is a reproduction command, not a completed 4M result.
+
+```bash
+python experiments/dense_run.py --directory results/checked-4m \
+  --native runs/overnight/native-reference.json --tokens 4194304 --reserve-gb 24
+```
+
+- **Reference** · Start with the supplied stock fingerprints, then independently compute the next segment using original decoder blocks, both heads and direct writes. Check all earlier KV hashes before reusing the prefix. This is a [chain of checks](../experiments/reference_chain.py). The command uses one native-length segment per extension. The separate long-running experiment uses a staged 1M anchor and two segments per extension.
+- **Checks** · At every boundary, match all 28 layers, [every newly computed final hidden row](../experiments/hidden_audit.py) and 12 complete prediction records. Each new question starts after the whole prefix. The reader reloads the entire packed KV once per prediction.
+- **Reports** · Read `summary.json` inside the chosen directory. It separates the maximum measured build/query process footprint from the maximum across all child processes, including verification. A missing peak in an attempt's timing file prevents a clean pass. The supplied stock run, Python launcher, filesystem cache and disk space are separate.
+- **Restart** · Repeat the same command in the same environment. Preserve the private work directory, including timing files and receipts. The runner checks saved reports and retires a final hidden file only after verifying its digest. Keep the directory private because it contains source tokens, state and local paths.
+
 ## How can we check an entire prefix?
 
 1. **Run the reader first.** A new process verifies the token archive, reloads the final 512 positions for a consistency check and runs three separate four-step greedy continuations from the complete cache. No earlier transformer pass is repeated for these questions. Each prediction reads the full KV prefix.
