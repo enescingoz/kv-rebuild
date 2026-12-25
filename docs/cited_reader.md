@@ -410,3 +410,26 @@ python experiments/conversation_transfer.py --data "$file" \
   --data "$file" --reader "$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit" \
   --preflight-record results/locomo-input.json --out results/locomo-98.json
 ```
+
+## When is a second reading useful?
+
+**A second reading gained nine exact answers with marked citations and lost two.** Ranking the cited messages let us skip 313 of 438 wider prompts with identical choices in a [replay of 500 LongMemEval-S questions](../runs/research/source-choice.json).
+
+| After checking for missing evidence | Wider prompts | Exact / 470 | Exact with marked sources | Guesses / 30 missing | Estimated median reader time |
+|---|---:|---:|---:|---:|---:|
+| Widen only on formatting failure | 34 | 156 | 95 | 13 | 5.08 s |
+| Compare both replies when possible | 438 | 158 | 102 | 13 | 10.28 s |
+| Skip when the first reply already cites a top message | **125** | **158** | **102** | 13 | 5.46 s |
+| Also withhold weak retries | 125 | 155 | 100 | **9** | 5.46 s |
+
+- **Choice** · [Score](../experiments/source_choice.py) every available excerpt with the same MiniLM model. Prefer the complete wider reply only when its best cited message scores higher. If the narrow answer already cites a maximum, no legal citation can beat it. Return that answer immediately. This rule preserves the choice of this ranker. A relevant message can still support the wrong conclusion.
+- **Missing evidence** · All methods explicitly declined 16/30 missing answers. The last row separately withheld 18 replies after a malformed first response when every new source scored zero or below. Four were missing cases, 14 were answerable. One missing case was malformed throughout.
+- **Limits** · This is a development comparison using previously generated replies, stored message scores and unrestricted dates. We considered alternative citation scores on these data. On the 420 answerable prompts with no later excerpt, exact answers with marked sources went from 90 to 95. Earlier search stages could still see later sessions.
+- **Timing** · Sum recorded generation times per chosen route, then take the median. Retrieval, MiniLM and archive setup are excluded. Comparing two saved replies cannot establish live latency or memory use. The live function applies the date cutoff before search.
+
+Reuse the [private message scores](#does-a-separate-model-help-select-messages) and the original full excerpt pack.
+
+```bash
+python experiments/source_choice.py --reports runs/research --pack "$pack" \
+  --progress results/message-neural.progress --out results/source-choice.json
+```
