@@ -74,6 +74,21 @@ Details, limitations and dataset hashes: [memory_system.md](memory_system.md) ·
 | [New prompts after 4M](first_layer.md#can-we-query-after-the-last-archived-token) | Three prompts, each followed by a fixed newline | First layer only. **56,832/56,832** hidden values matched by digest. Direct reader **4.48 GB** peak. Reading keys ahead exceeded 5 GB | [Control](../runs/research/boundary-reference.json) · [Direct](../runs/research/boundary-direct.json) · [Read ahead](../runs/research/boundary-keys.json) |
 | [Reuse a value vector by token ID](dense_archive.md#can-one-value-vector-represent-each-token-id) | 123,388 repeated IDs at native length | 🔴 All matched in layer 1. **Zero** matched the first occurrence in each later layer | [Layer counts](../runs/overnight/shared-values.json) |
 
+### Stock Qwen vs KV Rebuild
+
+Both runs used full attention at Qwen’s configured limit. KV Rebuild stored the [packed cache](segmented_dense.md#reproduce) on disk.
+
+| Measurement | [Stock Qwen](../runs/overnight/native-reference.json) | KV Rebuild |
+|---|---:|---:|
+| Input tokens | 131,072 | 131,072 |
+| Peak process memory, reference / staged build | 🔴 [7.63 GB](../runs/overnight/native-reference.time) | 🟢 [1.27 GB](../runs/research/seg-131072.time) |
+| Peak process memory, separate query batch | — | 🟢 [0.90 GB](../runs/research/seg-131072-query.time) |
+| Dense KV stored on disk | 0 GB | [2.82 GB](../runs/research/seg-131072.json) |
+| Layers with matching keys and values | Reference | **28/28** |
+| Greedy predictions matched | Reference | [**60/60**](../runs/research/seg-131072-query.json) |
+| BF16 logits matched by digest | Reference | **9,116,160/9,116,160** |
+| Retraining required | No | No |
+
 ### What fits in memory?
 
 | Measurement | Native build | Extended build | Append to extended build |
@@ -83,7 +98,7 @@ Details, limitations and dataset hashes: [memory_system.md](memory_system.md) ·
 | Dense KV files after this step | 3.76 GB | 30.06 GB | 33.82 GB |
 | Command wall time including checks | 5.1 min | 4 h 35 min | 78.0 min |
 
-The last column covers only the append process. Each step needs its own working memory. KV file sizes exclude weights, restart checkpoints and scratch files. See the [stock vs KV Rebuild table](../README.md#stock-qwen-vs-kv-rebuild) and [storage accounting](staged_attention.md#what-occupies-memory).
+The last column covers only the append process. Each step needs its own working memory. KV file sizes exclude weights, restart checkpoints and scratch files. See the [stock vs KV Rebuild table](#stock-qwen-vs-kv-rebuild) and [storage accounting](staged_attention.md#what-occupies-memory).
 
 ### Which reader helps?
 

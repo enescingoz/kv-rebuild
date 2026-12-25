@@ -28,35 +28,26 @@ class DenseResults(unittest.TestCase):
         row = report["boundaries"][-1]
         weights = 3_087_428_608  # BF16 tensor bytes checked in test_results.
         layers = row["matched_kv_digests"] // 2
-        hidden = row["matched_raw_hidden_rows"]
         self.assertEqual(row["packed_bytes"], row["packed_bytes_per_prediction"])
         self.assertEqual(row["raw_kv_bytes"], row["tokens"] * 28 * 2 * 128 * 2 * 2)
         self.assertEqual(
-            cells("README.md", f"Inference RAM at {row['tokens']:,} tokens"),
+            cells("README.md", f"{row['tokens']:,} · Full"),
             [
                 gb(weights + row["raw_kv_bytes"]),
-                gb(row["query_process_peak_bytes"]) + " peak",
+                gb(row["query_process_peak_bytes"]),
+                gb(row["packed_bytes"]) + " KV on disk",
             ],
         )
-        self.assertEqual(
-            cells("README.md", "Packed KV on disk"), ["—", gb(row["packed_bytes"])]
-        )
-        expected = {
-            "Median time after setup, first prediction / four predictions": (
-                f"{row['median_first_s']:.2f} s / {row['median_branch_s']:.2f} s"
-            ),
-            "Layers with matching KV digests": f"{layers}/28",
-            "New final hidden rows matched": f"{hidden:,}/{evidence.STEP:,}",
-            "Greedy predictions matched across three prompts": (
-                f"{row['matched_predictions']}/12"
-            ),
-            "BF16 logits / hidden values matched by digest": (
-                f"{row['matched_logits']:,} / {row['matched_hidden']:,}"
-            ),
-        }
-        for label, result in expected.items():
-            with self.subTest(label=label):
-                self.assertEqual(cells("README.md", label), [result])
+        results = cells("README.md", "Full attention")[0]
+        for result in (
+            f"{layers}/28",
+            f"{row['matched_predictions']}/12",
+            f"{row['matched_logits']:,} logits",
+            f"{row['median_first_s']:.2f} s",
+            gb(row["packed_bytes_per_prediction"]),
+        ):
+            with self.subTest(result=result):
+                self.assertIn(result, results)
 
     def test_published_reference_chain(self):
         verified = evidence.verify(REPORTS, VERIFIED)

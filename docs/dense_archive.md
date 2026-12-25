@@ -2,7 +2,7 @@
 
 **Qwen2.5-1.5B BF16 · 131,072 input tokens · 15 prompts.** The stock and disk-backed runs produced the same 60 greedy predictions. We checked the scores for every vocabulary entry, including tokens the model did not choose.
 
-[All benchmarks](benchmarks.md) · [Stock comparison](../README.md#stock-qwen-vs-kv-rebuild) · [Reproduce](#reproduce)
+[All benchmarks](benchmarks.md) · [Stock comparison](benchmarks.md#stock-qwen-vs-kv-rebuild) · [Reproduce](#reproduce)
 
 ## How much RAM does each implementation use?
 

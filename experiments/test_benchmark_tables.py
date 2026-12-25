@@ -105,7 +105,18 @@ class BenchmarkTables(unittest.TestCase):
         ]:
             expected[key] = ["Reference", f"{n:,}/{n:,}"]
         for label, values in expected.items():
-            self.assertEqual(cells("README.md", label), values, label)
+            self.assertEqual(benchmark(label), values, label)
+
+    def test_readme_lookup(self):
+        data = report("comparisons/lookups", RUNS)
+        queries = [sample["fresh"] for sample in data["samples"]]
+        correct = sum(q["correct"] for q in queries)
+        seconds = median(q["total_seconds"] for q in queries)
+        self.assertEqual(correct, data["fresh"]["correct"])
+        self.assertEqual(seconds, data["fresh"]["total_seconds"])
+        results = cells("README.md", "Search across 4M")[0]
+        self.assertIn(f"{correct}/{len(queries)}", results)
+        self.assertIn(f"{seconds * 1000:.0f} ms", results)
 
     def test_native_latency(self):
         samples = [
@@ -228,6 +239,9 @@ class BenchmarkTables(unittest.TestCase):
             signature = row["resume"]["signature"] if found else row["oracle_signature"]
             self.assertEqual(signature, goal["reference"])
         self.assertIn(f"{hits}/{len(rows)}", benchmark("Search and restore a state")[1])
+        shown = cells("README.md", "Search across 4M")[0]
+        self.assertIn(f"{hits}/{len(rows)}", shown)
+        self.assertIn(f"{hits / len(rows):.1%}", shown)
 
         self.assertEqual(
             cells(
