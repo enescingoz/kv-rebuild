@@ -1,6 +1,6 @@
 # What can we check at four million positions?
 
-**Both attention paths passed 16 synthetic cases at 4,194,304 positions.** The [whole-model comparison](extended_cache.md) still ends at 262,144. The [real 4M run](first_layer.md) used Qwen’s first layer only.
+**Both attention paths passed 16 synthetic cases at 4,194,304 positions.** The [whole-model comparison](full_reference.md#predictions-after-each-verified-prefix) reaches 1,048,576. The [real 4M run](first_layer.md) used Qwen’s first layer only.
 
 ## Does the GPU read the right rows?
 
@@ -144,7 +144,7 @@ For the [262,144-token check](extended_cache.md#independent-check), retain the o
 - [Check the reports](../experiments/reference_chain.py) against a trusted starting digest. Each link must name its exact predecessor, preserve earlier segment fingerprints and account for every newly computed position. The final stock comparison covers three prompts. It cannot establish agreement for arbitrary input.
 - New packed checkpoints record source digests and MLX attention overrides. A change on resume stops the builder. Older steps remain explicitly untracked. The original runtime and weights checks still apply.
 - [Negative controls](../experiments/test_reference_chain.py) reject swapped parents, changed historical KV, incomplete implementation records, changed runtime overrides and a corrupted logit fingerprint even when the chosen token stays the same.
-- The two-link test ran inside Qwen's original window. The largest independent whole-model prediction check remains [262,144](extended_cache.md). Timing includes repeated model and file setup. The small test did not show a speedup.
+- The two-link test ran inside Qwen's original window. The larger [million-token verification](full_reference.md#predictions-after-each-verified-prefix) used a separate staged build. Timing includes repeated model and file setup. The small test did not show a speedup.
 
 ### Repeat the chain
 

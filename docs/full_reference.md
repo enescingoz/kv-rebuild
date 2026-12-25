@@ -173,7 +173,7 @@ After the [2,048-token control](#reproduce), run the following command.
 
 ## Checking the million-token reference before reuse
 
-The [earlier full-width run](../runs/overnight/million-build.json) built 1,048,576 positions. Its [last three prompts](../runs/overnight/million-fork.json) started at 1,048,064. The next comparison requires three prompts **after all 1,048,576 positions**, plus the same test at 524,288 and 786,432.
+The [earlier full-width run](../runs/overnight/million-build.json) built 1,048,576 positions. Its [last three prompts](../runs/overnight/million-fork.json) started at 1,048,064. We now check three prompts **after all 1,048,576 positions**, plus the same test at 524,288 and 786,432.
 
 | [Input check](../runs/research/million-input.json) | Observed |
 |---|---:|
@@ -202,17 +202,34 @@ The [earlier full-width run](../runs/overnight/million-build.json) built 1,048,5
 - **Time** · The 224 completed layer passes sum to 24,033 seconds, about 6 h 41 min. This excludes repeated work after interruptions and time spent waiting or preparing checkpoints. Earlier segments predate source fingerprinting. The producer record marks 181 such layer passes.
 - **Scope** · The original checkpoint is configured for 131,072 positions. The packed archive uses the original BF16 values with a lossless disk codec. The historical token tape, the KV files and peak RAM are three different measurements.
 
+### Predictions after each verified prefix
+
+**36/36 greedy predictions matched.** We also compared every vocabulary logit and every normalized hidden value produced for the prompts and continuation inputs, using SHA-256 on the BF16 bytes.
+
+| Complete prefix | Greedy IDs | Logits compared | Hidden values compared |
+|---|---:|---:|---:|
+| [524,288](../runs/research/probe-524288-after.json) | 12/12 | 1,823,232 | 66,048 |
+| [786,432](../runs/research/probe-786432-after.json) | 12/12 | 1,823,232 | 66,048 |
+| [1,048,576](../runs/research/probe-1048576-after.json) | 12/12 | 1,823,232 | 66,048 |
+| **Total** | **36/36** | **5,469,696** | **198,144** |
+
+- **Independent history** · The original two-head staged run computed the full million-token prefix from source. The packed build computed the same prefix independently. The [verifier](../experiments/prefix_audit.py) checked the actual decoded keys and values against all 56 staged fingerprints before using each layer. It also checked the shorter prefixes against their corresponding packed builds.
+- **New continuations** · At each layer the verifier ran the original MLX-LM block with both heads together, a regular KV cache and the original causal mask. It used each proposed token only as input for the next step. Three fixed prompts of 13, 12 and 9 input tokens each produced four predictions per length. The [report](../runs/research/prefix-audit-1048576.json) binds the reference, native parent, three builds and three sets of predictions.
+- **Cost** · One shared verification pass read 22.56 GB of packed KV after opening the archive. The [verifier](../runs/research/prefix-audit-1048576.time) peaked at **1.93 GB** and reported **115.02 s** including setup. Building the two histories was separate. Verification costs here are separate from live query latency.
+- **Interpretation** · At 1M two different prompts produced the same four IDs. Matching scores show that the two executions agree. They do not establish that extrapolated Qwen can answer arbitrary questions about the input.
+
 ### What does a query cost at 1M?
 
-| [Split head queries](../runs/research/probe-1048576-after.json) | Measured |
-|---|---:|
-| First prediction, median of three prompts | **26.39 s** |
-| Four predictions, median | **58.15 s** |
-| Rate after the first prediction, median | **0.093 tokens/s** |
-| Packed KV reads per prompt, four scans | **90.25 GB** |
-| [Peak process memory](../runs/research/probe-1048576-after.time) | **2.00 GB** |
+| After 1,048,576 inputs | [Two heads together](../runs/research/wide-1048576.json) | [Split heads](../runs/research/probe-1048576-after.json) |
+|---|---:|---:|
+| First prediction, median of three prompts | 26.92 s | **26.39 s** |
+| Four predictions, median | 83.97 s | **58.15 s** |
+| Rate after the first prediction, median | 0.052 tokens/s | **0.093 tokens/s** |
+| Packed KV reads per prompt, four scans | 90.25 GB | 90.25 GB |
+| Peak process memory | [1.86 GB](../runs/research/wide-1048576.time) | [2.00 GB](../runs/research/probe-1048576-after.time) |
 
-- **What the timer covers** · Each question starts after all 1,048,576 historical positions. It includes weight loading by layer, disk reads, decoding KV, attention and scoring. Opening and validating the archive took another 30.14 s once. The three timers also exclude a separate replay of the final 512 inputs.
+- **Same archive** · The two paths matched all 12 greedy choices and the digests of 1,823,232 logits and 66,048 normalized hidden values. The split path also used four uncached read workers. We changed both the file access method and attention layout.
+- **What the timer covers** · Each question starts after all 1,048,576 historical positions. It includes weight loading by layer, disk reads, decoding KV, attention and scoring. Opening and validating the archive took 30.29 s with both heads together and 30.14 s with split heads, once per process. The three timers also exclude a separate replay of the final 512 inputs.
 - **What stays small** · The first million IDs fit in 951,159 bytes when encoded separately. The complete source tape has four million IDs. The 22.56 GB KV files let the model use every position without repeating the historical prefill. They stay on disk between requests. Peak process memory excludes other jobs and the OS file cache.
 - **Limits** · This was a shared machine. Each point is a different prompt with 9–13 input tokens. These timings miss both targets of two seconds to start and one token per second afterward.
 
@@ -234,6 +251,9 @@ python experiments/segmented_dense.py --directory results/long --resume \
   --extrapolate --checkpoint-layers 1 --reserve-gb 24 --out results/seg-1048576.json
 python experiments/packed_probe.py --directory results/long --extrapolate --after \
   --uncached --build results/seg-1048576.json --out results/probe-1048576-after.json
+python experiments/packed_probe.py --directory results/long --extrapolate --after --wide \
+  --build results/seg-1048576.json --reference results/probe-1048576-after.json \
+  --out results/wide-1048576.json
 python experiments/prefix_audit.py "${common[@]}" \
   --pair results/seg-1048576.json results/probe-1048576-after.json \
   --out results/prefix-audit-1048576.json

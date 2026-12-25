@@ -2,7 +2,7 @@
 
 **Qwen2.5-1.5B BF16 on an M5 MacBook Air.** The packed cache reached twice the configured context length with the original weights and rotary parameters. This is an extrapolation experiment. It does not establish model quality beyond the configured window.
 
-[Benchmarks](benchmarks.md) · [Segment builder](segmented_dense.md) · [Reference method](full_reference.md) · [Reproduce](#reproduce)
+[Benchmarks](benchmarks.md) · [Segment builder](segmented_dense.md) · [Reference method](full_reference.md) · [1M comparison](full_reference.md#predictions-after-each-verified-prefix) · [Reproduce](#reproduce)
 
 ## What fits in RAM?
 

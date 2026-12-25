@@ -97,6 +97,67 @@ class PrefixAuditTests(unittest.TestCase):
             self.assertEqual(len(a["kv_sha256"]), 2)
             self.assertEqual(a["kv_sha256"], b["kv_sha256"])
 
+    def test_decoder_after_three_complete_prefixes(self):
+        from dense_reference import digest
+        from full_reference import verify_choices
+
+        root = RUNS / "research"
+        audit = json.loads((root / "prefix-audit-1048576.json").read_bytes())
+        ref = RUNS / "overnight/million-build.json"
+        native = RUNS / "overnight/native-reference.json"
+        self.assertEqual(audit["method"], "verified_prefix_decoder")
+        self.assertEqual(audit["control_sha256"], digest(ref))
+        self.assertEqual(audit["native_sha256"], digest(native))
+        self.assertEqual(audit["identity"], json.loads(ref.read_bytes())["identity"])
+        self.assertEqual(audit["layers_verified"], 28)
+        self.assertTrue(audit["extrapolated"])
+        self.assertEqual(audit["context"]["max_position_embeddings"], 131072)
+        self.assertEqual(audit["context"]["rope_theta"], 1000000)
+        self.assertEqual(len(audit["prefixes"]), 3)
+        for result, n in zip(audit["prefixes"], [1048576, 786432, 524288], strict=True):
+            path = root / f"probe-{n}-after.json"
+            build = root / f"seg-{n}.json"
+            candidate = json.loads(path.read_bytes())
+            packed = json.loads(build.read_bytes())
+            self.assertEqual(result["tokens"], n)
+            self.assertEqual(result["predictions"], 12)
+            self.assertEqual(result["build_sha256"], digest(build))
+            self.assertEqual(result["probe_sha256"], digest(path))
+            self.assertEqual(candidate["identity"], packed["identity"])
+            self.assertEqual(candidate["build_sha256"], digest(build))
+            self.assertTrue(candidate["after_all_tokens"])
+            self.assertEqual(
+                verify_choices(result["branches"], candidate["branches"]), 12
+            )
+            self.assertEqual(
+                [x["input_tokens"] for x in result["branches"]], [13, 12, 9]
+            )
+            for i, branch in enumerate(result["branches"]):
+                self.assertEqual(branch["prefix"], n)
+                self.assertEqual(branch["question"], i)
+                self.assertEqual(len(branch["scores"]), 4)
+                self.assertTrue(
+                    all(row["logits_elements"] == 151936 for row in branch["scores"])
+                )
+                self.assertEqual(
+                    sum(row["hidden_elements"] for row in branch["scores"]),
+                    (branch["input_tokens"] + 3) * 1536,
+                )
+            if n == 1048576:
+                self.assertEqual(audit["packed_read"], packed["packed_bytes"])
+                self.assertEqual(candidate["uncached_workers"], 4)
+                wide = json.loads((root / "wide-1048576.json").read_bytes())
+                self.assertEqual(wide["method"], "full_width")
+                self.assertEqual(wide["build_sha256"], digest(build))
+                self.assertEqual(wide["reference_sha256"], digest(path))
+                self.assertEqual(
+                    verify_choices(result["branches"], wide["branches"]), 12
+                )
+                for branch in candidate["branches"]:
+                    self.assertEqual(
+                        branch["packed_bytes_read"], 4 * packed["packed_bytes"]
+                    )
+
     def test_only_changes_inside_the_prefix_matter(self):
         ids = np.arange(1024, dtype="<u4")
         info = {"tokens": 1024, "kv_bytes": 1024 * 28672}

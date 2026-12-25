@@ -10,7 +10,7 @@
 - **Position settings** · Full causal attention, RoPE base 1,000,000, no scaling or sliding window. Positions beyond 131,072 extrapolate past Qwen’s configuration.
 - **Prefill** · The final 512-row block at each of four segment boundaries matched the [separate million-token run](../runs/overnight/million-build.json) by hidden-state and logit digest.
 - **Queries** · We appended three different prompts after position 524,288 and generated four greedy predictions each. All readers agreed on **12/12 token IDs** and the digests of **1,823,232 logits** and **66,048 hidden values**.
-- **Scope** · The readers shared the same historical KV files. This checks reopening and decoding. The [independent reference from zero](extended_cache.md#independent-check) reached 262,144. Neither test measures answer quality.
+- **Scope** · The readers shared the same historical KV files. The [later decoder check](full_reference.md#predictions-after-each-verified-prefix) also verified all 12 predictions against the independently computed million-token history. Neither test measures answer quality.
 
 ## What did it cost?
 
@@ -58,7 +58,7 @@ At the same bytes per position, a 4,194,304-token pass would read **90.25 GB**. 
 ## Extending to 786,432
 
 - [All 28 layers](../runs/research/seg-786432.json) reached 786,432 input tokens. The final 512-row block matched the earlier million-token run at all **six** segment boundaries. Packed KV occupied **16,921,544,724 bytes**, compared with 22,548,578,304 bytes raw.
-- The [direct query run](../runs/research/probe-786432-after.json) checked the final 512-row block again before appending each of the three questions independently. The median was **7.41 s** to first prediction and **19.95 s** for four, with [1.94 GB peak process memory](../runs/research/probe-786432-after.time). Each prompt requested 67,686,178,896 packed bytes including the three subsequent predictions. These twelve new predictions still need independent verification. A separate [prediction quality check](position_quality.md) found only 4.50% next-token accuracy on three held-out blocks appended at this length.
+- The [direct query run](../runs/research/probe-786432-after.json) checked the final 512-row block again before appending each of the three questions independently. The median was **7.41 s** to first prediction and **19.95 s** for four, with [1.94 GB peak process memory](../runs/research/probe-786432-after.time). Each prompt requested 67,686,178,896 packed bytes including the three subsequent predictions. The [independent check](full_reference.md#predictions-after-each-verified-prefix) subsequently verified all twelve predictions and the associated hidden and logit fingerprints. A separate [prediction quality check](position_quality.md) found only 4.50% next-token accuracy on three held-out blocks appended at this length.
 - The [resumed process](../runs/research/seg-786432.time) peaked at **1.50 GB**. It started after 655,360 complete positions plus four layers of the next segment. The interruption left the preceding process without a final peak measurement. We report the resumed process separately.
 
 ## Extending to 917,504
