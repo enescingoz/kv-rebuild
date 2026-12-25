@@ -112,26 +112,35 @@ def _session_grouped_evidence(store, question, project, *, top_k_search=60,
 
 
 def _session_diverse_evidence(store, question, project, *, top_k_search=60, top_k=12,
-                              neighbors=2, max_sessions=10, base_chars=12000,
-                              extra_hit_chars=600, extra_neighbor_chars=400,
-                              max_chars=17000):
-    """Baseline evidence pack plus broad coverage of additional sessions.
+                              neighbors=2, max_sessions=14, base_chars=10000,
+                              max_chars=22000, session_user_chars=1200,
+                              session_user_message_chars=350):
+    """Base evidence pack plus compact user-turn digests across candidate sessions.
 
-    LongMemEval questions often need facts from several sessions (aggregation) or
-    a preference from a session ranked below duplicated hits from another.  The
-    standard flat pack spends its whole budget on the strongest messages.  Keep
-    that exact base pack for depth, then append one short snippet from each of
-    the next top candidate sessions (and nearby turns if the budget allows) so
-    the reader sees broad session coverage without losing core evidence.
+    LongMemEval questions often need facts spread across sessions (aggregation)
+    or preferences stated by the user.  The flat base pack preserves core
+    high-ranking evidence; then for each top candidate session (base sessions
+    first, then further search sessions) all short user turns are appended,
+    capped per session.  User turns carry most personal facts/preferences and
+    are much shorter than verbose assistant replies.
     """
     res = search(store, question, top_k=top_k_search, project=project, max_text_chars=8000)
     if not res:
         return []
-    out, seen, used, base_sessions = [], set(), 0, set()
+    out, seen, used = [], set(), 0
+    session_order, session_rank = [], {}
+
+    def note_session(sid):
+        if sid not in session_rank:
+            session_rank[sid] = len(session_order)
+            session_order.append(sid)
+
     bpack = evidence_pack(store, res[:top_k], neighbors=neighbors,
                           max_chars=min(base_chars, max_chars))
     for p in bpack:
         mid = p["message_id"]
+        sid = p["session_id"]
+        note_session(sid)
         if mid in seen:
             continue
         text = p["text"]
@@ -143,59 +152,47 @@ def _session_diverse_evidence(store, question, project, *, top_k_search=60, top_
         out.append({"id": str(mid), "role": p.get("role"), "date": p.get("ts"),
                     "text": text})
         seen.add(mid)
-        base_sessions.add(p["session_id"])
         used += len(text)
 
     groups = {}
     for r in res:
         groups.setdefault(r["session_id"], []).append(r)
-    extras = [sid for sid in groups if sid not in base_sessions][:max_sessions]
-    extra_primary = []
-    # First pass: one primary hit from every additional candidate session.
-    for sid in extras:
-        h = groups[sid][0]
-        mid = h["message_id"]
-        if mid in seen:
-            continue
-        m = store.reopen(mid)
-        room = max_chars - used
-        if room <= 80:
+    for sid in groups:
+        note_session(sid)
+
+    for sid in session_order[:max_sessions]:
+        if used >= max_chars:
             break
-        text = m["text"]
-        lim = min(room, extra_hit_chars)
-        if len(text) > lim:
-            text = text[: max(0, lim - 24)] + " [...]"
-        out.append({"id": str(mid), "role": m["role"], "date": m["ts"], "text": text})
-        seen.add(mid)
-        used += len(text)
-        extra_primary.append((sid, h, mid))
-    # Second pass: immediate neighbours of extra hits with any remaining budget.
-    for sid, h, mid in extra_primary:
-        if not neighbors:
-            continue
-        nbs = store.neighbors(mid, radius=1)
-        nbs.sort(key=lambda n: abs(n["seq"] - h["seq"]))
-        for nb in nbs:
-            if nb["id"] in seen:
+        rows = store.conn.execute(
+            "SELECT id, seq, role, ts FROM messages "
+            "WHERE session_id = ? AND role = 'user' ORDER BY seq",
+            (sid,),
+        ).fetchall()
+        session_used = 0
+        for rr in rows:
+            mid = rr["id"]
+            if mid in seen:
                 continue
             room = max_chars - used
-            if room <= 80:
+            if room <= 80 or session_used >= session_user_chars:
                 break
-            text = nb["text"]
-            lim = min(room, extra_neighbor_chars)
+            m = store.reopen(mid)
+            text = m["text"]
+            lim = min(session_user_message_chars, room, session_user_chars - session_used)
             if len(text) > lim:
                 text = text[: max(0, lim - 24)] + " [...]"
-            out.append({"id": str(nb["id"]), "role": nb["role"],
-                        "date": nb["ts"], "text": text})
-            seen.add(nb["id"])
+            out.append({"id": str(mid), "role": "user", "date": m["ts"],
+                        "text": text})
+            seen.add(mid)
             used += len(text)
+            session_used += len(text)
     return out
 
 
 def _lme_prepare(store, rows, data, *, max_questions=None, top_k=15, neighbors=2,
                  max_evidence_chars=9000, session_aware=False, session_diverse=False,
-                 max_sessions=3, base_evidence_chars=12000, extra_hit_chars=600,
-                 extra_neighbor_chars=400, every=1):
+                 max_sessions=3, base_evidence_chars=12000,
+                 session_user_chars=1200, session_user_message_chars=350, every=1):
     out = []
     selected = select_rows(rows, per_type=None, max_questions=max_questions)
     if every and every > 1:
@@ -207,9 +204,9 @@ def _lme_prepare(store, rows, data, *, max_questions=None, top_k=15, neighbors=2
             ev = _session_diverse_evidence(
                 store, r["question"], project, top_k=top_k, neighbors=neighbors,
                 max_sessions=max_sessions, base_chars=base_evidence_chars,
-                extra_hit_chars=extra_hit_chars,
-                extra_neighbor_chars=extra_neighbor_chars,
                 max_chars=max_evidence_chars,
+                session_user_chars=session_user_chars,
+                session_user_message_chars=session_user_message_chars,
             )
         elif session_aware:
             ev = _session_grouped_evidence(
@@ -252,8 +249,8 @@ def cmd_prepare(a):
                 neighbors=a.neighbors, max_evidence_chars=a.max_evidence_chars,
                 session_aware=a.session_aware, session_diverse=a.session_diverse,
                 max_sessions=a.max_sessions, base_evidence_chars=a.base_evidence_chars,
-                extra_hit_chars=a.extra_hit_chars,
-                extra_neighbor_chars=a.extra_neighbor_chars, every=a.every,
+                session_user_chars=a.session_user_chars,
+                session_user_message_chars=a.session_user_message_chars, every=a.every,
             )
     out = Path(a.out).expanduser()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -516,11 +513,12 @@ def main(argv=None):
     pr.add_argument("--session-aware", action="store_true",
                     help="LongMemEval only: group top hits by session and include nearby turns")
     pr.add_argument("--session-diverse", action="store_true",
-                    help="LongMemEval only: base evidence pack plus extra session coverage")
+                    help="LongMemEval only: base evidence pack plus user-turn digests across sessions")
     pr.add_argument("--max-sessions", type=int, default=3)
     pr.add_argument("--base-evidence-chars", type=int, default=12000)
-    pr.add_argument("--extra-hit-chars", type=int, default=600)
-    pr.add_argument("--extra-neighbor-chars", type=int, default=400)
+    pr.add_argument("--session-user-chars", type=int, default=1200,
+                    help="per-session user-turn digest budget")
+    pr.add_argument("--session-user-message-chars", type=int, default=350)
     pr.add_argument("--every", type=int, default=1, help="LongMemEval only: take every Nth question")
     pr.set_defaults(func=cmd_prepare)
 

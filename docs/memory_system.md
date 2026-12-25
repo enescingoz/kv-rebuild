@@ -366,9 +366,9 @@ prompts; judge prompts contain question + reference + candidate answer.
   --db memory_results/lme_full.sqlite3 \
   --data memory_results/longmemeval_s_cleaned.json \
   --out memory_results/lme_codex_prepared_hybrid.jsonl \
-  --session-diverse --top-k 12 --neighbors 2 --max-sessions 10 \
-  --base-evidence-chars 12000 --max-evidence-chars 17000 \
-  --extra-hit-chars 600 --extra-neighbor-chars 400
+  --session-diverse --top-k 12 --neighbors 2 --max-sessions 14 \
+  --base-evidence-chars 10000 --max-evidence-chars 22000 \
+  --session-user-chars 1200 --session-user-message-chars 350
 # strong reader (batched); --resume continues after interruption,
 # --offset/--limit allow parallel shards
 .venv/bin/python -m memory.benchmarks.codex_eval answer \
@@ -382,22 +382,23 @@ prompts; judge prompts contain question + reference + candidate answer.
 ```
 
 The report includes judge correctness, exact/reference containment and token
-F1, refusal rate and citation validity. The hybrid LongMemEval pack keeps the
-12k-char base evidence pack for depth and appends one short snippet (plus nearby
-turns if room remains) from each of up to 10 additional candidate sessions;
-the reader prompt also supplies each question's `question_date` so relative
-time questions can use evidence dates. Since both reader and judge come from
-the same Codex subscription, treat the LLM-judge score as a strong-reader
+F1, refusal rate and citation validity. The hybrid LongMemEval pack keeps a
+10k-char base evidence pack for depth and appends all short user turns (capped
+at 1.2k chars per session) for up to 14 candidate sessions, 22k total; the
+reader prompt also supplies each question's `question_date` so relative time
+questions can use evidence dates. Since both reader and judge come from the
+same Codex subscription, treat the LLM-judge score as a strong-reader
 milestone, not an independent leaderboard submission; exact/F1 are
 deterministic cross-checks.
 
 Observed on public benchmarks (Codex CLI subscription reader and batched LLM
 judge; evidence packs built from this memory layer):
 
-- LongMemEval-S full 500 with hybrid session-diverse evidence (12k-char base
-  plus extra sessions, 17k total, `question_date` supplied): **71.2% LLM-judge
-  correct** (refusal 23.2%, mean token F1 0.454), up from 63.6% for the flat
-  top-12 ±2 12k-char pack. Expected-session evidence coverage rose 0.820 → 0.956.
+- LongMemEval-S full 500 with user-turn digest hybrid evidence (10k-char base
+  plus per-session user turns, 22k total, `question_date` supplied): **85.6%
+  LLM-judge correct** (428/500; refusal 14.4%, mean token F1 0.514), up from
+  71.2% with short extra-session snippets and 63.6% with the flat 12k-char
+  pack. Expected-session coverage 0.957.
 - LoCoMo full 1,986 with compact evidence (top-6 ±2, 3.2k chars): **66.6%
   LLM-judge correct** (1,027/1,542 judged), mean token F1 **0.403**, valid
   citations 65.7%, refusal 32.9% overall, and **93.3% refusal on the 446
@@ -506,8 +507,9 @@ only aggregate metrics should be published.
   cells complete, LongMemEval_s* mapped, recsys with approximate title-match
   scoring); `infbench_sum` free-form summarization remains unrun, and external
   third-party replication remains open.
-- LongMemEval multi-session aggregation and single-session preference remain
-  the weakest QA categories; LoCoMo multi-hop and open-domain answers are also
+- LongMemEval multi-session aggregation (76.7%) and single-session preference
+  (73.3%) remain its weakest QA categories, though user-turn digest evidence
+  raised both substantially; LoCoMo multi-hop and open-domain answers are also
   weak with the compact evidence pack, and wider evidence improves offline
   coverage but has not been rerun end-to-end with the strong reader.
 - Tool outputs and reasoning traces are excluded by default because they
