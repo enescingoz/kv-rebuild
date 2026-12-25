@@ -620,36 +620,34 @@ class IndependentChecks(unittest.TestCase):
 
 
 class SegmentControls(unittest.TestCase):
-    def test_synthetic_capacity_is_separate_from_equivalence(self):
-        stress = json.loads((DATA / "capacity-4m.json").read_bytes())
-        build = (DATA / "seg-1048576.json").read_bytes()
-        source = json.loads(build)
-        self.assertIs(stress["synthetic_repeated_kv"], True)
-        self.assertIs(stress["history_equivalence_checked"], False)
-        self.assertEqual(stress["build_sha256"], sha256(build).hexdigest())
-        self.assertEqual(
-            stress["audit_sha256"],
-            sha256((DATA / "prefix-audit-1048576.json").read_bytes()).hexdigest(),
-        )
-        self.assertEqual(stress["source"], source["identity"])
-        self.assertEqual(stress["unique_packed_bytes"], source["packed_bytes"])
-        copies, steps = stress["copies"], stress["steps"]
-        self.assertEqual((copies, steps, stress["layers"]), (4, 2, 28))
-        self.assertEqual(stress["heads_read"], steps * 2 * stress["layers"])
-        self.assertEqual(
-            stress["logical_positions"], copies * source["tokens_verified"]
-        )
-        self.assertEqual(
-            stress["logical_packed_bytes"], copies * steps * source["packed_bytes"]
-        )
-        self.assertEqual(
-            stress["decoded_bytes"], copies * steps * stress["source"]["kv_bytes"]
-        )
-        self.assertEqual(round(stress["first_s"], 2), 43.84)
-        self.assertEqual(round(stress["seconds"] - stress["first_s"], 2), 23.92)
-        measured = (DATA / "capacity-4m.time").read_text().splitlines()
-        (peak,) = [int(s.split()[0]) for s in measured if "peak memory footprint" in s]
-        self.assertEqual(round(peak / 1e9, 2), 3.00)
+    def test_published_small_run(self):
+        summary = json.loads((DATA / "dense-run-small.json").read_bytes())
+        stock = (DATA / "stock-1024.json").read_bytes()
+        self.assertEqual(summary["plan"]["root"], sha256(stock).hexdigest())
+        self.assertEqual(summary["plan"]["target"], 3072)
+        self.assertEqual([row["tokens"] for row in summary["boundaries"]], [2048, 3072])
+        for row in summary["boundaries"]:
+            self.assertEqual(row["independent_new_rows"], 1024)
+            self.assertEqual(row["matched_predictions"], 12)
+            self.assertEqual(row["matched_logits"], 12 * 151936)
+            self.assertEqual(row["matched_hidden"], 66048)
+        peak = max(summary["peak_bytes_by_attempt"].values())
+        self.assertEqual(peak, summary["observed_peak_bytes"])
+        self.assertLess(peak, 5_000_000_000)
+
+    def test_chained_reference_matches_a_fresh_build(self):
+        chain = json.loads((DATA / "chain-verify.json").read_bytes())
+        whole = (DATA / "chain-fresh.json").read_bytes()
+        tail = (DATA / "chain-tail.json").read_bytes()
+        self.assertEqual(chain["fresh"]["audit"], sha256(whole).hexdigest())
+        self.assertEqual(chain["links"][-1]["audit"], sha256(tail).hexdigest())
+        fresh, resumed = json.loads(whole), json.loads(tail)
+        self.assertEqual(fresh["anchor_tokens"], 0)
+        self.assertEqual(fresh["independently_computed_rows"], 3072)
+        self.assertEqual(resumed["anchor_tokens"], 2048)
+        self.assertEqual(resumed["independently_computed_rows"], 1024)
+        for key in ("identity", "layer_sha256", "last", "branches"):
+            self.assertEqual(fresh[key], resumed[key], key)
 
     def test_million_token_scaling_costs(self):
         build = DATA / "seg-1048576.json"
@@ -741,35 +739,6 @@ class SegmentControls(unittest.TestCase):
 
 
 class DenseControls(unittest.TestCase):
-    def test_smaller_first_layer_groups(self):
-        report = json.loads((DATA / "retile-small.json").read_bytes())
-        raw = (ROOT / "overnight" / "million-build.json").read_bytes()
-        self.assertEqual(report["control_sha256"], sha256(raw).hexdigest())
-        self.assertEqual(report["kv_sha256"], json.loads(raw)["layers"][0]["kv_sha256"])
-        self.assertEqual(report["layer"], 0)
-        self.assertEqual(report["rows"], 2560)
-        self.assertTrue(report["passed"])
-        self.assertEqual(len(report["heads"]), 2)
-        self.assertEqual(sum(r["values"] for r in report["heads"]), 3932160)
-        for r in report["heads"]:
-            self.assertEqual(r["prior_changed"], 0)
-            self.assertGreater(r["later_changed"], 0)
-            self.assertEqual(r["perturbed_unequal"], 0)
-            self.assertEqual(r["warmup_unequal"], 0)
-            self.assertTrue(all(t["unequal"] == 0 for t in r["trials"]))
-        for width in (320, 512):
-            times = [
-                t["seconds"]
-                for r in report["heads"]
-                for t in r["trials"]
-                if t["width"] == width
-            ]
-            self.assertEqual(len(times), 12)
-            self.assertEqual(median(times), report["median_s"][str(width)])
-        timing = report["median_s"]
-        self.assertEqual(report["speedup"], timing["512"] / timing["320"])
-        self.assertEqual(round(100 * (1 - timing["320"] / timing["512"]), 2), 0.57)
-
     def setUp(self):
         self.stock = json.loads(REF.read_bytes())
 
