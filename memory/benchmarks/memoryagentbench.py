@@ -8,10 +8,11 @@ helper, and computes the benchmark's deterministic answer metrics.
 
 Supported here are the retrieval/answerable subsets that exercise the memory
 layer directly: accurate retrieval (RULER QA, EventQA), conflict resolution
-(FactConsolidation), in-context learning, and detective QA.  The free-form
-summarization and movie-recommendation subsets are loaded for completeness but
-are not prepared by default (they need different scoring/reader pipelines).
-The ``longmemeval_s*`` rows store serialized sessions in ``context``; evaluate
+(FactConsolidation), in-context learning, detective QA, and recsys_redial
+movie recommendation (with an optional entity2id map for recall@k). The
+free-form summarization subset (``infbench_sum``) needs a different
+map-reduce/judge pipeline and is not prepared by default. The
+``longmemeval_s*`` rows store serialized sessions in ``context``; evaluate
 those from the dedicated ``longmemeval`` harness (as done for the full 500) or
 map their question ids, rather than chunking the serialized context string.
 
@@ -48,7 +49,7 @@ PARQUET_FILES = {
     "Long_Range_Understanding": "Long_Range_Understanding-00000-of-00001.parquet",
     "Test_Time_Learning": "Test_Time_Learning-00000-of-00001.parquet",
 }
-UNSUPPORTED_SOURCES = ("infbench_sum", "recsys_redial", "longmemeval_s*")
+UNSUPPORTED_SOURCES = ("infbench_sum", "longmemeval_s*")
 
 
 # ---------------------------------------------------------------------------
@@ -241,6 +242,13 @@ def _row_search_items(store, row, category, row_index, source,
         kind, kind_hint = "eventqa", "Choose the next event from the question's candidate list."
     elif source.startswith("detective"):
         kind, kind_hint = "choice", "Choose the best multiple-choice option."
+    elif source.startswith("recsys_redial"):
+        kind, kind_hint = (
+            "recsys",
+            "Recommend 20 movie titles the user is likely to enjoy next based on "
+            "the conversation and retrieved dialogues. Return the 20 titles as a "
+            "comma-separated string, most likely first, with no other text.",
+        )
     else:
         kind, kind_hint = "qa", "Answer concisely using the retrieved evidence."
     for qidx, question in enumerate(questions):
@@ -257,6 +265,19 @@ def _row_search_items(store, row, category, row_index, source,
             res = search(store, question, top_k=24, project=project, max_text_chars=500)
             ev = [{"id": str(r["message_id"]), "role": r.get("role"),
                    "date": r.get("ts"), "text": r["text"][:500]} for r in res]
+        elif source.startswith("recsys_redial"):
+            res = search(store, question, top_k=10, project=project, max_text_chars=1600)
+            ev, used = [], 0
+            for r in res:
+                room = 9000 - used
+                if room < 120:
+                    break
+                text = str(r.get("text") or "")
+                if len(text) > room:
+                    text = text[: max(0, room - 24)] + " [...]"
+                ev.append({"id": str(r["message_id"]), "role": r.get("role"),
+                           "date": r.get("ts"), "text": text})
+                used += len(text)
         else:
             # Context documents are independent chunks; spending the budget on
             # more top-ranked chunks gives better multi-hop coverage than
@@ -380,7 +401,13 @@ def cmd_answer(a):
             by_id = {str(x.get("id")): x for x in parsed if isinstance(x, dict)}
             for item in batch:
                 p = by_id.get(item["id"])
-                ans = str(p.get("answer") or "").strip() if p else ""
+                raw_ans = p.get("answer") if p else ""
+                if isinstance(raw_ans, list):
+                    ans = ", ".join(str(x) for x in raw_ans)
+                elif isinstance(raw_ans, dict):
+                    ans = json.dumps(raw_ans, ensure_ascii=False)
+                else:
+                    ans = str(raw_ans or "").strip()
                 fh.write(json.dumps({
                     "id": item["id"], "answer": ans,
                     "missing_from_batch_reply": p is None,
@@ -436,9 +463,61 @@ def score_answer(prediction, references, *, source=""):
     return out
 
 
+def clean_movie_name(text):
+    text = str(text or "").split("/")[-1]
+    text = text.replace("_", " ").replace("-", " ").replace(">", " ")
+    text = re.sub(r"\([^()]*\)", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _parse_recsys_predictions(text, name_to_id):
+    text = str(text or "").strip()
+    if text.startswith("["):
+        try:
+            vals = json.loads(text)
+            if isinstance(vals, list):
+                text = "\n".join(str(v) for v in vals)
+        except Exception:
+            pass
+    parts = []
+    for line in text.splitlines():
+        line = re.sub(r"^\s*\d+[\.\)]\s*", "", line).strip()
+        if not line:
+            continue
+        # Prefer commas inside a single line; otherwise treat one title per line.
+        if "," in line:
+            parts.extend(p.strip() for p in line.split(",") if p.strip())
+        else:
+            parts.append(line)
+    out = []
+    for part in parts:
+        part = re.sub(r"^\s*\d+[\.\)]\s*", "", part).strip()
+        key = clean_movie_name(part).lower()
+        if key in name_to_id:
+            out.append(name_to_id[key])
+    return out
+
+
+def _recsys_recalls(pred_ids, gold_ids):
+    gold = [str(x) for x in (gold_ids or [])]
+    if not gold:
+        return None
+    def recall_at(k):
+        hits = sum(1 for g in gold if g in pred_ids[:k])
+        return hits / len(gold)
+    return {"recsys_recall@1": recall_at(1), "recsys_recall@5": recall_at(5),
+            "recsys_recall@10": recall_at(10)}
+
+
 def cmd_report(a):
     prepared = {r["id"]: r for r in _read_jsonl(a.prepared)}
     answers = {r["id"]: r for r in _read_jsonl(a.answers)}
+    entity_map = None
+    if a.entity_map:
+        raw = json.loads(Path(a.entity_map).expanduser().read_text(encoding="utf-8"))
+        entity_map = {}
+        for name, mid in raw.items():
+            entity_map[clean_movie_name(name).lower()] = str(mid)
     rows = []
     for tid, p in prepared.items():
         ans = answers.get(tid)
@@ -446,6 +525,12 @@ def cmd_report(a):
             continue
         pred = str(ans.get("answer") or "")
         metrics = score_answer(pred, p.get("reference") or [], source=p.get("source", ""))
+        if entity_map is not None and str(p.get("source", "")).startswith("recsys_redial"):
+            pred_ids = _parse_recsys_predictions(pred, entity_map)
+            gold_ids = _flatten_answers(p.get("reference") or [])
+            rec = _recsys_recalls(pred_ids, gold_ids)
+            if rec:
+                metrics.update(rec)
         rows.append({
             "id": tid, "source": p.get("source"), "category": p.get("category"),
             "refused": bool(ans.get("refused")) or pred.upper().startswith("INSUFFICIENT"),
@@ -467,6 +552,10 @@ def cmd_report(a):
         if any("eventqa_recall" in r for r in rs):
             ev = [r for r in rs if "eventqa_recall" in r]
             out["eventqa_recall"] = round(sum(bool(r["eventqa_recall"]) for r in ev) / len(ev), 4)
+        for metric in ("recsys_recall@1", "recsys_recall@5", "recsys_recall@10"):
+            if any(metric in r for r in rs):
+                rv = [r for r in rs if metric in r]
+                out[metric] = round(sum(float(r[metric]) for r in rv) / len(rv), 4)
         return out
 
     by_source = collections.defaultdict(list)
@@ -526,6 +615,8 @@ def main(argv=None):
     rp = sub.add_parser("report")
     rp.add_argument("--prepared", required=True)
     rp.add_argument("--answers", required=True)
+    rp.add_argument("--entity-map", default=None,
+                    help="entity2id.json for recsys_redial recall@k scoring")
     rp.add_argument("--out", default=None)
     rp.set_defaults(func=cmd_report)
 

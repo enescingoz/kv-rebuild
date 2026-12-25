@@ -9,8 +9,8 @@ from memory.benchmarks.codex_eval import _lme_prepare, _parse_json_array, _reade
 from memory.benchmarks.longmemeval import evaluate_lme, ingest_lme, parse_lme_date
 from memory.benchmarks.locomo import evaluate_locomo, ingest_locomo, parse_date
 from memory.benchmarks.memoryagentbench import (
-    chunk_text, ingest_mabench, normalize_answer, score_answer,
-    split_facts, split_icl_examples,
+    _parse_recsys_predictions, _recsys_recalls, chunk_text, clean_movie_name,
+    ingest_mabench, normalize_answer, score_answer, split_facts, split_icl_examples,
 )
 from memory.embed import BgeEmbedder
 
@@ -167,6 +167,17 @@ class MemoryAgentBenchHelperTests(unittest.TestCase):
         miss = score_answer("Spain", ["France"])
         self.assertFalse(miss["exact_match"])
         self.assertEqual(miss["f1"], 0.0)
+
+    def test_recsys_parsing_and_recall(self):
+        name_to_id = {"zootopia": "11", "gladiator": "22", "aliens": "33"}
+        preds = _parse_recsys_predictions("1. Zootopia\n2. Gladiator extra", name_to_id)
+        self.assertEqual(preds, ["11"])
+        rec = _recsys_recalls(["11", "99", "22", "33", "88"],
+                              ["11", "22", "33"])
+        self.assertAlmostEqual(rec["recsys_recall@1"], 1 / 3)
+        self.assertAlmostEqual(rec["recsys_recall@5"], 1.0)
+        self.assertEqual(clean_movie_name("<http://dbpedia.org/resource/Water_(1985_film)>"),
+                         "Water")
 
     def test_synthetic_ingest(self):
         rows = [{

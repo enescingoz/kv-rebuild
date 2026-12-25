@@ -437,12 +437,17 @@ match, token F1, EventQA recall). Optional dependency:
 
 Observed direct runs use hash+BM25/trigram retrieval (no BGE indexing for the
 large MABench stores) and the Codex reader on public data only. The combined
-3,071 direct questions scored substring exact match **0.857** / exact 0.849 /
-mean F1 0.857; the mapped 300 `longmemeval_s*` questions from the full
-LongMemEval run scored substring 0.477 and LLM-judge 0.723. Ranking more top
-context chunks instead of spending budget on adjacent neighbours improved
-RULER-QA substring EM 0.610 → 0.760 and detective QA 0.620 → 0.817. EventQA
-used a tighter `--context-top-k 6 --context-evidence-chars 4000` budget.
+extraction/QA cells (3,071 questions) scored substring exact match **0.857** /
+exact 0.849 / mean F1 0.857; the mapped 300 `longmemeval_s*` questions from the
+full LongMemEval run scored substring 0.477 and LLM-judge 0.723; and
+`recsys_redial` (200 recommendation questions) scored recall@1 0.061 / recall@5
+0.121 / recall@10 0.179 using normalized exact title matching against
+`entity2id.json` (`report --entity-map ...`; the official scorer uses nearest
+edit-distance matching, so the recsys number is not directly comparable).
+Ranking more top context chunks instead of spending budget on adjacent
+neighbours improved RULER-QA substring EM 0.610 → 0.760 and detective QA
+0.620 → 0.817. EventQA used a tighter `--context-top-k 6
+--context-evidence-chars 4000` budget.
 
 | MemoryAgentBench cell | Questions | Substring EM | Exact EM | Mean F1 | Notes |
 |---|---:|---:|---:|---:|---|
@@ -451,12 +456,13 @@ used a tighter `--context-top-k 6 --context-evidence-chars 4000` budget.
 | FactConsolidation (all 8) | 800 | 0.651 | 0.650 | 0.651 | single-hop 0.982, multi-hop 0.320 |
 | ICL (5 datasets) | 500 | 0.928 | 0.926 | 0.926 | 0.890–0.950 per dataset |
 | detective_qa | 71 | 0.817 | 0.817 | 0.817 | LRU multiple-choice |
+| recsys_redial | 200 | — | — | — | recall@1 0.061 / @5 0.121 / @10 0.179 |
 
-Coverage is 3,371 / 3,671 QAs: all of the above direct cells are complete, plus
-300 `longmemeval_s*` questions mapped from the full LongMemEval run. The
-remaining `infbench_sum` (100 free-form summarization) and `recsys_redial`
-(200 recommendation) subsets need separate reader/scoring pipelines. Multi-hop
-retrieval is the main bottleneck in FactConsolidation and RULER-QA2.
+Coverage is 3,571 / 3,671 QAs (97.3%): all of the direct cells plus 300
+`longmemeval_s*` questions mapped from the full LongMemEval run. Only
+`infbench_sum` (100 free-form book summaries) remains and needs a separate
+map-reduce/summarization judge pipeline. Multi-hop retrieval is the main
+bottleneck in FactConsolidation and RULER-QA2.
 
 ## Reproducibility and data hashes
 
@@ -496,10 +502,10 @@ only aggregate metrics should be published.
   and the LoCoMo retrieval numbers above measure evidence recall rather than QA;
   the strong-reader LLM-judge scores use the same subscription model family for
   both reader and judge and are not independent leaderboard scores.
-  MemoryAgentBench covers 3,371 / 3,671 QAs (all extraction/retrieval cells
-  complete, LongMemEval_s* mapped); `infbench_sum` free-form summarization and
-  `recsys_redial` recommendation remain unrun, and external third-party
-  replication remains open.
+  MemoryAgentBench covers 3,571 / 3,671 QAs (all extraction/retrieval and ICL
+  cells complete, LongMemEval_s* mapped, recsys with approximate title-match
+  scoring); `infbench_sum` free-form summarization remains unrun, and external
+  third-party replication remains open.
 - LongMemEval multi-session aggregation and single-session preference remain
   the weakest QA categories; LoCoMo multi-hop and open-domain answers are also
   weak with the compact evidence pack, and wider evidence improves offline
