@@ -179,6 +179,35 @@ Use the five-excerpt file from the previous step. Keep all input packs and progr
   --out results/short5-4b-audit.json
 ```
 
+### Can a malformed answer trigger a wider read?
+
+**161/470 exact answers** in a [replay of 500 recorded decisions](../runs/research/compact-qa.json). We tried reading the five most relevant excerpts first, then expanding to the original prompt only on a formatting failure. An explicit refusal always stops the reader.
+
+| Policy | Exact | Exact with marked citations | Correct refusals / 30 | Guesses / 30 | Invalid / 500 | Estimated median |
+|---|---:|---:|---:|---:|---:|---:|
+| Original prompt with retry | 148 | 90 | 5 | 18 | 21 | 5.69 s |
+| Five excerpts, expand on invalid | **161** | **98** | 7 | 17 | 11 | **2.00 s** |
+| Original prompt with retry, check first | 148 | 90 | 15 | 14 | 12 | 8.51 s |
+| Five excerpts, expand on invalid, check first | 156 | 95 | **16** | **13** | **3** | 5.08 s |
+
+- **Check first** uses the [short reader's refusal](#can-the-same-reader-catch-missing-facts). We never return its uncited answer. It reduced expansions from 65 to 34. We use this option by default in the new function because it reduced guesses.
+- **What was replayed** · The two cited readers share the same checkpoint, retrieval and questions. The replay checks the linked source audits and uses only status and refusal flags for routing. Times sum the saved reader intervals for the selected calls. They exclude retrieval. We explored these choices after seeing the development results. A live, unseen evaluation is still needed.
+- **Try it** · The [live reader](../experiments/compact_qa.py) accepts the same authorized history as the [time-aware reader](time_memory.md). It enforces the timestamp cutoff and returns original excerpts with their archive spans. The replay uses the earlier unrestricted inputs, so those scores cannot be attributed to the time-filtered reader.
+
+```python
+from compact_qa import answer
+
+reply = answer(reader, tape, tok, bounds, dates, sessions, question, date)
+if reply["status"] == "answered":
+    print(reply["text"], [s["span"] for s in reply["sources"]])
+```
+
+Recompute the full table offline with the checked-in reports. No raw conversations or local model are needed for replay.
+
+```bash
+python experiments/compact_qa.py --reports runs/research --out results/compact-qa.json
+```
+
 ## Does a separate model help select messages?
 
 **MiniLM found marked evidence for 33 additional questions at five excerpts each** relative to word overlap. Both started with the same five conversations from BGE and Qwen search. This comparison measures excerpt selection. It tells us nothing about the accuracy of the generated answers.
