@@ -102,3 +102,21 @@ python experiments/quantity_trial.py --data data/longmemeval_s.json \
   --model "$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit" \
   --out results/quantity-real.json
 ```
+
+## Does the order of evidence change a date calculation?
+
+The [date selector](../experiments/event_choice.py) asks about each event separately. Qwen picks a source letter or X for missing evidence. The [trial](../experiments/event_choice_trial.py) reverses the order, relabels the same statements and maps both sets of choices back to their original sources. The calendar code checks the dates and computes the answer.
+
+- **Coverage before inference** · The [input audit](../runs/research/events-order-input.json) found a supported question form and at least one statement on 51 of 65 time questions. Of 55 questions with all evidence available by the cutoff, 44 reached selection and 29 had recognized dates in marked turns from all required sessions.
+- **Controls** · We compare the original order, the reverse order, requiring both to agree, [checking for missing evidence](paired_evidence.md) on the first choice and requiring both checks. The same time cutoff and 16-statement limit apply throughout. A letter gets selected by comparing scores only among permitted letters and X. The trial records how often the unconstrained winner was outside that set.
+- **Limits** · A refusal includes a missing choice, an unsupported question form, a tie or a calendar check that fails. An evidence match requires a marked turn in each required session. The answer still needs to pass the separate [unit check](duration_trial.md#did-it-get-the-duration-right). Source agreement alone cannot establish correctness.
+
+```bash
+reader="$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit"
+python experiments/event_choice_trial.py --data data/longmemeval_s.json \
+  --preflight --out results/events-order-input.json
+python experiments/event_choice_trial.py --synthetic --reader "$reader" \
+  --out results/event-choice-synthetic.json
+python experiments/event_choice_trial.py --data data/longmemeval_s.json \
+  --reader "$reader" --out results/event-choice-real.json
+```
