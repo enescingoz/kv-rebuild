@@ -381,3 +381,32 @@ python experiments/notes_twins.py --reader "$HOME/models/kv-rebuild/Qwen3-4B-Ins
 python experiments/claim_audit.py --fixtures experiments/fixtures/notes-unseen.json \
   --baseline results/notes-unseen-result.json --out results/claim-unseen-checked.json
 ```
+
+## Does the same reader work on different conversations?
+
+We froze the [compact reader](../experiments/compact_qa.py) and prepared **98 questions on ten LoCoMo histories**. The [input record](../runs/research/locomo-input.json) binds the code, tokenizer, archive, question sample and order before inference. The [preflight process](../runs/research/locomo-input.time) peaked at 0.42 GB. It checked the archive and ran no model.
+
+| Archive contents | Verified |
+|---|---:|
+| Token IDs recovered in order | 4,194,304 |
+| Conversation tokens | 195,885 |
+| Sessions and human messages | 272 and 5,882 |
+| Token tape | 3,053,279 bytes |
+| Serialized session ranges and turn lengths | 26,593 bytes |
+
+- **Scope** · The [trial](../experiments/conversation_transfer.py) places the ten histories at different offsets in the original Python input. The rest of the 4M tokens are filler. A question can access only its own conversation. The reader restores it from token ranges, ranks the sessions, chooses five and reads selected excerpts. This measures scoped memory. It cannot establish unrestricted retrieval across all four million positions.
+- **Input** · Both people are human speakers. Each statement retains a name and the original text. We omit pictures, automatic captions, observations and summaries. Each question uses the timestamp of the last session with messages in that history. Standalone dates with no messages are ignored.
+- **Sampling** · Take two questions in each available category per history, ordered by a fixed hash of conversation and question indices. One history has no category 3 questions. The model receives neither categories nor gold evidence. The experiment covers 78 ordinary and 20 adversarial questions.
+- **Scoring** · Freeze decisions before comparing them with the annotations. Record normalized exact match, word F1, all annotated message IDs cited and explicit refusals on category 5. Malformed responses fail. These local rules and text-only inputs differ from the [LoCoMo paper](https://aclanthology.org/2024.acl-long.747/) and [upstream evaluator](https://github.com/snap-research/locomo/blob/3eb6f2c585f5e1699204e3c3bdf7adc5c28cb376/task_eval/evaluation.py).
+- **Data** · Download the [pinned upstream data](https://github.com/snap-research/locomo/tree/3eb6f2c585f5e1699204e3c3bdf7adc5c28cb376/data) separately. Keep the input and progress file private. Only aggregate metrics and fingerprints belong in the repository.
+
+```bash
+mkdir -p results "$HOME/datasets/locomo"
+file="$HOME/datasets/locomo/locomo10.json"
+curl -fsSL https://raw.githubusercontent.com/snap-research/locomo/3eb6f2c585f5e1699204e3c3bdf7adc5c28cb376/data/locomo10.json -o "$file"
+python experiments/conversation_transfer.py --data "$file" \
+  --preflight --out results/locomo-input.json
+/usr/bin/time -lo results/locomo-98.time python experiments/conversation_transfer.py \
+  --data "$file" --reader "$HOME/models/kv-rebuild/Qwen3-4B-Instruct-2507-4bit" \
+  --preflight-record results/locomo-input.json --out results/locomo-98.json
+```
