@@ -93,7 +93,16 @@ python experiments/attention_inputs.py --directory results/checked-4m/cache \
 
 ## Dense extensions beyond the 1M anchor
 
-Each row records a completed build and reader. Numerical verification requires a separate two-head reference. See [the current verification status](status-attention.md).
+**1,310,720 positions verified.** The two-head reference checked the [1,048,576-position anchor](../runs/overnight/million-build.json) before reusing it. It recomputed the next 262,144 positions independently. The original prefix has sampled hidden checks. Each extension checks every new final hidden row. [Latest status](status-attention.md)
+
+| Reference boundary | K/V digests | New final rows | Greedy IDs | Prompt hidden values | Logits | Reference peak |
+|---|---:|---:|---:|---:|---:|---:|
+| [After 1,310,720](../runs/research/attention-1310720.json) | [56/56](../runs/research/audit-1310720.json) | [262,144/262,144](../runs/research/hidden-1310720.json) | 12/12 | 66,048 | 1,823,232 | [2.36 GB](../runs/research/audit-1310720.time) |
+
+- **Exactness** · Both tensors matched at every layer. Three prompts started after the whole prefix. At all four steps per prompt we compared the greedy ID and SHA-256 digests of the BF16 normalized hidden rows and vocabulary logits. This tests those predictions on extrapolated positions.
+- **Answer quality** · At 1,310,720 positions the 12 predictions contained only five distinct token IDs. Six were double newlines. These four-step continuations demonstrate numerical agreement. They provide no evidence of reliable answers about the entire history.
+- **Reference** · The first [link](../runs/research/chain-1310720.json) used the original decoder blocks and both K/V heads together. Its process took 10,947.30 s. It shared checked anchor data with the reader. This run did not independently recompute the first million positions from zero.
+- **Recheck the saved evidence** · Run `python3 experiments/attention_evidence.py --directory runs/research --through 1310720` with the standard library. The checker verifies file relationships and reported measurements. The [anchored command](#run-a-checked-build-with-one-command) reruns inference.
 
 | Prefix | Peak build | Packed K/V | Peak reader | First prediction | Four predictions | Reader process |
 |---:|---:|---:|---:|---:|---:|---:|

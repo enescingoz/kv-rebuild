@@ -13,6 +13,7 @@ REPORTS = evidence.RUNS / "research"
 NATIVE = evidence.RUNS / "overnight/native-reference.json"
 ROOT = evidence.RUNS / "overnight/million-build.json"
 BUILT = 1310720
+VERIFIED = 1310720
 
 
 def measured(name, source):
@@ -22,6 +23,47 @@ def measured(name, source):
 
 
 class DenseResults(unittest.TestCase):
+    def test_published_reference_chain(self):
+        verified = evidence.verify(REPORTS, VERIFIED)
+        self.assertEqual(
+            verified["independent_rows_after_anchor"], VERIFIED - evidence.BASE
+        )
+        self.assertEqual(verified["archive_ids_verified"], evidence.FULL)
+        self.assertEqual(verified["archive_bytes_on_disk"], 2930444)
+        self.assertTrue(verified["reader_passed"])
+        self.assertEqual(verified["full_4m_reader_passed"], VERIFIED == evidence.FULL)
+        self.assertTrue(verified["timing_files_complete"])
+        self.assertEqual(verified["build_measurement_conflicts"], [1310720])
+        for row in verified["boundaries"]:
+            n = row["tokens"]
+            report = evidence.read(REPORTS / f"attention-{n}.json")
+            self.assertEqual(evidence.verify(REPORTS, n), report)
+            self.assertEqual(report["boundaries"][-1], row)
+            self.assertEqual(row["matched_raw_hidden_rows"], evidence.STEP)
+            self.assertEqual(row["matched_kv_digests"], 56)
+            self.assertEqual(row["matched_predictions"], 12)
+            self.assertEqual(row["matched_hidden"], 66048)
+            self.assertEqual(row["matched_logits"], 1823232)
+            self.assertEqual(row["matched_normalized_boundary_values"], 1572864)
+            self.assertEqual(row["matched_boundary_logits"], 303872)
+            ref = report["timings"]["validation"][f"audit-{n}.time"]
+            self.assertEqual(
+                cells("docs/full_reference.md", f"After {n:,}"),
+                [
+                    "56/56",
+                    "262,144/262,144",
+                    "12/12",
+                    "66,048",
+                    "1,823,232",
+                    gb(ref["peak_bytes"]),
+                ],
+            )
+
+    def test_first_extension_has_little_output_diversity(self):
+        probe = evidence.read(REPORTS / "probe-1310720-after.json")
+        ids = [s["token"] for b in probe["branches"] for s in b["scores"]]
+        self.assertEqual((len(ids), len(set(ids)), ids.count(271)), (12, 5, 6))
+
     def test_reference_checkpoint_reopens_only_committed_rows(self):
         n, depth = 1310720, 11
         report = evidence.read(REPORTS / "inspect-1310720-layer-11.json")
@@ -35,6 +77,9 @@ class DenseResults(unittest.TestCase):
         self.assertEqual(report["inputs"], state["inputs"])
         self.assertEqual(report["inputs"]["build"], build_key)
         self.assertEqual(report["layer_seconds"], sum(state["times"]))
+        audit = evidence.read(REPORTS / f"audit-{n}.json")
+        self.assertEqual(state["times"], audit["layer_seconds"][:depth])
+        self.assertEqual(state["hashes"], audit["layer_sha256"][:depth])
         self.assertEqual(state["hashes"], evidence.pairs(build["segments"][-1])[:depth])
         self.assertNotIn("reader_passed", report)
         with tempfile.TemporaryDirectory() as tmp:

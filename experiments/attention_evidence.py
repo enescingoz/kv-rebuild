@@ -513,6 +513,9 @@ def verify(
         check_build(build, previous, n, native_hash)
         require(probe["build_sha256"] == hashes["build"], f"Unbound reader at {n}")
         summary = summarize(build, probe, audit, hidden, n - STEP, n)
+        # A partial export has a prefix identity. The actual cache directory
+        # always retains the entire 4M tape, even at an earlier milestone.
+        summary["prefix_tape_bytes"] = summary.pop("history_bytes")
         check_reader(build, probe, n)
         check_reference(build, audit, hidden, n, parent_hash, hashes, native_hash)
         if n in READBACKS:
@@ -549,6 +552,10 @@ def verify(
         summary.update(
             sha256=hashes,
             build_measurements=build_stats,
+            matched_kv_digests=sum(len(pair) for pair in audit["layer_sha256"]),
+            matched_raw_hidden_rows=hidden["raw_final_rows"],
+            matched_normalized_boundary_values=hidden["normalized_values"],
+            matched_boundary_logits=hidden["logits"],
             input_sha256=build["identity"]["input_sha256"],
             tape_sha256=build["identity"]["tape_sha256"],
             manifest_sha256=build["manifest_sha256"],
@@ -596,6 +603,7 @@ def verify(
         "native_sha256": native_hash,
         "input_proof_sha256": INPUT_HASH,
         "archive_ids_verified": FULL,
+        "archive_bytes_on_disk": PREFIXES[FULL][0],
         "anchor_tokens": BASE,
         "independent_rows_after_anchor": through - BASE,
         "reader_limit_bytes_exclusive": LIMIT,
