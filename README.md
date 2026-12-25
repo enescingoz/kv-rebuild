@@ -1,37 +1,66 @@
 # KV Rebuild
 
-**1.31M tokens with full attention in 2.25 GB of RAM.**<br>
-**4M tokens with local attention. The entire token history fits in 2.93 MB.**
+[@tactical_nook’s 4M test](https://x.com/tactical_nook/status/2135265493003153598) reported [7 MB of active key–value (KV) cache](https://pbs.twimg.com/media/HaH8gDoWEAAR2pd.png?name=orig). We built KV Rebuild to test that target on a laptop and keep old passages searchable after they leave the cache.
 
-Qwen2.5-1.5B · MLX · M5 MacBook Air · No retraining
+> We streamed **4,194,304 tokens** of Python through **Qwen2.5-1.5B on an M5 MacBook Air** at **3.44 GB peak RAM**. With local attention, the active cache and archive together used **5.57 MB**, below the **7 MB** target. We recovered **every input token** and rebuilt past local KV states on demand.
+>
+> At **1,310,720 tokens**, we ran **full attention**. The model and full cache would take an estimated **40.67 GB** in RAM. Loading one layer at a time from disk kept peak inference RAM at **2.25 GB**. We matched **all 12 tested predictions exactly** without rerunning the entire history for each question.
+>
+> **Open source. Reproducible. No retraining required.**
 
 | Tokens · attention | Full attention in RAM (est.) | KV Rebuild peak RAM | Context storage |
 |---|---:|---:|---|
 | [1,310,720 · Full](docs/full_reference.md#dense-extensions-beyond-the-1m-anchor) | 🔴 **40.67 GB** | 🟢 [**2.25 GB**](runs/research/probe-1310720-after.time) | **28.20 GB** KV on disk |
 | [4,194,304 · Local](docs/method.md#memory-at-4m-tokens) | 🔴 **123.35 GB** | 🟢 [**3.44 GB**](runs/continuous.time) | **5.57 MB** archive + active KV |
 
-Estimates count BF16 weights + full KV. Process peaks include runtime overhead and exclude the system file cache.
-
-- **1.31M** · Read keys and values from disk without rerunning the input. [11.31 s](runs/research/probe-1310720-after.json) median to first prediction after setup.
-- **4M** · **2.93 MB** Python archive + **2.64 MB** active KV (92 positions). [Full attention at 4M is in progress.](docs/status-attention.md)
+- **4M local attention** · **2.93 MB** for the token archive + **2.64 MB** for 92 active positions. A [full BF16 KV cache](docs/method.md#memory-at-4m-tokens) alone would take **120.26 GB**.
+- **RAM** · Estimates include model weights and full KV. Measured process peaks include runtime overhead and exclude the system file cache.
 
 ## What have we verified?
 
-- [**4,194,304/4,194,304** token IDs](docs/method.md#storage-and-validation) recovered in order.
-- [**71/71** sampled local KV states](docs/method.md#full-run-on-python-source) rebuilt bit for bit.
-- [**28/28** layers and **12/12** predictions](runs/research/attention-1310720.json) matched the 1.31M full-attention reference.
-- [**32/32** synthetic job lookups](docs/replay.md) returned the right code or color in **552 ms** (median).
-- [**61/64** paraphrased questions](docs/semantic_rewind.md) led to the right passage in 4M tokens.
+| Feature | Evidence | Status | Proof |
+|---|---|---|---|
+| **Full attention** | • **28/28** layers matched at 1.31M<br>• **12/12** predictions and **1,823,232** logits matched | 🟢 1.31M verified<br>🟡 [4M in progress](docs/status-attention.md) | [Results](docs/full_reference.md#dense-extensions-beyond-the-1m-anchor) · [Run](docs/full_reference.md#run-a-checked-build-with-one-command) |
+| **Lossless storage** | • **4,194,304/4,194,304** IDs restored in order<br>• Checked against **961** Python files | 🟢 Verified | [Results](runs/research/inputs-4194304.json) · [Run](docs/full_reference.md#verify-the-4m-input-without-a-model-forward-pass) |
+| **Local KV replay** | • **71/71** sampled states matched bit for bit<br>• At most **1,920** positions replayed per block | 🟢 Verified | [Results](docs/method.md#full-run-on-python-source) · [Run](docs/method.md#continuous-audit-and-restart) |
+| **Search across 4M** | • **32/32** exact-ID questions answered correctly<br>• [**61/64**](runs/overnight/semantic-stream.json) passages found by paraphrase (**95.3%**) | 🟢 Tested | [IDs](docs/replay.md) · [Paraphrases](docs/semantic_rewind.md) |
+| **Conversation history** | • Private archive · **28,675 messages**, **8.22M tokens**<br>• Citations reopen the original text byte for byte | 🟢 Verified | [Results](docs/memory_system.md#benchmark-snapshot) · [Try it](docs/memory_system.md#quick-start) |
+| **Answers from memory** | • **84.4%** on LongMemEval-S<br>• **71.7%** on LoCoMo | 🟢 Benchmarked | [Scores](docs/benchmarks.md#reliable-long-term-memory-goal-1) · [Run](docs/memory_system.md#strong-reader-evaluation-through-codex-cli-public-benchmarks-only) |
 
-## Long-term memory
+- **Memory scores** · LongMemEval-S and LoCoMo used an external reader and a separate judge. The 95.3% result measures passage retrieval.
+- **Full attention** · We extrapolated beyond Qwen’s 131,072 positions. Predictions matched the reference even when the model repeated itself.
 
-- Search chats and notes locally. [Reopen each citation](docs/memory_system.md#quick-start) word for word.
-- Verified [**28,675 messages** · **8.22M tokens**](docs/memory_system.md#benchmark-snapshot) from a private history.
-- An external reader scored [**84.4%** on LongMemEval-S and **71.7%** on LoCoMo](docs/memory_system.md#strong-reader-evaluation-through-codex-cli-public-benchmarks-only) with a separate judge.
+<details>
+<summary>What did our first 4M cache-only test recover?</summary>
 
-## Quick start
+In a separate [cache-only test](docs/kv-only.md#one-continuous-stream), we hid five codes in 4M synthetic tokens. The selector kept five passages.
 
-[Setup and 8K demo](docs/method.md#reproduce) · [Run local memory](docs/memory_system.md#requirements) · [Connect via MCP](docs/memory_system.md#mcp-tools) · [Reproduce 1.31M](docs/full_reference.md#run-a-checked-build-with-one-command) · [All benchmarks](docs/benchmarks.md)
+- [**5/5** codes](runs/kv_only/stream.json) recovered with the original questions.
+- [**3/5**](runs/kv_only/replay.json) recovered after rewording.
+- [**0/5**](docs/kv-only.md#test-recall-after-a-restart) recovered after removing those passages.
+
+That test measured recall of five facts. The lossless archive keeps every input ID. Its size depends on the input. [Random IDs](docs/method.md#storage-and-validation) needed **9.03 MB** for the archive alone.
+
+</details>
+
+## How fast is a query?
+
+- **4M lookup** · [552 ms](docs/replay.md#time-from-question-to-answer) median to answer a synthetic job-ID question from a prepared archive, with Qwen loaded.
+- **1.31M full attention** · [11.31 s](runs/research/probe-1310720-after.json) median to first prediction after setup. Each prediction reads **28.20 GB** of packed KV.
+
+## Check the results
+
+[4M raw results](runs/continuous.json) · [RAM log](runs/continuous.time) · [Lookup timings](runs/comparisons/lookups.json) · [1.31M verification](runs/research/attention-1310720.json) · [All benchmarks](docs/benchmarks.md)
+
+Audit the saved reports with Python 3.11+ from the repository root. No GPU or model download required.
+
+```bash
+PYTHONPATH=experiments python3 -m unittest test_benchmark_tables test_attention_results
+```
+
+To use KV Rebuild with your own data, [import chats and notes](docs/memory_system.md#quick-start) and search them locally.
+
+[MLX setup and 8K demo](docs/method.md#reproduce) · [Repeat the 4M stream](docs/method.md#continuous-audit-and-restart) · [Run local memory](docs/memory_system.md#requirements) · [Connect via MCP](docs/memory_system.md#mcp-tools)
 
 <details>
 <summary>Full-attention checks at 1.31M and 131K tokens</summary>
@@ -74,4 +103,4 @@ Both runs used full attention at Qwen's configured limit.
 
 </details>
 
-[BSD with attribution](LICENSE) · Please cite [KV Rebuild](CITATION.cff) · [Inspiration](https://x.com/tactical_nook/status/2135265493003153598)
+[BSD with attribution](LICENSE) · Please cite [KV Rebuild](CITATION.cff)
