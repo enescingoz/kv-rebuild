@@ -1378,6 +1378,37 @@ class IndependentChecks(unittest.TestCase):
 
 
 class SegmentControls(unittest.TestCase):
+    def test_synthetic_capacity_is_separate_from_equivalence(self):
+        stress = json.loads((DATA / "capacity-4m.json").read_bytes())
+        build = (DATA / "seg-1048576.json").read_bytes()
+        source = json.loads(build)
+        self.assertIs(stress["synthetic_repeated_kv"], True)
+        self.assertIs(stress["history_equivalence_checked"], False)
+        self.assertEqual(stress["build_sha256"], sha256(build).hexdigest())
+        self.assertEqual(
+            stress["audit_sha256"],
+            sha256((DATA / "prefix-audit-1048576.json").read_bytes()).hexdigest(),
+        )
+        self.assertEqual(stress["source"], source["identity"])
+        self.assertEqual(stress["unique_packed_bytes"], source["packed_bytes"])
+        copies, steps = stress["copies"], stress["steps"]
+        self.assertEqual((copies, steps, stress["layers"]), (4, 2, 28))
+        self.assertEqual(stress["heads_read"], steps * 2 * stress["layers"])
+        self.assertEqual(
+            stress["logical_positions"], copies * source["tokens_verified"]
+        )
+        self.assertEqual(
+            stress["logical_packed_bytes"], copies * steps * source["packed_bytes"]
+        )
+        self.assertEqual(
+            stress["decoded_bytes"], copies * steps * stress["source"]["kv_bytes"]
+        )
+        self.assertEqual(round(stress["first_s"], 2), 43.84)
+        self.assertEqual(round(stress["seconds"] - stress["first_s"], 2), 23.92)
+        measured = (DATA / "capacity-4m.time").read_text().splitlines()
+        (peak,) = [int(s.split()[0]) for s in measured if "peak memory footprint" in s]
+        self.assertEqual(round(peak / 1e9, 2), 3.00)
+
     def test_million_token_scaling_costs(self):
         build = DATA / "seg-1048576.json"
         run = json.loads(build.read_bytes())

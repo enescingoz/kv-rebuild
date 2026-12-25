@@ -372,6 +372,21 @@ Run before extending the 1M checkpoint. Supply the same reports used in the [pre
 
 ## Can the decoder run all 28 layers with 4M-sized buffers?
 
+**Yes, on repeated KV.** The [test process](../runs/research/capacity-4m.time) peaked at **3.00 GB**. This measures whether the buffers fit. Only the [first layer](first_layer.md#can-both-heads-fit-at-4m) has been independently verified with the real 4M input at that length.
+
+| [One synthetic request](../runs/research/capacity-4m.json) | Measured |
+|---|---:|
+| Distinct input positions / positions after repetition | 1,048,576 / 4,194,304 |
+| Decoder layers / generated steps | 28 / 2 |
+| Open and validate the 1M cache | 12.98 s |
+| First prediction after setup, 13-token prompt | 43.84 s |
+| Additional time for the second prediction | 23.92 s |
+| Reading and unpacking KV across both steps | 41.49 s of 67.76 s |
+| Logical compressed / decoded data across both steps | 180.50 GB / 240.52 GB |
+| Peak MLX allocation / process footprint | 2.71 GB / 3.00 GB |
+
+This single request measures neither sustained throughput nor the median across the three standard prompts. The timing includes loading staged weights. Other processes shared the Mac.
+
 The [capacity test](../experiments/reader_capacity.py) reuses the [verified 1M build](full_reference.md#two-independent-builds-at-1048576-tokens). It can run while a longer history is being built if it has its own immutable copy of the 1M manifest and all referenced files. Run it before extending the 1M directory when reproducing from scratch.
 
 - **Synthetic input** · At each layer, fill one head's two BF16 buffers by rereading its 1M keys and values four times. These rows repeat old rotary positions and hidden states. No coherent four-million-token input produced this KV. This exercise cannot test fidelity or answer quality.
