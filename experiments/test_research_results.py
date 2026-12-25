@@ -12,6 +12,56 @@ DATA = ROOT / "research"
 
 
 class ReaderControl(unittest.TestCase):
+    def test_privileged_turn_selection(self):
+        frozen = DATA / "marked-input.json"
+        report = json.loads((DATA / "marked-402.json").read_bytes())
+        self.assertEqual(report["frozen"], sha256(frozen.read_bytes()).hexdigest())
+        self.assertEqual(report["inputs"], json.loads(frozen.read_bytes()))
+        base = report["inputs"]
+        self.assertEqual(
+            base["trial"],
+            sha256((DATA / "strict-reader.json").read_bytes()).hexdigest(),
+        )
+        self.assertEqual(sum(base["groups"].values()), 500)
+        self.assertEqual(base["groups"]["incomplete"], 27)
+        values = report["results"]
+        all_rows = values["total"]
+        self.assertEqual(all_rows["rows"], 402)
+        self.assertEqual(all_rows["shown_marked"], all_rows["rows"])
+        for field in ("exact", "exact_marked"):
+            self.assertEqual(
+                all_rows["original_" + field], base["reference"]["complete"][field]
+            )
+            for v in values.values():
+                self.assertEqual(
+                    v[field],
+                    v["original_" + field] + v[field + "_gained"] - v[field + "_lost"],
+                )
+        for k in (
+            "rows",
+            "original_exact",
+            "original_exact_marked",
+            "exact",
+            "exact_marked",
+            "marked",
+            "invalid",
+            "unknown",
+        ):
+            self.assertEqual(all_rows[k], values["shown"][k] + values["missed"][k])
+            self.assertEqual(
+                all_rows[k],
+                sum(
+                    t[k]
+                    for g, t in values.items()
+                    if g not in {"shown", "missed", "total"}
+                ),
+            )
+        self.assertEqual((all_rows["exact"], all_rows["exact_marked"]), (161, 128))
+        multi = values["multi-session"]
+        self.assertEqual(
+            (multi["rows"], multi["original_exact"], multi["exact"]), (111, 21, 46)
+        )
+
     def test_restricted_memory_and_absence(self):
         trial = DATA / "strict-reader.json"
         base = json.loads(trial.read_bytes())["results"]["restricted"]

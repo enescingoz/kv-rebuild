@@ -245,6 +245,29 @@ python experiments/marked_turns.py "${inputs[@]}" "${checks[@]}" "${base[@]}" \
   --reader "$reader" --out results/marked-402.json
 ```
 
+### How much did the marked messages help?
+
+**The reader gained 47 exact answers and lost 23.** All 402 questions in this [paired comparison](../runs/research/marked-402.json) had at least one marked turn per required session. Both prompts used the same frozen Qwen3-4B model and question time.
+
+| Same questions | Ordinary prompt, exact | Marked messages, exact | Ordinary, exact with citations | Marked, exact with citations |
+|---|---:|---:|---:|---:|
+| **All 402** | **137** | **161** | **91** | **128** |
+| Marked evidence already shown, 360 | 135 | 154 | 91 | 124 |
+| At least one marked session missed, 42 | 2 | 7 | 0 | 4 |
+
+| Question type | Count | Ordinary, exact | Marked, exact | Gained / lost |
+|---|---:|---:|---:|---:|
+| Across sessions | 111 | 21 | 46 | 29 / 4 |
+| Dates or durations | 72 | 8 | 7 | 2 / 3 |
+| Changed facts | 69 | 33 | 34 | 10 / 9 |
+| User messages | 64 | 46 | 45 | 3 / 4 |
+| Assistant messages | 56 | 29 | 29 | 3 / 3 |
+| Preferences | 30 | 0 | 0 | 0 / 0 |
+
+- **Interpretation** · Filtering to marked messages helped most when the answer spanned conversations. Even when the original prompt already covered all required sessions, exact answers increased by 19. The shorter inputs also removed context, which could explain some losses. This experiment cannot isolate the effect of each change.
+- **Scoring** · Mean word F1 rose from 43.64% to 52.95%. The control answered 394 questions, declined eight and had no malformed replies. Complete marked citations rose from 203 to 320. A marked message can still support the wrong conclusion. Literal equality cannot score a recommendation against a personalization rubric.
+- **Cost** · The control used 752 preselected messages. Its [process peak](../runs/research/marked-402.time) was 3.75 GB. Median generation time was 1.46 s on a shared GPU. This excludes live search. A real system needs to choose messages without access to the benchmark annotations.
+
 ### Prepare replies for LongMemEval evaluation
 
 The [local exporter](../experiments/judge_export.py) checks the saved answers against the paired trial and writes the [official input format](https://github.com/xiaowu0162/LongMemEval/blob/main/README.md#L76-L90). It performs no remote evaluation. Keep both files private. The upstream evaluation script sends the question, reference and proposed answer to the selected judge.
