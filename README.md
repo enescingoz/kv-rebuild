@@ -1,14 +1,30 @@
 # KV Rebuild
 
-**4 million tokens on a MacBook Air · 5.57 MB for Python history and active local KV · 3.44 GB peak memory**
+**Full attention over 1,310,720 tokens on an M5 MacBook Air**
 
-KV Rebuild tests **on-demand KV cache reconstruction** with Qwen2.5-1.5B and MLX on Apple Silicon. The 4M run used local attention. Full attention at 4M remains an open experiment.
+| Qwen2.5-1.5B · BF16 | Fully in RAM, estimated | KV Rebuild, measured |
+|---|---:|---:|
+| **Inference RAM at 1,310,720 tokens** | 🔴 **40.67 GB** | 🟢 [**2.25 GB peak**](runs/research/probe-1310720-after.time) |
+| Packed KV on disk | — | [**28.20 GB**](runs/research/seg-1310720.json) |
 
-- [**Stream**](docs/method.md) Python source through Qwen with local attention. Keep at most 92 positions in the active key–value (KV) cache.
-- **Save** every token ID in a lossless archive as older KV entries leave the cache.
-- **Rebuild** a block anywhere in the stream by replaying [at most 1,920 input positions](docs/method.md#why-a-seek-works).
+- **Fully in RAM** · [3.09 GB of weights + 37.58 GB of unpacked KV](docs/full_reference.md#dense-extensions-beyond-the-1m-anchor), before runtime overhead.
+- **KV Rebuild** · MLX loads one layer of weights and one key–value (KV) head at a time. The process peak includes weights, buffers and runtime. It excludes the system file cache.
+- **Trade-off** · Each prediction scans all 28.20 GB of packed KV without running the model over the input again.
 
-[Run the demo](docs/method.md#reproduce) · [Reconstruction code](experiments/cone.py) · [All benchmarks](docs/benchmarks.md) · [Check the numbers](docs/benchmarks.md#check-the-numbers) · [Cite](CITATION.cff)
+| 1,310,720-token benchmark | Result |
+|---|---:|
+| [Median time after setup, first prediction / four predictions](runs/research/probe-1310720-after.json) | 11.31 s / 29.25 s |
+| [Layers with matching KV digests](runs/research/audit-1310720.json) | 🟢 **28/28** |
+| [New final hidden rows matched](runs/research/hidden-1310720.json) | **262,144/262,144** |
+| [Greedy predictions matched across three prompts](runs/research/chain-1310720.json) | 🟢 **12/12** |
+| [BF16 logits / hidden values matched by digest](runs/research/attention-1310720.json) | **1,823,232 / 66,048** |
+
+- **Verification** · A two-head reference reused the [verified 1,048,576-token prefix](docs/full_reference.md#two-independent-builds-at-1048576-tokens), recomputed the next 262,144 positions and checked four predictions per prompt.
+- **Limit** · Qwen is configured for 131,072 positions. We extrapolated beyond that window. The outputs were repetitive, so the matches establish numerical agreement only.
+
+[Benchmark and test results](docs/full_reference.md#dense-extensions-beyond-the-1m-anchor) · [Reproduce the run](docs/full_reference.md#run-a-checked-build-with-one-command) · [All benchmarks](docs/benchmarks.md) · [Cite](CITATION.cff)
+
+**Separate 4M experiment** · With [local attention](docs/method.md), we saved every Python token ID and kept at most 92 KV positions. The archive and active KV used **5.57 MB** together. The process peaked at **3.44 GB**. [Full attention at 4M is in progress.](docs/status-attention.md)
 
 ## What have we verified?
 
@@ -20,9 +36,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** with Qwen2.5-1.5B and MLX
 | [Skip full-history inference at a known offset](docs/direct_seek.md) | At most **1,920** input positions replayed. **192/192** predictions matched at six checkpoints | 🟢 Verified |
 | [Integrated search and inference (A+B)](docs/public_qa.md#live-search-rewind-and-inference) | **38/39** evidence hits on single-session questions. **4.12 GB** peak, **1.51 s** median through four predictions | 🟢 Demonstrated |
 | [Reliable general memory](docs/time_memory.md#did-the-reader-use-later-messages) | With a strict time cutoff, **360/429** eligible prompts included marked evidence from every required session. **140** answers matched the reference text, **91** also cited all required sessions with marked turns. | 🟡 Open |
-| [Full-attention equivalence at 4M](docs/full_reference.md#predictions-after-each-verified-prefix) | At **1,048,576** extrapolated positions, **28/28** KV layers and **12/12** predictions matched. At 4M we have checked [the first layer](docs/first_layer.md#can-both-heads-fit-at-4m). | 🔴 Open |
-
-**What does exact inference cost?** At [1M tokens](docs/full_reference.md#what-does-a-query-cost-at-1m), the reader peaked at **2.00 GB** of process memory, read **22.56 GB** of packed KV per prediction and took **26.39 s** to produce the first token after setup. It skipped rerunning the model over the prefix. [How we test the 4M claim](docs/full_reference.md#what-would-count-as-a-4m-result)
+| [Full-attention equivalence at 4M](docs/full_reference.md#dense-extensions-beyond-the-1m-anchor) | At **1,310,720** extrapolated positions, **28/28** K/V layers and **12/12** predictions matched a two-head reference anchored at 1M. At 4M we have checked [the first layer](docs/first_layer.md#can-both-heads-fit-at-4m). | 🔴 Open |
 
 - [**Search a shared 4M timeline**](docs/timeline.md#what-changes-when-we-search-for-the-relationship) · **17/32** fresh synthetic stories passed five checks each, up from **9/32** with word search. The new reader made four stale guesses. The archive and both indexes used **5.57 MB** on repetitive text.
 - [**Two facts after an update**](docs/bridge_memory.md#do-the-fixes-carry-over-to-new-stories) · On 40 fresh synthetic stories, a dated join got **131/200** answers with both source quotes and declined **154/160** missing facts. Six stale answers came from two missed names.
@@ -83,7 +97,8 @@ We tested three 512-token Python blocks after **262,144 earlier tokens**, twice 
 - **At [786,432 tokens](docs/scaling.md#extending-to-786432)**, the packed build covered all 28 layers and used **16.92 GB** on disk. Unmodified Qwen scored [4.50%](docs/position_quality.md) on the three Python blocks.
 - **At [917,504 tokens](docs/attention_checks.md#what-survives-a-full-disk-read)**, we decoded **19.74 GB** of packed KV. All **392/392** saved fingerprints matched across 28 layers and seven checkpoints. This checks storage integrity.
 - **At [1,048,576 tokens](docs/full_reference.md#predictions-after-each-verified-prefix)**, two builds agreed on all **28 layers**. The decoder matched **1,823,232 logits** by digest. [Split-head queries](docs/full_reference.md#what-does-a-query-cost-at-1m) peaked at **2.00 GB** with **22.56 GB of KV on disk**. Median time to first prediction was **26.39 s** after setup.
-- **Longest build.** An [earlier dense run](docs/staged_attention.md) reached **1,179,648 tokens** using **33.82 GB** of KV files. Its extended checks reused historical KV.
+- **At [1,179,648 tokens](docs/staged_attention.md)**, an earlier dense run used **33.82 GB** of KV files. Its extended checks reused historical KV.
+- **At [1,310,720 tokens](docs/full_reference.md#dense-extensions-beyond-the-1m-anchor)**, all [560 packed KV checks](runs/research/readback-1310720.json) passed across ten segments. The reader opened the archive in **13.51 s**. A separate 512-row control took **19.72 s** before the three prompts.
 
 **Which path should I use?**
 
@@ -163,9 +178,17 @@ The [uninterrupted run](runs/dev/continuous-full.json) peaked at **3.48 GB**. It
 
 ## Try it yourself
 
+- [Reproduce full attention at 1.31M](docs/full_reference.md#run-a-checked-build-with-one-command) · Add `--through 1310720` to the 4M command on Apple Silicon.
+- [Check the saved results](experiments/test_attention_results.py) · On macOS or Linux with Python 3.11+, run the following from the repo root. No model or GPU required.
+
+```bash
+python3 experiments/attention_evidence.py --directory runs/research --through 1310720
+PYTHONPATH=experiments python3 -m unittest test_attention_results
+```
+
 - [Exact quote lookup](docs/passage_use.md#reproduce-the-scan) · Try the 4M scan or supply your own token cues.
 - [8K demo](docs/method.md#reproduce) · Two different access codes leave [identical cached states](runs/distinguish.json). Replay recovers both.
-- [4M benchmark](docs/method.md#continuous-audit-and-restart) · Verify every token, compare states and measure peak memory.
+- [4M local-attention benchmark](docs/method.md#continuous-audit-and-restart) · Verify every token, compare states and measure peak memory.
 
 Run the checks with the [pinned environment and base weights](docs/method.md#reproduce). The suite audits the saved measurements and runs short model controls. The linked benchmark commands above regenerate the long runs.
 

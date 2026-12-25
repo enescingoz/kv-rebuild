@@ -38,17 +38,81 @@ python experiments/dense_run.py --directory results/checked-small \
 
 The [small run](../runs/research/dense-run-small.json) matched **12/12** predictions at 2,048 tokens and **12/12** at 3,072. Each comparison covered 1,823,232 logits and 66,048 hidden values. The largest of ten measured child processes peaked at **1.20 GB**. Repeating the command reused the saved results and reproduced the same summary bytes.
 
-For the **4M experiment** use a fresh directory. Budget roughly 90 GB for the packed data plus scratch space and the 24 GB reserve. The full experiment can take days. This is a reproduction command, not a completed 4M result.
+For the **4M experiment** use a fresh directory. Budget roughly 90 GB for packed K/V plus scratch space and the 24 GB reserve. Allow several days. See [the latest verified boundary](status-attention.md) before quoting any results.
 
 ```bash
 python experiments/dense_run.py --directory results/checked-4m \
-  --native runs/overnight/native-reference.json --tokens 4194304 --reserve-gb 24
+  --native runs/overnight/native-reference.json --tokens 4194304 --anchored --reserve-gb 24
 ```
 
-- **Reference** · Start with the supplied stock fingerprints, then independently compute the next segment using original decoder blocks, both heads and direct writes. Check all earlier KV hashes before reusing the prefix. This is a [chain of checks](../experiments/reference_chain.py). The command uses one native-length segment per extension. The separate long-running experiment uses a staged 1M anchor and two segments per extension.
-- **Checks** · At every boundary, match all 28 layers, [every newly computed final hidden row](../experiments/hidden_audit.py) and 12 complete prediction records. Each new question starts after the whole prefix. The reader reloads the entire packed KV once per prediction.
-- **Reports** · Read `summary.json` inside the chosen directory. It separates the maximum measured build/query process footprint from the maximum across all child processes, including verification. A missing peak in an attempt's timing file prevents a clean pass. The supplied stock run, Python launcher, filesystem cache and disk space are separate.
-- **Restart** · Repeat the same command in the same environment. Preserve the private work directory, including timing files and receipts. The runner checks saved reports and retires a final hidden file only after verifying its digest. Keep the directory private because it contains source tokens, state and local paths.
+- **Anchor** · Rebuild the first 1,048,576 positions. Check the 131,072 stock control and the [pinned full-width build](../runs/overnight/million-build.json). Independently check 12 predictions apiece at 524,288, 786,432 and 1,048,576. The historical anchor has sampled hidden checks. The reproduction uses the same split reader throughout, including the early prefixes where the original run used different I/O settings.
+- **Extensions** · In each of 12 [links](../experiments/reference_chain.py), validate the previous K/V before reuse. Recompute the next 262,144 positions with the stock decoder blocks and both heads. Compare 56 cumulative K/V digests, [every new final hidden row](../experiments/hidden_audit.py) and 12 predictions after the entire prefix. Reusing a checked prefix differs from recomputing the full reference from zero.
+- **Stored bytes** · At 1,310,720, 2,097,152, 3,145,728 and 4,194,304 positions, [decode the packed files](../experiments/history_readback.py) and compare cumulative K/V hashes for every 131,072-position segment. The last check requires all 1,792 hashes.
+- **Reader** · Stage weights and load one K/V head at a time. Each prediction reads all packed K/V. The three prompts do no historical prefill. A separate 512-row control checks the last block.
+- **Restart** · Add `--through 1310720` to stop after the first link. Remove it or raise it in steps of 262,144 to continue. Keep the same input, environment, directory, receipts and timings. The runner checks each saved report before reuse. Keep the directory private because it contains source tokens, state and local paths.
+- **Reports** · `summary.json` separates the largest build or reader peak from the peak across all child processes, including verification. The supplied stock run, Python launcher, filesystem cache and disk space are separate.
+
+To audit the saved extensions and timings without the model, specify the last **completed** boundary. The [report checker](../experiments/attention_evidence.py) separates reader peaks from build and validation peaks. It exits with an error for missing measurements or a reader peak of 5 GB or more. Earlier stops cannot pass the full 4M check.
+
+```bash
+python experiments/attention_evidence.py --directory results/checked-4m --through 4194304
+```
+
+### Pause and resume
+
+- **Stop at a milestone** · Start the anchored command above with `--through 1310720`. For the next session, use the same directory and change the stop to `1572864`. Keep `--tokens 4194304` constant.
+- **Stop sooner** · In the terminal running the public command, press Ctrl+C once and wait for it to exit. The builder and reference save each completed layer. An unfinished layer or interrupted reader may run again. A sleeping Mac makes no progress until it wakes.
+- **Resume** · If the process is still alive after wake, let it continue. Otherwise repeat the command. Keep all local files in the run directory, including hidden rows, manifests, timings and receipts. Git contains the reports only.
+
+To inspect a saved reference during a run, use a second terminal. This reads the private state without changing it. Run after the first layer has been saved and before the runner retires the final hidden file.
+
+```bash
+python experiments/attention_evidence.py --directory results/checked-4m \
+  --through 1310720 --checkpoint results/checked-4m/state-1310720
+```
+
+The [sample inspection](../runs/research/inspect-1310720-layer-11.json) matched 805,438,464 bytes of hidden rows to the [layer 11 journal](../runs/research/journal-1310720-layer-11.json). This confirms the saved restart point. Final predictions still require all 28 layers and the comparison steps.
+
+### Verify the 4M input without a model forward pass
+
+| Input audit | Measured |
+|---|---:|
+| [Token IDs matched in order](../runs/research/inputs-4194304.json) | **4,194,304 / 4,194,304** |
+| Files tokenized / pages decoded | 961 / 64 |
+| Token tape | 2,930,444 bytes |
+| [Wall time / process peak](../runs/research/inputs-4194304.time) | 10.50 s / 0.168 GB |
+
+The [independent decoder](../experiments/attention_inputs.py) reads the 64 bzip2 pages directly, checks their offsets and checksums, and compares every ID against the sorted Python files in Transformers 5.25.0. Each file is tokenized separately with the Qwen tokenizer and no added special tokens. The final file is truncated at the target. The audit also checks the stock, 1M and 12 extension input fingerprints. It imports neither MLX nor the archive writer.
+
+The anchored command runs this once, as soon as the complete tape is available. To repeat just that check, use the command below with a fresh output file. The tape already exists during the build. K/V coverage and predictions are separate checks.
+
+```bash
+python experiments/attention_inputs.py --directory results/checked-4m/cache \
+  --out results/repeated-input-check.json
+```
+
+## Dense extensions beyond the 1M anchor
+
+**1,310,720 positions verified.** The two-head reference checked the [1,048,576-position anchor](../runs/overnight/million-build.json) before reusing it. It recomputed the next 262,144 positions independently. The original prefix has sampled hidden checks. Each extension checks every new final hidden row. [Latest status](status-attention.md)
+
+| Reference boundary | K/V digests | New final rows | Greedy IDs | Prompt hidden values | Logits | Reference peak |
+|---|---:|---:|---:|---:|---:|---:|
+| [After 1,310,720](../runs/research/attention-1310720.json) | [56/56](../runs/research/audit-1310720.json) | [262,144/262,144](../runs/research/hidden-1310720.json) | 12/12 | 66,048 | 1,823,232 | [2.36 GB](../runs/research/audit-1310720.time) |
+
+- **Exactness** · Both tensors matched at every layer. Three prompts started after the whole prefix. At all four steps per prompt we compared the greedy ID and SHA-256 digests of the BF16 normalized hidden rows and vocabulary logits. This tests those predictions on extrapolated positions.
+- **Answer quality** · At 1,310,720 positions the 12 predictions contained only five distinct token IDs. Six were double newlines. These four-step continuations demonstrate numerical agreement. They provide no evidence of reliable answers about the entire history.
+- **Reference** · The first [link](../runs/research/chain-1310720.json) used the original decoder blocks and both K/V heads together. Its process took 10,947.30 s. It shared checked anchor data with the reader. This run did not independently recompute the first million positions from zero.
+- **Recheck the saved evidence** · Run `python3 experiments/attention_evidence.py --directory runs/research --through 1310720` with the standard library. The checker verifies file relationships and reported measurements. The [anchored command](#run-a-checked-build-with-one-command) reruns inference.
+
+| Prefix | Peak build | Packed K/V | Peak reader | First prediction | Four predictions | Reader process |
+|---:|---:|---:|---:|---:|---:|---:|
+| [1,310,720](../runs/research/seg-1310720.json) | 1.69 GB | 28.20 GB | [2.25 GB](../runs/research/probe-1310720-after.time) | [11.31 s](../runs/research/probe-1310720-after.json) | 29.25 s | 121.40 s |
+
+- **RAM comparison at 1,310,720** · A resident BF16 cache needs 28 layers × 2 KV heads × 128 values × 2 tensors × 2 bytes = 28,672 bytes per token. Adding the [3,087,428,608 weight bytes](../experiments/test_results.py) gives 40,668,392,448 bytes (**40.67 GB**) before runtime overhead. This is an estimate. The staged reader’s [measured peak](../runs/research/probe-1310720-after.time) was 2,246,739,840 bytes (**2.25 GB**) including runtime, excluding the system file cache.
+- **Reader** · Medians over three individual prompts with four predictions each. Each prediction scans all packed K/V. At 1,310,720 positions that is 28,202,447,660 packed bytes, or 37,580,963,840 decoded bytes. Physical disk traffic may differ.
+- **Disk integrity** · At 1,310,720 positions [560/560 digests](../runs/research/readback-1310720.json) matched after decoding all ten segments. The CPU check [peaked at 0.33 GB](../runs/research/readback-1310720.time). It compares the stored files with the original builder and is independent of the subsequent two-head prediction check.
+- **Setup** · The reader process includes opening and validating the archive (13.51 s), replaying the final 512 rows as a separate control (19.72 s), and all three prompts (87.32 s). Each prompt starts at position 1,310,720 and skips historical prefill.
+- **Build measurements** · The [external log](../runs/research/seg-1310720.time) says 357.45 s. The builder recorded 19,116.68 s internally, including 19,087.71 s across 56 layer passes. [Monitoring intervals](../runs/research/seg-1310720-monitor.json) span 46,624 s with a 27,494 s gap. The cause is undetermined. We exclude the conflicting external time from cumulative build totals. The table uses the higher of two peak measurements, 1,693,223,024 bytes at a checkpoint and 1,688,389,192 bytes at process exit.
 
 ## How can we check an entire prefix?
 

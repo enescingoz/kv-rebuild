@@ -1,0 +1,22 @@
+{
+  "script": "fdc8319fe96044816804d05b923a8e7489235acca4503dfbc634b685dd80f498",
+  "root": "e2b9477574da862f825549bbaa9d0edadbeef2e8aa7e0a99d0981786124b6b84",
+  "root_tokens": 1048576,
+  "context": {
+    "max_position_embeddings": 131072,
+    "rope_theta": 1000000.0,
+    "rope_scaling": null,
+    "use_sliding_window": false
+  },
+  "links": [
+    {
+      "audit": "0019b1bb22b2c3f7952fdb1bd92ea9c446f447113ddd9b3d636e6fbd9358f2eb",
+      "build": "ad2daf636841c586bd88412b640b3407d3f615236a27df3e6f0e4dbf68bc4d8b",
+      "probe": "4cbe750125541641143238ffce6788350c53e4b5f42ce0e5ac5150e6fcb09d07",
+      "from": 1048576,
+      "to": 1310720,
+      "layers": 28,
+      "predictions": 12
+    }
+  ]
+}

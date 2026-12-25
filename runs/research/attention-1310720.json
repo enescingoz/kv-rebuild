@@ -1,0 +1,157 @@
+{
+  "through": 1310720,
+  "root_sha256": "e2b9477574da862f825549bbaa9d0edadbeef2e8aa7e0a99d0981786124b6b84",
+  "native_sha256": "6a24db272cfa9aee1b33e56fe891d7ca430c2f9a3c3ad0288c7faf03bc36c03d",
+  "input_proof_sha256": "f8c0e3c30ca59f01842b5d29d7a7d90386a273dbfb0fc036955416a7d276220a",
+  "archive_ids_verified": 4194304,
+  "archive_bytes_on_disk": 2930444,
+  "anchor_tokens": 1048576,
+  "independent_rows_after_anchor": 262144,
+  "reader_limit_bytes_exclusive": 5000000000,
+  "reader_passed": true,
+  "full_4m_reader_passed": false,
+  "timing_files_complete": true,
+  "build_measurements_consistent": false,
+  "build_measurement_conflicts": [
+    1310720
+  ],
+  "processes": {
+    "build": {
+      "attempts": 1,
+      "incomplete": [],
+      "observed_peak_bytes": 1693223024,
+      "recorded_real_s": null,
+      "external_peak_bytes": 1688389192
+    },
+    "query": {
+      "attempts": 1,
+      "incomplete": [],
+      "observed_peak_bytes": 2246739840,
+      "recorded_real_s": 121.4
+    },
+    "validation": {
+      "attempts": 4,
+      "incomplete": [],
+      "observed_peak_bytes": 2357233632,
+      "recorded_real_s": 11048.14
+    },
+    "input_verification": {
+      "attempts": 1,
+      "incomplete": [],
+      "observed_peak_bytes": 168346248,
+      "recorded_real_s": 10.5
+    }
+  },
+  "timings": {
+    "build": {
+      "seg-1310720.time": {
+        "peak_bytes": 1688389192,
+        "real_s": 357.45,
+        "sha256": "64a5cbd10ed2292b93defe53d57d366c3b3c5d3890c4c673c564891997ffedb4"
+      }
+    },
+    "query": {
+      "probe-1310720-after.time": {
+        "peak_bytes": 2246739840,
+        "real_s": 121.4,
+        "sha256": "85488e9768de6b14c5e70fd8c365a0594fb1fb463999fc74f06edf4071ba8552"
+      }
+    },
+    "validation": {
+      "audit-1310720.time": {
+        "peak_bytes": 2357233632,
+        "real_s": 10947.3,
+        "sha256": "9250280328a24774410d4a5f0c6e00409c4c8d228099381956cf70d85f06b3c3"
+      },
+      "hidden-1310720.time": {
+        "peak_bytes": 576570448,
+        "real_s": 2.57,
+        "sha256": "72629f165eb4b75602bce77fcaf2c55224f6544298296cadaba6f3950d906b38"
+      },
+      "chain-1310720.time": {
+        "peak_bytes": 232031072,
+        "real_s": 3.59,
+        "sha256": "5f35d14831ddf3cb64d749806fb4439f7050d4b40af514b791be08544658c7b0"
+      },
+      "readback-1310720.time": {
+        "peak_bytes": 330662800,
+        "real_s": 94.68,
+        "sha256": "2438215db05e4fed5c29d71900d40b7a3c44988b6c4afc9c3e5f1ffc0e25b523"
+      }
+    },
+    "input_verification": {
+      "inputs-4194304.time": {
+        "peak_bytes": 168346248,
+        "real_s": 10.5,
+        "sha256": "3e39ad61de15e78fda059f5664396fbc1b2b7f0a2d29acf201b2d09c9aebf0b5"
+      }
+    }
+  },
+  "boundaries": [
+    {
+      "tokens": 1310720,
+      "independent_new_rows": 262144,
+      "packed_bytes": 28202447660,
+      "matched_predictions": 12,
+      "matched_logits": 1823232,
+      "matched_hidden": 66048,
+      "median_first_s": 11.313756249990547,
+      "median_following_tok_s": 0.16722517164008796,
+      "prefix_tape_bytes": 1128932,
+      "readback_digests": 560,
+      "sha256": {
+        "build": "ad2daf636841c586bd88412b640b3407d3f615236a27df3e6f0e4dbf68bc4d8b",
+        "probe": "4cbe750125541641143238ffce6788350c53e4b5f42ce0e5ac5150e6fcb09d07",
+        "audit": "0019b1bb22b2c3f7952fdb1bd92ea9c446f447113ddd9b3d636e6fbd9358f2eb",
+        "hidden": "a89e4d87c515704bfa1cbc04d3a59233a7269b6310fb375bd82c17350b755f79",
+        "chain": "562948fecb63e2bc795af471108b7bfef3bbd0a79feacc02c1223ba0895232a5",
+        "readback": "074a2f3daeda23ad4ddadb974428ef353097bf1893601fd8b42b286e57f2a3e4"
+      },
+      "build_measurements": {
+        "layer_seconds": 19087.70950608501,
+        "last_process_s": 19116.683070333005,
+        "external_last_s": 357.45,
+        "external_peak_bytes": 1688389192,
+        "checkpoint_peak_bytes": 1693223024,
+        "observed_peak_bytes": 1693223024,
+        "conflicts": [
+          "External duration shorter than internal builder timer",
+          "Checkpoint footprint exceeds all recorded external peaks"
+        ]
+      },
+      "matched_kv_digests": 56,
+      "matched_raw_hidden_rows": 262144,
+      "matched_normalized_boundary_values": 1572864,
+      "matched_boundary_logits": 303872,
+      "input_sha256": "aa5af3c1ab24a0eeeec7a4ffcd525c5e950be1874994a507134de300e2ade2f2",
+      "tape_sha256": "5119b19bc9208db943ddcf3475086c83141f69b0b9a9b625b2620e2b8aa7fdb3",
+      "manifest_sha256": "220c8a835d501bc0b804f8993e6975bac457eaa7b9505fc0205443dbbd0b9438",
+      "query_process_peak_bytes": 2246739840,
+      "logical_bytes_per_prediction": 37580963840,
+      "packed_bytes_per_prediction": 28202447660,
+      "manifest_bytes": 176152,
+      "raw_kv_bytes": 37580963840,
+      "open_s": 13.506145457999082,
+      "reopen_control_s": 19.72385041700909,
+      "branch_total_s": 87.3218205840094,
+      "median_branch_s": 29.253639167000074,
+      "packed_branch_reads_bytes": 338429371920,
+      "logical_branch_reads_bytes": 450971566080,
+      "reader_process_real_s": 121.4,
+      "query_attempts": {
+        "attempts": 1,
+        "incomplete": [],
+        "observed_peak_bytes": 2246739840,
+        "recorded_real_s": 121.4
+      }
+    }
+  ],
+  "scope": [
+    "Saved report consistency only. The original runs performed model inference and decoded the KV.",
+    "Stock through 131072. The staged 1048576 anchor lacks complete raw hidden comparisons. Later positions extrapolate.",
+    "Input verification is separate. The other totals cover available extension attempts only. Legacy build peaks are incomplete. Only the query process is budgeted.",
+    "Branch times and logical reads exclude archive opening and the 512-row reopen control. Each question scans all historical KV per prediction without replaying history.",
+    "Logical decoded and packed reads are not physical disk traffic. No practical latency claim.",
+    "Deleted retry logs cannot be detected from the remaining reports."
+  ]
+}

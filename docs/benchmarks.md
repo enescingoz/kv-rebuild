@@ -1,15 +1,16 @@
 # KV Rebuild benchmarks
 
-**[Five of seven capabilities demonstrated](../README.md#status--5-of-7-capabilities-demonstrated)** on an M5 MacBook Air. State comparisons use Qwen2.5-1.5B BF16. The public answer tests use 4-bit Instruct readers. The two remaining goals are reliable answers to arbitrary questions and stock-equivalent full attention at 4,194,304 tokens.
+**[Five of seven capabilities demonstrated](../README.md#what-have-we-verified)** on an M5 MacBook Air. State comparisons use Qwen2.5-1.5B BF16. The public answer tests use 4-bit Instruct readers. The two remaining goals are reliable answers to arbitrary questions and stock-equivalent full attention at 4,194,304 tokens.
 
 [Check the numbers](#check-the-numbers) · [Full attention](#full-attention) · [Local replay](#local-replay) · [Finding and answering](#finding-and-answering)
 
 ## Full attention
 
-**Stock MLX-LM was checked through 131,072 positions.** Two independent builds matched through **1,048,576** extrapolated positions. The original decoder verified three continuations after each of three complete prefixes. An extended build reached 1,179,648 across all layers. At 4,194,304 we tested the first layer alone.
+**Stock MLX-LM was checked through 131,072 positions.** Two independent builds matched through **1,048,576** extrapolated positions. A two-head reference extended that anchor through **1,310,720**. At 4,194,304 we tested the first layer alone.
 
 | Test | Reference | Result | Records |
 |---|---|---|---|
+| [Full attention beyond 1M](full_reference.md#dense-extensions-beyond-the-1m-anchor) | 262,144 new positions from the 1M anchor | **1,310,720** positions, 56/56 K/V digests, 262,144/262,144 new final hidden rows and **12/12** predictions matched. Reader peak **2.25 GB** | [Report](../runs/research/attention-1310720.json) · [Chain](../runs/research/chain-1310720.json) |
 | [Full attention at 1M](full_reference.md#predictions-after-each-verified-prefix) | Independent two-head build and stock decoder at 524,288, 786,432 and 1,048,576 | **36/36** greedy predictions and **5,469,696** logits matched by digest. All three lengths extrapolate positions | [Run](../runs/research/prefix-audit-1048576.json) · [Peak](../runs/research/prefix-audit-1048576.time) |
 | [Attention coverage](page_selection.md#how-much-data-would-an-ideal-page-selector-need) | One continuation at 262,144 tokens | An ideal selector would need at least **30.50%** of the 128-row payload for 99% mass in each query | [Estimate](../runs/research/mass-262144.json) |
 | [Skip actual disk pages](page_selection.md#can-we-avoid-reading-those-pages) | 12 separate steps after 262,144 positions | **67.69 → 64.75 GB** logical reads. 1.21 GB extra temporary storage and 12/12 prediction records matched | [Run](../runs/research/selective-262144.json) · [Peak](../runs/research/selective-262144.time) |

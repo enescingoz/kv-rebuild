@@ -1,0 +1,46 @@
+{
+  "sha256": {
+    "build": "ad2daf636841c586bd88412b640b3407d3f615236a27df3e6f0e4dbf68bc4d8b",
+    "native": "6a24db272cfa9aee1b33e56fe891d7ca430c2f9a3c3ad0288c7faf03bc36c03d",
+    "staged": "e2b9477574da862f825549bbaa9d0edadbeef2e8aa7e0a99d0981786124b6b84",
+    "first": "2b4eec6c9ff2d22e5dd53736fa7937a87497d2f9916c5b92629b0c213d00e3d5",
+    "base": "e2b9477574da862f825549bbaa9d0edadbeef2e8aa7e0a99d0981786124b6b84",
+    "extension": "0c23a9967a948b6179e4ef7f3b4e5e7b500cc03c45582a89de8ee54a640c3107",
+    "script": "eedd438c159248904c50f010ee0d541895ca627756212f5fde766c5614cc19d0",
+    "manifest": "220c8a835d501bc0b804f8993e6975bac457eaa7b9505fc0205443dbbd0b9438",
+    "tape": "8050a57015cc7d3a87424f8210fab5445bffec318f1f543287181d69097513be",
+    "packed_kv.py": "3360b7c93382c3e79723bd83911c1f957c3e27549a0701274492e93d040fd043",
+    "bf16_codec.c": "de61be326c99e185c03a2f0ec332e92b99af444ab98ecc48fb9f40e979ead5ba",
+    "cone.py": "4045c31f6572a69865747db814fd1f3fe1ed3a60033dca5401183b5c2ce06b47",
+    "prefix_audit.py": "e68d30cac200676411ce659e7c2afcb74d7172c95906f8ab692854da8c77cc8b"
+  },
+  "archive_ids": 4194304,
+  "verified_through": 1310720,
+  "packed_bytes": 28202447660,
+  "decoded_bytes": 37580963840,
+  "layers": 28,
+  "cumulative_digests": 560,
+  "stock_tokens": 131072,
+  "first_layer_prefixes": [
+    131072,
+    524288,
+    1048576
+  ],
+  "matched_block_ends": [
+    131072,
+    262144,
+    393216,
+    524288,
+    655360,
+    786432,
+    917504,
+    1048576
+  ],
+  "staged_full_prefix": 1048576,
+  "append_only_range": [
+    1048576,
+    1179648
+  ],
+  "append_only_bytes": 3758096384,
+  "seconds": 94.01346345798811
+}
