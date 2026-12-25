@@ -85,3 +85,49 @@ class ContinuationTests(unittest.TestCase):
         self.assertEqual(a[1], list(range(a[0], a[0] + 37)))
         with self.assertRaises(ValueError):
             unseen(tape, 4096)
+
+    def test_independent_references_before_drafting(self):
+        import json
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from dense_reference import digest
+        from guided_continuation import verified_layers
+
+        root = Path(__file__).resolve().parents[1] / "runs"
+        a = SimpleNamespace(
+            build=root / "research/seg-262144.json",
+            audit=root / "research/audit-262144.json",
+            native=None,
+            control_sha256=None,
+            probe=None,
+        )
+        base = json.loads(a.audit.read_bytes())
+        config = base["context"]
+
+        def read_report():
+            build = json.loads(a.build.read_bytes())
+            return verified_layers(a, build, build["identity"], config, None)
+
+        self.assertEqual(read_report(), (base["layer_sha256"], {}))
+        a.control_sha256 = "bad"
+        with self.assertRaisesRegex(ValueError, "Staged options"):
+            read_report()
+        a.audit = root / "overnight/million-build.json"
+        a.build = root / "research/seg-1048576.json"
+        a.native = root / "overnight/native-reference.json"
+        with self.assertRaisesRegex(ValueError, "Pin the staged"):
+            read_report()
+        a.control_sha256 = digest(a.audit)
+        native = json.loads(a.native.read_bytes())
+        with patch("prefix_audit.prefix_identity", return_value=native["identity"]):
+            with self.assertRaisesRegex(ValueError, "Need the staged"):
+                read_report()
+            a.probe = root / "research/probe-786432-after.json"
+            with self.assertRaisesRegex(ValueError, "Different suffix"):
+                read_report()
+            a.probe = root / "research/probe-1048576-after.json"
+            hashes, links = read_report()
+            self.assertEqual(len(hashes), 28)
+            self.assertEqual(links["native_sha256"], digest(a.native))
+            self.assertEqual(links["probe_sha256"], digest(a.probe))

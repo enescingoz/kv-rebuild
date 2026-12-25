@@ -329,11 +329,26 @@ After [building and auditing the short archive](full_reference.md#reproduce), ru
 
 - **Control** · After generation, the [checker](../experiments/guided_continuation.py) verifies the stored KV against a full-width audit from position zero. For each prediction it feeds the original prompt and every prior greedy choice to the stock decoder, keeping each generated input at width one. The first prediction depends only on the prompt. By induction, agreement at every step verifies the greedy continuation. A mismatch fails the run.
 - **Accounting** · The independent check adds 46.66 seconds and two separate reads of 5.64 GB each for file validation and decoding. It receives the candidate sequence after generation. Its time cannot be used as a generation baseline. No full-history model replay took place during the request.
-- **Limits** · Other jobs shared the machine. Staging weights, scoring drafts and checking candidates have substantial costs. The latency goal remains open. This test uses an available full-width reference and a longer source tape for the unseen prompt. It is restricted to prefixes through 524,288 positions.
+- **Limits** · Other jobs shared the machine. Staging weights, scoring drafts and checking candidates have substantial costs. The latency goal remains open. This test uses an available full-width reference and a longer source tape for the unseen prompt. The runner accepts prefixes up to 1,048,576 positions.
 
 ```bash
 /usr/bin/time -lo results/continuation-262144.time python experiments/guided_continuation.py \
   --directory results/long --build results/seg-262144.json --extrapolate \
   --audit results/audit-262144.json --rows 8192 --steps 16 --lookahead 3 \
   --out results/continuation-262144.json
+```
+
+### Use a staged control for a longer continuation
+
+The [continuation runner](../experiments/guided_continuation.py) accepts a [pinned independent 1M build](full_reference.md#two-independent-builds-at-1048576-tokens). It checks the stock parent, all segment endings, the suffix replay and all 56 layer fingerprints before generating. The new prompt starts at token offset 2,907,502 on the longer tape. Only those 37 prompt IDs are appended to the 1M history. The final verification reopens the archive, checks its decoded K and V against the independent build, and runs the original two-head decoder on the prompt and each earlier prediction.
+
+Run before extending the 1M checkpoint. Supply the same reports used in the [prefix check](full_reference.md#run-the-checks).
+
+```bash
+/usr/bin/time -lo results/continuation-1048576.time python experiments/guided_continuation.py \
+  --directory results/long --build results/seg-1048576.json --extrapolate \
+  --audit runs/overnight/million-build.json --native runs/overnight/native-reference.json \
+  --control-sha256 e2b9477574da862f825549bbaa9d0edadbeef2e8aa7e0a99d0981786124b6b84 \
+  --probe results/probe-1048576-after.json --rows 8192 --steps 16 --lookahead 3 \
+  --out results/continuation-1048576.json
 ```

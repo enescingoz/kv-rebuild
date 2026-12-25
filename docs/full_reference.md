@@ -202,6 +202,20 @@ The [earlier full-width run](../runs/overnight/million-build.json) built 1,048,5
 - **Time** · The 224 completed layer passes sum to 24,033 seconds, about 6 h 41 min. This excludes repeated work after interruptions and time spent waiting or preparing checkpoints. Earlier segments predate source fingerprinting. The producer record marks 181 such layer passes.
 - **Scope** · The original checkpoint is configured for 131,072 positions. The packed archive uses the original BF16 values with a lossless disk codec. The historical token tape, the KV files and peak RAM are three different measurements.
 
+### What does a query cost at 1M?
+
+| [Split head queries](../runs/research/probe-1048576-after.json) | Measured |
+|---|---:|
+| First prediction, median of three prompts | **26.39 s** |
+| Four predictions, median | **58.15 s** |
+| Rate after the first prediction, median | **0.093 tokens/s** |
+| Packed KV reads per prompt, four scans | **90.25 GB** |
+| [Peak process memory](../runs/research/probe-1048576-after.time) | **2.00 GB** |
+
+- **What the timer covers** · Each question starts after all 1,048,576 historical positions. It includes weight loading by layer, disk reads, decoding KV, attention and scoring. Opening and validating the archive took another 30.14 s once. The three timers also exclude a separate replay of the final 512 inputs.
+- **What stays small** · The first million IDs fit in 951,159 bytes when encoded separately. The complete source tape has four million IDs. The 22.56 GB KV files let the model use every position without repeating the historical prefill. They stay on disk between requests. Peak process memory excludes other jobs and the OS file cache.
+- **Limits** · This was a shared machine. Each point is a different prompt with 9–13 input tokens. These timings miss both targets of two seconds to start and one token per second afterward.
+
 ### Run the checks
 
 Use the [long build](scaling.md#extending-to-786432) with its 4M input tape and matching build and probe reports. The preflight works before the 1M segment is ready. The digest below identifies the published reference. If generating a fresh reference, use its independently recorded digest and matching stock parent.
@@ -219,7 +233,7 @@ python experiments/segmented_dense.py --directory results/long --resume \
   --native runs/overnight/native-reference.json --tokens 4194304 --through 1048576 \
   --extrapolate --checkpoint-layers 1 --reserve-gb 24 --out results/seg-1048576.json
 python experiments/packed_probe.py --directory results/long --extrapolate --after \
-  --build results/seg-1048576.json --out results/probe-1048576-after.json
+  --parallel --build results/seg-1048576.json --out results/probe-1048576-after.json
 python experiments/prefix_audit.py "${common[@]}" \
   --pair results/seg-1048576.json results/probe-1048576-after.json \
   --out results/prefix-audit-1048576.json

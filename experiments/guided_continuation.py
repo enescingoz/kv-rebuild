@@ -17,7 +17,7 @@ from guided_draft import Collector, predict
 from native import DEFAULT_MODEL
 from packed_kv import codec
 from page_holdout import reference
-from prefix_audit import control_hashes
+from prefix_audit import control_hashes, pinned_stage, staged_endpoints
 from staged_dense import head
 from time_check import fingerprint
 
@@ -77,6 +77,36 @@ def compare(scores, control, timing):
     }
 
 
+def verified_layers(a, build, info, config, ids):
+    """Bind the independent computation before asking for any proposed tokens."""
+    audit = json.loads(a.audit.read_bytes())
+    hashes = control_hashes(audit, info, config)
+    if hashes != [r["kv_sha256"] for r in build["segments"][-1]["layers"]]:
+        raise ValueError("Independent reference mismatch")
+    if audit.get("method") == "stock_layer_audit":
+        if a.native or a.control_sha256 or a.probe:
+            raise ValueError("Staged options require a staged reference")
+        if audit["build_sha256"] != digest(a.build):
+            raise ValueError("Different audited build")
+        return hashes, {}
+    base = pinned_stage(audit, digest(a.audit), a.control_sha256, a.native, info, ids)
+    if not a.probe:
+        raise ValueError("Need the staged suffix replay")
+    probe = json.loads(a.probe.read_bytes())
+    if (
+        probe["build_sha256"] != digest(a.build)
+        or probe["identity"] != info
+        or not probe["after_all_tokens"]
+        or probe["method"] != "split"
+    ):
+        raise ValueError("Different suffix replay")
+    staged_endpoints(audit, base, build, probe)
+    return hashes, {
+        "native_sha256": digest(a.native),
+        "probe_sha256": digest(a.probe),
+    }
+
+
 def run(a):
     mx.set_cache_limit(8 << 20)
     config = settings(a.model)
@@ -86,7 +116,7 @@ def run(a):
     n = build["tokens_verified"]
     if (
         tape.size != build["target_tokens"]
-        or not 2048 <= n <= 524288
+        or not 2048 <= n <= 1048576
         or not 1 <= a.rows <= min(n, 16384)
     ):
         raise ValueError("Unexpected prefix or row budget")
@@ -94,6 +124,7 @@ def run(a):
     info = identity(a.model, Tape.build([ids]), ids)
     if info != build["identity"]:
         raise ValueError("Different model or input")
+    hashes, parents = verified_layers(a, build, info, config, ids)
     offset, prompt = unseen(tape, n)
     capacity = n + len(prompt) + a.steps - 1
     if capacity > CONTEXT and not a.extrapolate:
@@ -117,14 +148,6 @@ def run(a):
     print("generated", len(scores), "steps in", cost["scans"], "scans", flush=True)
     mx.clear_cache()
     start = perf_counter()
-    audit = json.loads(a.audit.read_bytes())
-    if audit.get("method") != "stock_layer_audit":
-        raise ValueError("Expected independent stock-layer audit")
-    hashes = control_hashes(audit, info, config)
-    if audit["build_sha256"] != digest(a.build) or hashes != [
-        r["kv_sha256"] for r in build["segments"][-1]["layers"]
-    ]:
-        raise ValueError("Independent reference mismatch")
     expected = reference(a.directory, a.model, info, hashes, [trace(prompt, scores)])[0]
     return {
         "identity": info,
@@ -137,6 +160,7 @@ def run(a):
         "history_sha256": digest(a.directory / "history.qbc"),
         "build_sha256": digest(a.build),
         "audit_sha256": digest(a.audit),
+        **parents,
         "scripts": {
             k: digest(Path(__file__).with_name(k + ".py"))
             for k in (
@@ -165,6 +189,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     for k in ("directory", "build", "audit", "out"):
         p.add_argument("--" + k, type=Path, required=True)
+    p.add_argument("--native", type=Path, help="Stock parent for a staged control")
+    p.add_argument("--probe", type=Path, help="After-prefix probe for that build")
+    p.add_argument("--control-sha256", help="Pinned digest of the staged audit")
     p.add_argument("--rows", type=int, default=8192)
     p.add_argument("--steps", type=int, default=16)
     p.add_argument("--lookahead", type=int, default=3)
