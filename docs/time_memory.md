@@ -41,7 +41,7 @@ We treated the question timestamp as an inclusive cutoff to the minute. This is 
 
 ## Can future messages influence the restricted prompts?
 
-**0 of 500 inputs changed** when we replaced the contents of every later session with ten copies of the question. This checks retrieval and prompt construction. The paired reader experiment still needs its answer scores.
+**0 of 500 inputs changed** when we replaced the contents of every later session with ten copies of the question. This checks retrieval and prompt construction. The [paired reader trial](#did-the-reader-use-later-messages) checks the resulting answers.
 
 | [Preparation](../runs/research/strict-pack.json) and [decoy check](../runs/research/strict-check.json) | Count |
 |---|---:|
@@ -57,6 +57,25 @@ We treated the question timestamp as an inclusive cutoff to the minute. This is 
 - [Read](../experiments/time_trial.py) the 494 restricted prompts, then the 59 changed all-date prompts. Reuse a reply only if the chat, session IDs, source turns and excerpts match. A rank change can move a verified token span on the second tape. The comparison includes effects on ranking and availability.
 - Use Qwen3-4B-Instruct with citations and one formatting retry. Keep the existing 80-token limit. The first attempt can accept a clipped answer that parses. This trial omits the short-answer filter. Earlier results used different retrieval and cannot isolate the cutoff effect.
 - Score after both passes. Count **429** with available evidence, **41** requiring at least one later session and **30** official missing answers separately. Track required sessions, excerpts from marked turns, citations and normalized exact answers. A marked turn can contain several facts. Citing a fragment alone does not prove the answer. Missing history, malformed outputs and explicit refusals are distinct.
+
+## Did the reader use later messages?
+
+**Zero replies cited future messages with the cutoff in place.** In the [paired run](../runs/research/strict-reader.json), removing the cutoff let 39 replies cite later messages. We ran the 500 restricted cases first, then reran the 59 changed inputs with all dates allowed.
+
+| Same 500 LongMemEval-S questions | All dates | Through the question time |
+|---|---:|---:|
+| Retrieved every required session, evidence available | 378/429 | 378/429 |
+| Showed a marked turn in each required session | 360/429 | 360/429 |
+| Cited a marked turn in each required session | 205/429 | 203/429 |
+| Normalized exact answer | 141/429 | 140/429 |
+| Exact answer with marked citations | 93/429 | 91/429 |
+| Attempted when required evidence came later | 40/41 | 19/41 |
+| Explicitly declined when the benchmark had no answer | 6/30 | 6/30 |
+| Replies citing at least one later message | 39/500 | **0/500** |
+
+- **Where it fails** · The restricted reader answered 383 of 429 eligible questions. Of the 30 missing cases, it guessed 17 times and produced seven invalid replies. Filtering out future sessions prevents that source of leakage. The reader still needs to recognize when evidence is insufficient.
+- **Separate group** · Of 41 questions requiring later sessions, eight restricted answers matched the reference words. None could cite every required session. We exclude all 41 from the 429 eligible questions.
+- **Cost** · The 4-bit Qwen3-4B reader used 553 prompts and 90 retries. Median reader time was 10.54 s. The highest measured process footprint was 4.03 GB over [two](../runs/research/strict-reader-first.time) [interruptions](../runs/research/strict-reader-second.time) and the [completed run](../runs/research/strict-reader.time). This shared Mac slept during the run. The timing includes GPU contention and excludes separate retrieval and archive preparation.
 
 ## Do alternative answers help?
 
@@ -111,7 +130,7 @@ inputs=(--data data/longmemeval_s.json --pack results/strict.reader-pack.json)
 checks=(--manifest results/strict-pack.json --controls results/all-dates.reader-pack.json)
 python experiments/time_pack.py "${inputs[@]}" --out results/strict-pack.json
 python experiments/time_check.py "${inputs[@]}" "${checks[@]}" --out results/strict-check.json
-python experiments/time_trial.py "${inputs[@]}" "${checks[@]}" --audit results/strict-check.json \
+/usr/bin/time -lo results/strict-reader.time python experiments/time_trial.py "${inputs[@]}" "${checks[@]}" --audit results/strict-check.json \
   --reader "$reader" --out results/strict-reader.json
 ```
 
