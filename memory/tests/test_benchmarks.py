@@ -1,10 +1,11 @@
+import json
 import os
 import tempfile
 import unittest
 from pathlib import Path
 
 from memory import MemoryStore
-from memory.benchmarks.codex_eval import _parse_json_array
+from memory.benchmarks.codex_eval import _lme_prepare, _parse_json_array, _reader_prompt, _read_jsonl
 from memory.benchmarks.longmemeval import evaluate_lme, ingest_lme, parse_lme_date
 from memory.benchmarks.locomo import evaluate_locomo, ingest_locomo, parse_date
 from memory.embed import BgeEmbedder
@@ -61,6 +62,7 @@ def toy_lme():
     return [{
         "question_id": "q1", "question_type": "single-session-user",
         "question": "What degree did I graduate with?", "answer": "Business Administration",
+        "question_date": "2023/05/21 (Sun) 03:00",
         "answer_session_ids": ["ans1"],
         "haystack_dates": ["2023/05/20 (Sat) 02:21", "2023/05/21 (Sun) 03:00"],
         "haystack_session_ids": ["ans1", "distractor"],
@@ -100,6 +102,40 @@ class CodexEvalHelperTests(unittest.TestCase):
         self.assertEqual(_parse_json_array('```json\n[{"id": "a", "answer": "x"}]\n```'),
                          [{"id": "a", "answer": "x"}])
         self.assertEqual(_parse_json_array('prefix [1, 2] suffix'), [1, 2])
+
+    def test_reader_prompt_includes_question_date(self):
+        prompt = _reader_prompt([{
+            "id": "q1", "question": "How many weeks ago?", "question_date": "2023-05-20T02:21:00Z",
+            "evidence": [{"id": "1", "role": "user", "date": "2023-05-01T00:00:00Z", "text": "hi"}],
+        }])
+        self.assertIn("question_date", prompt)
+        self.assertIn("2023-05-20T02:21:00Z", prompt)
+
+    def test_read_jsonl_handles_unicode_line_separator(self):
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "rows.jsonl"
+            p.write_text(json.dumps({"id": "a", "text": "x\u2028y"}) + "\n"
+                         + json.dumps({"id": "b", "text": "ok"}) + "\n", encoding="utf-8")
+            rows = _read_jsonl(p)
+        self.assertEqual([r["id"] for r in rows], ["a", "b"])
+        self.assertEqual(rows[0]["text"], "x\u2028y")
+
+    def test_lme_prepare_session_diverse_question_date(self):
+        with tempfile.TemporaryDirectory() as td:
+            db = str(Path(td) / "lme.sqlite3")
+            with MemoryStore(db) as store:
+                ingest_lme(store, toy_lme(), "unused")
+                from memory.index import build_embeddings
+
+                build_embeddings(store, embedder="hash")
+                rows = _lme_prepare(
+                    store, toy_lme(), "unused", neighbors=1, max_evidence_chars=500,
+                    session_diverse=True, max_sessions=2,
+                )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["question_date"], "2023-05-21T03:00:00Z")
+        self.assertTrue(rows[0]["evidence"])
+        self.assertIn("Business Administration", " ".join(e["text"] for e in rows[0]["evidence"]))
 
 
 class OptionalBgeTests(unittest.TestCase):

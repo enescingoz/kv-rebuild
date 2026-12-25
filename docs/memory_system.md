@@ -356,16 +356,25 @@ sent to the external subscription. Reference answers are excluded from reader
 prompts; judge prompts contain question + reference + candidate answer.
 
 ```bash
-# prepare public evidence packs
+# prepare public evidence packs (LoCoMo compact pack)
 .venv/bin/python -m memory.benchmarks.codex_eval prepare --benchmark locomo \
   --db memory_results/locomo.sqlite3 --data memory_results/locomo10.json \
   --out memory_results/locomo_codex_prepared.jsonl --top-k 6 --neighbors 2 \
   --max-evidence-chars 3200
-# strong reader (batched); --resume continues after interruption
+# LongMemEval hybrid session-diverse evidence pack + question_date in prompt
+.venv/bin/python -m memory.benchmarks.codex_eval prepare --benchmark longmemeval \
+  --db memory_results/lme_full.sqlite3 \
+  --data memory_results/longmemeval_s_cleaned.json \
+  --out memory_results/lme_codex_prepared_hybrid.jsonl \
+  --session-diverse --top-k 12 --neighbors 2 --max-sessions 10 \
+  --base-evidence-chars 12000 --max-evidence-chars 17000 \
+  --extra-hit-chars 600 --extra-neighbor-chars 400
+# strong reader (batched); --resume continues after interruption,
+# --offset/--limit allow parallel shards
 .venv/bin/python -m memory.benchmarks.codex_eval answer \
   --in memory_results/locomo_codex_prepared.jsonl \
   --out memory_results/locomo_codex_answers.jsonl --batch-size 25 --resume
-# optional LLM judge for free-form QA (e.g. LongMemEval)
+# LLM judge for free-form QA
 .venv/bin/python -m memory.benchmarks.codex_eval judge \
   --prepared ... --answers ... --out ... --batch-size 50 --resume
 .venv/bin/python -m memory.benchmarks.codex_eval report \
@@ -373,17 +382,29 @@ prompts; judge prompts contain question + reference + candidate answer.
 ```
 
 The report includes judge correctness, exact/reference containment and token
-F1, refusal rate and citation validity. Since both reader and judge come from
+F1, refusal rate and citation validity. The hybrid LongMemEval pack keeps the
+12k-char base evidence pack for depth and appends one short snippet (plus nearby
+turns if room remains) from each of up to 10 additional candidate sessions;
+the reader prompt also supplies each question's `question_date` so relative
+time questions can use evidence dates. Since both reader and judge come from
 the same Codex subscription, treat the LLM-judge score as a strong-reader
 milestone, not an independent leaderboard submission; exact/F1 are
 deterministic cross-checks.
 
-Observed on public benchmarks (Codex CLI subscription reader; evidence packs
-from this memory layer): LongMemEval-S full 500 with wide evidence (top-12
-messages ±2, 12k chars) reached **63.6% LLM-judge correct** (refusal 31.0%,
-mean token F1 0.413); LoCoMo full 1,986 with compact evidence reached mean
-token F1 **0.403** (exact 4.7%, refusal 32.9%) and **93.3% refusal on the 446
-adversarial questions** (15.4% false refusals on answerable questions).
+Observed on public benchmarks (Codex CLI subscription reader and batched LLM
+judge; evidence packs built from this memory layer):
+
+- LongMemEval-S full 500 with hybrid session-diverse evidence (12k-char base
+  plus extra sessions, 17k total, `question_date` supplied): **71.2% LLM-judge
+  correct** (refusal 23.2%, mean token F1 0.454), up from 63.6% for the flat
+  top-12 ±2 12k-char pack. Expected-session evidence coverage rose 0.820 → 0.956.
+- LoCoMo full 1,986 with compact evidence (top-6 ±2, 3.2k chars): **66.6%
+  LLM-judge correct** (1,027/1,542 judged), mean token F1 **0.403**, valid
+  citations 65.7%, refusal 32.9% overall, and **93.3% refusal on the 446
+  adversarial questions** (15.4% false refusals on answerable questions).
+  Judge accuracy by category: multi-hop 29.8%, temporal 68.2%, open-domain
+  34.4%, single-hop 81.9%.
+
 Private history is never sent to the subscription; only public benchmark
 questions/evidence packs are used.
 
@@ -416,8 +437,14 @@ only aggregate metrics should be published.
   OpenAI-compatible reader or let an agent read the evidence for natural
   answers.
 - The old-fact suite is a retrieval/identifier benchmark on a private sample,
-  and the LoCoMo run above measures evidence retrieval rather than official QA
-  accuracy; official judge scores are still pending.
+  and the LoCoMo retrieval numbers above measure evidence recall rather than QA;
+  the strong-reader LLM-judge scores use the same subscription model family for
+  both reader and judge and are not independent leaderboard scores. The
+  MemoryAgentBench and external third-party replication remain open.
+- LongMemEval multi-session aggregation and single-session preference remain
+  the weakest QA categories; LoCoMo multi-hop and open-domain answers are also
+  weak with the compact evidence pack, and wider evidence improves offline
+  coverage but has not been rerun end-to-end with the strong reader.
 - Tool outputs and reasoning traces are excluded by default because they
   dominate raw log size. They can be stored with `--include-tools`; they are
   not part of the default token tape or embedding index.

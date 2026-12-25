@@ -35,7 +35,7 @@ import tempfile
 from pathlib import Path
 
 from .locomo import dia_id_of, ingest_locomo, load_locomo, token_f1
-from .longmemeval import load_lme, select_rows
+from .longmemeval import load_lme, parse_lme_date, select_rows
 from ..retrieve import evidence_pack, search
 from ..store import MemoryStore
 
@@ -111,9 +111,91 @@ def _session_grouped_evidence(store, question, project, *, top_k_search=60,
     return out
 
 
+def _session_diverse_evidence(store, question, project, *, top_k_search=60, top_k=12,
+                              neighbors=2, max_sessions=10, base_chars=12000,
+                              extra_hit_chars=600, extra_neighbor_chars=400,
+                              max_chars=17000):
+    """Baseline evidence pack plus broad coverage of additional sessions.
+
+    LongMemEval questions often need facts from several sessions (aggregation) or
+    a preference from a session ranked below duplicated hits from another.  The
+    standard flat pack spends its whole budget on the strongest messages.  Keep
+    that exact base pack for depth, then append one short snippet from each of
+    the next top candidate sessions (and nearby turns if the budget allows) so
+    the reader sees broad session coverage without losing core evidence.
+    """
+    res = search(store, question, top_k=top_k_search, project=project, max_text_chars=8000)
+    if not res:
+        return []
+    out, seen, used, base_sessions = [], set(), 0, set()
+    bpack = evidence_pack(store, res[:top_k], neighbors=neighbors,
+                          max_chars=min(base_chars, max_chars))
+    for p in bpack:
+        mid = p["message_id"]
+        if mid in seen:
+            continue
+        text = p["text"]
+        room = max_chars - used
+        if room <= 80:
+            break
+        if len(text) > room:
+            text = text[: max(0, room - 24)] + " [...]"
+        out.append({"id": str(mid), "role": p.get("role"), "date": p.get("ts"),
+                    "text": text})
+        seen.add(mid)
+        base_sessions.add(p["session_id"])
+        used += len(text)
+
+    groups = {}
+    for r in res:
+        groups.setdefault(r["session_id"], []).append(r)
+    extras = [sid for sid in groups if sid not in base_sessions][:max_sessions]
+    extra_primary = []
+    # First pass: one primary hit from every additional candidate session.
+    for sid in extras:
+        h = groups[sid][0]
+        mid = h["message_id"]
+        if mid in seen:
+            continue
+        m = store.reopen(mid)
+        room = max_chars - used
+        if room <= 80:
+            break
+        text = m["text"]
+        lim = min(room, extra_hit_chars)
+        if len(text) > lim:
+            text = text[: max(0, lim - 24)] + " [...]"
+        out.append({"id": str(mid), "role": m["role"], "date": m["ts"], "text": text})
+        seen.add(mid)
+        used += len(text)
+        extra_primary.append((sid, h, mid))
+    # Second pass: immediate neighbours of extra hits with any remaining budget.
+    for sid, h, mid in extra_primary:
+        if not neighbors:
+            continue
+        nbs = store.neighbors(mid, radius=1)
+        nbs.sort(key=lambda n: abs(n["seq"] - h["seq"]))
+        for nb in nbs:
+            if nb["id"] in seen:
+                continue
+            room = max_chars - used
+            if room <= 80:
+                break
+            text = nb["text"]
+            lim = min(room, extra_neighbor_chars)
+            if len(text) > lim:
+                text = text[: max(0, lim - 24)] + " [...]"
+            out.append({"id": str(nb["id"]), "role": nb["role"],
+                        "date": nb["ts"], "text": text})
+            seen.add(nb["id"])
+            used += len(text)
+    return out
+
+
 def _lme_prepare(store, rows, data, *, max_questions=None, top_k=15, neighbors=2,
-                 max_evidence_chars=9000, session_aware=False, max_sessions=3,
-                 every=1):
+                 max_evidence_chars=9000, session_aware=False, session_diverse=False,
+                 max_sessions=3, base_evidence_chars=12000, extra_hit_chars=600,
+                 extra_neighbor_chars=400, every=1):
     out = []
     selected = select_rows(rows, per_type=None, max_questions=max_questions)
     if every and every > 1:
@@ -121,7 +203,15 @@ def _lme_prepare(store, rows, data, *, max_questions=None, top_k=15, neighbors=2
     for r in selected:
         qid = str(r["question_id"])
         project = f"longmemeval/{qid}"
-        if session_aware:
+        if session_diverse:
+            ev = _session_diverse_evidence(
+                store, r["question"], project, top_k=top_k, neighbors=neighbors,
+                max_sessions=max_sessions, base_chars=base_evidence_chars,
+                extra_hit_chars=extra_hit_chars,
+                extra_neighbor_chars=extra_neighbor_chars,
+                max_chars=max_evidence_chars,
+            )
+        elif session_aware:
             ev = _session_grouped_evidence(
                 store, r["question"], project, max_sessions=max_sessions,
                 max_chars=max_evidence_chars,
@@ -137,7 +227,9 @@ def _lme_prepare(store, rows, data, *, max_questions=None, top_k=15, neighbors=2
         out.append({
             "id": f"lme-{qid}", "benchmark": "longmemeval",
             "question_id": qid, "question_type": r.get("question_type"),
-            "question": r["question"], "reference": r.get("answer"),
+            "question": r["question"],
+            "question_date": parse_lme_date(r.get("question_date")),
+            "reference": r.get("answer"),
             "answerable": True,
             "evidence_ids_expected": [str(x) for x in (r.get("answer_session_ids") or [])],
             "evidence": ev,
@@ -158,7 +250,10 @@ def cmd_prepare(a):
             rows = _lme_prepare(
                 store, data, a.data, max_questions=a.max_questions, top_k=a.top_k,
                 neighbors=a.neighbors, max_evidence_chars=a.max_evidence_chars,
-                session_aware=a.session_aware, max_sessions=a.max_sessions, every=a.every,
+                session_aware=a.session_aware, session_diverse=a.session_diverse,
+                max_sessions=a.max_sessions, base_evidence_chars=a.base_evidence_chars,
+                extra_hit_chars=a.extra_hit_chars,
+                extra_neighbor_chars=a.extra_neighbor_chars, every=a.every,
             )
     out = Path(a.out).expanduser()
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -207,6 +302,16 @@ def _parse_json_array(text):
     return val
 
 
+def _read_jsonl(path):
+    """Read JSONL records without splitting on Unicode line separators."""
+    rows = []
+    with Path(path).expanduser().open("r", encoding="utf-8") as fh:
+        for line in fh:
+            if line.strip():
+                rows.append(json.loads(line))
+    return rows
+
+
 def _batches(items, size):
     for i in range(0, len(items), size):
         yield items[i : i + size]
@@ -215,24 +320,29 @@ def _batches(items, size):
 def _reader_prompt(batch):
     payload = []
     for item in batch:
-        payload.append({
+        entry = {
             "id": item["id"], "question": item["question"], "evidence": item["evidence"],
-        })
+        }
+        if item.get("question_date"):
+            entry["question_date"] = item["question_date"]
+        payload.append(entry)
     return (
         "You are a careful long-term memory reader. For each item you get a question "
         "and a list of evidence messages from a long conversation history. Answer the "
         "question using ONLY the provided evidence messages. Preserve exact names, codes, "
-        "numbers, dates and wording. If the evidence does not contain enough information "
-        "to answer, return exactly \"INSUFFICIENT\" and an empty citations list. Return a "
-        "JSON array only (no markdown), one object per item, with keys: "
-        "id (string), answer (concise string), citations (array of evidence id strings "
-        "that support the answer).\n\nItems:\n"
+        "numbers, dates and wording. If an item includes question_date, treat it as the "
+        "date the question is being asked and use the evidence message dates to compute "
+        "relative intervals (e.g. how many weeks ago an event happened). If the evidence "
+        "does not contain enough information to answer, return exactly \"INSUFFICIENT\" "
+        "and an empty citations list. Return a JSON array only (no markdown), one object "
+        "per item, with keys: id (string), answer (concise string), citations (array of "
+        "evidence id strings that support the answer).\n\nItems:\n"
         + json.dumps(payload, ensure_ascii=False)
     )
 
 
 def cmd_answer(a):
-    rows = [json.loads(line) for line in Path(a.input).expanduser().read_text(encoding="utf-8").splitlines() if line.strip()]
+    rows = _read_jsonl(a.input)
     if a.offset:
         rows = rows[a.offset:]
     if a.limit:
@@ -241,12 +351,8 @@ def cmd_answer(a):
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if out.exists() and a.resume:
-        for line in out.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                try:
-                    done.add(json.loads(line)["id"])
-                except Exception:
-                    pass
+        for rec in _read_jsonl(out):
+            done.add(rec["id"])
     remaining = [r for r in rows if r["id"] not in done]
     fh = out.open("a", encoding="utf-8")
     for bi, batch in enumerate(_batches(remaining, a.batch_size), 1):
@@ -295,8 +401,8 @@ def _judge_prompt(batch):
 
 
 def cmd_judge(a):
-    prepared = {r["id"]: r for r in (json.loads(l) for l in Path(a.prepared).expanduser().read_text(encoding="utf-8").splitlines() if l.strip())}
-    answers = [json.loads(l) for l in Path(a.answers).expanduser().read_text(encoding="utf-8").splitlines() if l.strip()]
+    prepared = {r["id"]: r for r in _read_jsonl(a.prepared)}
+    answers = _read_jsonl(a.answers)
     items = []
     for ans in answers:
         p = prepared.get(ans["id"])
@@ -312,13 +418,13 @@ def cmd_judge(a):
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if out.exists() and a.resume:
-        for line in out.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                try:
-                    done.add(json.loads(line)["id"])
-                except Exception:
-                    pass
+        for rec in _read_jsonl(out):
+            done.add(rec["id"])
     batch_items = [x for x in items if x["id"] not in done and not x["skip"]]
+    if a.offset:
+        batch_items = batch_items[a.offset:]
+    if a.limit:
+        batch_items = batch_items[: a.limit]
     fh = out.open("a", encoding="utf-8")
     for bi, batch in enumerate(_batches(batch_items, a.batch_size), 1):
         prompt = _judge_prompt(batch)
@@ -340,15 +446,13 @@ def cmd_judge(a):
 
 
 def cmd_report(a):
-    prepared = {r["id"]: r for r in (json.loads(l) for l in Path(a.prepared).expanduser().read_text(encoding="utf-8").splitlines() if l.strip())}
-    answers = {r["id"]: r for r in (json.loads(l) for l in Path(a.answers).expanduser().read_text(encoding="utf-8").splitlines() if l.strip())}
+    prepared = {r["id"]: r for r in _read_jsonl(a.prepared)}
+    answers = {r["id"]: r for r in _read_jsonl(a.answers)}
     judged = {}
     jp = Path(a.judged).expanduser()
     if jp.exists():
-        for line in jp.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                r = json.loads(line)
-                judged[r["id"]] = r
+        for r in _read_jsonl(jp):
+            judged[r["id"]] = r
     rows = []
     for qid, p in prepared.items():
         ans = answers.get(qid)
@@ -373,12 +477,13 @@ def cmd_report(a):
         n = len(rs)
         if not n:
             return {"n": 0}
+        judged_rs = [r for r in rs if r["judged_correct"] is not None]
         return {
             "n": n,
             "refused_rate": round(sum(bool(r["refused"]) for r in rs) / n, 4),
             "citation_rate": round(sum(bool(r["has_valid_citation"]) for r in rs) / n, 4),
-            "llm_judge_correct_rate": round(sum(bool(r["judged_correct"]) for r in rs) / n, 4) if any(r["judged_correct"] is not None for r in rs) else None,
-            "judged": sum(1 for r in rs if r["judged_correct"] is not None),
+            "llm_judge_correct_rate": round(sum(bool(r["judged_correct"]) for r in judged_rs) / len(judged_rs), 4) if judged_rs else None,
+            "judged": len(judged_rs),
             "exact_rate": round(sum(bool(r["exact"]) for r in rs) / n, 4),
             "contains_reference_rate": round(sum(bool(r["contains_reference"]) for r in rs) / n, 4),
             "mean_token_f1": round(sum(float(r["token_f1"]) for r in rs) / n, 4),
@@ -410,7 +515,12 @@ def main(argv=None):
     pr.add_argument("--max-evidence-chars", type=int, default=9000)
     pr.add_argument("--session-aware", action="store_true",
                     help="LongMemEval only: group top hits by session and include nearby turns")
+    pr.add_argument("--session-diverse", action="store_true",
+                    help="LongMemEval only: base evidence pack plus extra session coverage")
     pr.add_argument("--max-sessions", type=int, default=3)
+    pr.add_argument("--base-evidence-chars", type=int, default=12000)
+    pr.add_argument("--extra-hit-chars", type=int, default=600)
+    pr.add_argument("--extra-neighbor-chars", type=int, default=400)
     pr.add_argument("--every", type=int, default=1, help="LongMemEval only: take every Nth question")
     pr.set_defaults(func=cmd_prepare)
 
@@ -429,6 +539,8 @@ def main(argv=None):
     jg.add_argument("--answers", required=True)
     jg.add_argument("--out", required=True)
     jg.add_argument("--batch-size", type=int, default=25)
+    jg.add_argument("--offset", type=int, default=0)
+    jg.add_argument("--limit", type=int)
     jg.add_argument("--timeout", type=int, default=300)
     jg.add_argument("--resume", action="store_true")
     jg.set_defaults(func=cmd_judge)
