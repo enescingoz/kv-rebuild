@@ -27,6 +27,23 @@ The [paired experiment](../experiments/paired_attention.py) tested one KV head a
 
 Changing only the second half’s values changed all 393,216 second-half outputs and zero first-half outputs. The longer test was slower with one call, so the builder still uses 512 rows. These single-device timings exclude projections, file reads and most of the model.
 
+## Can fewer calls speed up the million-token build?
+
+**The 512-row calls were faster.** On the final 2,560 positions of the 1,048,576-token Python prefix, we tried four calls of 640 rows in place of five calls of 512. The [experiment](../experiments/retile_attention.py) preserved 512-row Qwen projections, rotary positions and the causal limit for each row.
+
+| First-layer attention, one KV head at a time | Five × 512 | Four × 640 |
+|---|---:|---:|
+| Median for 2,560 queries per head | **2.65 s** | 3.43 s |
+| Unequal BF16 values across both heads per comparison | Reference | **0/3,932,160** |
+
+- Both first-layer KV fingerprints matched the [independent full-width build](../runs/overnight/million-build.json). Changing values from query row 1,041 onward affected 2,114,416 later outputs and zero earlier outputs. Both shapes also agreed after the change.
+- [Raw comparisons](../runs/research/retile-1048576.json) · After warming each shape we ran 512, 640, 640, 512 three times per head. Timings include query assembly and synchronization. They exclude projection, importing weights and checking outputs. A second reader shared the GPU. The [test process](../runs/research/retile-1048576.time) peaked at 1.87 GB. We kept 512 in the builder.
+
+```bash
+/usr/bin/time -lo results/retile-1048576.time python experiments/retile_attention.py \
+  --control runs/overnight/million-build.json --extrapolate --out results/retile-1048576.json
+```
+
 ## Does running both KV heads together help?
 
 **We found no speedup at 1M positions.** The [paired test](../experiments/head_width.py) kept all 512 query rows and the same random BF16 inputs. It compared two sequential calls with six queries per KV head against a single MLX call with both heads. We warmed both paths, then ran three rounds in split, combined, combined, split order.

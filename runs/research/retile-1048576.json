@@ -1,0 +1,181 @@
+{
+  "identity": {
+    "tokens": 1048576,
+    "input_sha256": "b7bf6c6ff1b1f56ef416854d3888a2e6186fcf60970292da7af59f8543c8cca9",
+    "tape_sha256": "9e8e8bece1ec3d6e7cbf5c535f4948a99cf8eaddf9c2fdddaf0c6f5172377edf",
+    "tape_bytes": 951159,
+    "weights_sha256": "a961db72e75d52b18e6b0c9d379e51a26973b233385e0e127fdda7d648aec796",
+    "config_sha256": "0e8c8aa86468aba09c9d32157ff4bc2301c7e6c50e4398960425b2ea71e66f77",
+    "mlx": "0.32.5",
+    "mlx_lm": "0.32.2",
+    "block": 512,
+    "qwen_context": 131072,
+    "kv_bytes": 30064771072
+  },
+  "context": {
+    "max_position_embeddings": 131072,
+    "rope_theta": 1000000.0,
+    "rope_scaling": null,
+    "use_sliding_window": false
+  },
+  "extrapolated": true,
+  "control_sha256": "e2b9477574da862f825549bbaa9d0edadbeef2e8aa7e0a99d0981786124b6b84",
+  "script_sha256": "f5ba66da866ddea7ae00872dfd9e2a05a7c33c8b5d04a0480523ac2ee863a824",
+  "layer": 0,
+  "kv_sha256": [
+    "bae8365d4f3b5c52b998ab08521916e012ddd874ebcab5982a87ff82e5012beb",
+    "bf03ed3a87bf659929a835179bc42c31c38707a0fc803bf8374ace5931e98732"
+  ],
+  "rows": 2560,
+  "heads": [
+    {
+      "values": 1966080,
+      "sha256": "1f261c62d4697d79f9d2e877665a396d646691c5bf187be64426189269c4fdc2",
+      "warmup_unequal": 0,
+      "trials": [
+        {
+          "width": 512,
+          "seconds": 2.831083791999845,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.5171837500092806,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.3625693329959176,
+          "unequal": 0
+        },
+        {
+          "width": 512,
+          "seconds": 3.023468874991522,
+          "unequal": 0
+        },
+        {
+          "width": 512,
+          "seconds": 2.7192548329912825,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.743378875005874,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.4746735829976387,
+          "unequal": 0
+        },
+        {
+          "width": 512,
+          "seconds": 2.8198714580066735,
+          "unequal": 0
+        },
+        {
+          "width": 512,
+          "seconds": 2.573826416002703,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.6830061250075232,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.449141167002381,
+          "unequal": 0
+        },
+        {
+          "width": 512,
+          "seconds": 2.5770507089910097,
+          "unequal": 0
+        }
+      ],
+      "changed_from_row": 1041,
+      "prior_changed": 0,
+      "later_changed": 1054461,
+      "perturbed_unequal": 0
+    },
+    {
+      "values": 1966080,
+      "sha256": "d90b5f167d5190135ae5d6816086d77930c0d661ea32d4cc5dc488e89ef150ae",
+      "warmup_unequal": 0,
+      "trials": [
+        {
+          "width": 512,
+          "seconds": 2.689832416988793,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.2509059159929166,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.5467811249982333,
+          "unequal": 0
+        },
+        {
+          "width": 512,
+          "seconds": 2.6065785829996457,
+          "unequal": 0
+        },
+        {
+          "width": 512,
+          "seconds": 2.735878749997937,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.404282625007909,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.363836667005671,
+          "unequal": 0
+        },
+        {
+          "width": 512,
+          "seconds": 2.379926624998916,
+          "unequal": 0
+        },
+        {
+          "width": 512,
+          "seconds": 2.363374666994787,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.3816739579924615,
+          "unequal": 0
+        },
+        {
+          "width": 640,
+          "seconds": 3.4141321660135873,
+          "unequal": 0
+        },
+        {
+          "width": 512,
+          "seconds": 2.3553943330043694,
+          "unequal": 0
+        }
+      ],
+      "changed_from_row": 1041,
+      "prior_changed": 0,
+      "later_changed": 1059955,
+      "perturbed_unequal": 0
+    }
+  ],
+  "median_s": {
+    "512": 2.6482054999942193,
+    "640": 3.431636666507984
+  },
+  "speedup": 0.771703346639264,
+  "passed": true,
+  "peak_mlx_bytes": 1649815568
+}

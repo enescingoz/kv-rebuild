@@ -233,7 +233,7 @@ python experiments/segmented_dense.py --directory results/long --resume \
   --native runs/overnight/native-reference.json --tokens 4194304 --through 1048576 \
   --extrapolate --checkpoint-layers 1 --reserve-gb 24 --out results/seg-1048576.json
 python experiments/packed_probe.py --directory results/long --extrapolate --after \
-  --parallel --build results/seg-1048576.json --out results/probe-1048576-after.json
+  --uncached --build results/seg-1048576.json --out results/probe-1048576-after.json
 python experiments/prefix_audit.py "${common[@]}" \
   --pair results/seg-1048576.json results/probe-1048576-after.json \
   --out results/prefix-audit-1048576.json
