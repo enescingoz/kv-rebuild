@@ -11,6 +11,9 @@ layer directly: accurate retrieval (RULER QA, EventQA), conflict resolution
 (FactConsolidation), in-context learning, and detective QA.  The free-form
 summarization and movie-recommendation subsets are loaded for completeness but
 are not prepared by default (they need different scoring/reader pipelines).
+The ``longmemeval_s*`` rows store serialized sessions in ``context``; evaluate
+those from the dedicated ``longmemeval`` harness (as done for the full 500) or
+map their question ids, rather than chunking the serialized context string.
 
 Usage:
     python -m memory.benchmarks.memoryagentbench ingest --data-dir DIR --db DB \
@@ -45,7 +48,7 @@ PARQUET_FILES = {
     "Long_Range_Understanding": "Long_Range_Understanding-00000-of-00001.parquet",
     "Test_Time_Learning": "Test_Time_Learning-00000-of-00001.parquet",
 }
-UNSUPPORTED_SOURCES = ("infbench_sum", "recsys_redial")
+UNSUPPORTED_SOURCES = ("infbench_sum", "recsys_redial", "longmemeval_s*")
 
 
 # ---------------------------------------------------------------------------
