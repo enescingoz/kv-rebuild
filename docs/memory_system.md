@@ -345,6 +345,48 @@ refusal 0.00, citation support 1.00, median answer ~0.29 s. No history content
 or project details are included in this repository. See
 [`status-memory.md`](status-memory.md) for caveats.
 
+## Strong-reader evaluation through Codex CLI (public benchmarks only)
+
+`memory/benchmarks/codex_eval.py` turns public benchmark questions and local
+memory evidence packs into batched prompts for a logged-in Codex CLI
+(`codex exec`), parses answers/citations, and grades them with a separate
+batched LLM judge call. It is **only for public datasets** (LoCoMo,
+LongMemEval-S); never point it at a private memory store, because prompts are
+sent to the external subscription. Reference answers are excluded from reader
+prompts; judge prompts contain question + reference + candidate answer.
+
+```bash
+# prepare public evidence packs
+.venv/bin/python -m memory.benchmarks.codex_eval prepare --benchmark locomo \
+  --db memory_results/locomo.sqlite3 --data memory_results/locomo10.json \
+  --out memory_results/locomo_codex_prepared.jsonl --top-k 6 --neighbors 2 \
+  --max-evidence-chars 3200
+# strong reader (batched); --resume continues after interruption
+.venv/bin/python -m memory.benchmarks.codex_eval answer \
+  --in memory_results/locomo_codex_prepared.jsonl \
+  --out memory_results/locomo_codex_answers.jsonl --batch-size 25 --resume
+# optional LLM judge for free-form QA (e.g. LongMemEval)
+.venv/bin/python -m memory.benchmarks.codex_eval judge \
+  --prepared ... --answers ... --out ... --batch-size 50 --resume
+.venv/bin/python -m memory.benchmarks.codex_eval report \
+  --prepared ... --answers ... --judged ... --out ...
+```
+
+The report includes judge correctness, exact/reference containment and token
+F1, refusal rate and citation validity. Since both reader and judge come from
+the same Codex subscription, treat the LLM-judge score as a strong-reader
+milestone, not an independent leaderboard submission; exact/F1 are
+deterministic cross-checks.
+
+Observed on public benchmarks (Codex CLI subscription reader; evidence packs
+from this memory layer): LongMemEval-S full 500 with wide evidence (top-12
+messages ±2, 12k chars) reached **63.6% LLM-judge correct** (refusal 31.0%,
+mean token F1 0.413); LoCoMo full 1,986 with compact evidence reached mean
+token F1 **0.403** (exact 4.7%, refusal 32.9%) and **93.3% refusal on the 446
+adversarial questions** (15.4% false refusals on answerable questions).
+Private history is never sent to the subscription; only public benchmark
+questions/evidence packs are used.
+
 ## Reproducibility and data hashes
 
 Public datasets and generated reports stay in ignored directories and are not

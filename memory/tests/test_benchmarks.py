@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from memory import MemoryStore
+from memory.benchmarks.codex_eval import _parse_json_array
 from memory.benchmarks.longmemeval import evaluate_lme, ingest_lme, parse_lme_date
 from memory.benchmarks.locomo import evaluate_locomo, ingest_locomo, parse_date
 from memory.embed import BgeEmbedder
@@ -92,6 +93,13 @@ class LongMemEvalHelperTests(unittest.TestCase):
             self.assertEqual(s["n"], 1)
             self.assertEqual(s["any_recall@5"], 1.0)
             self.assertEqual(s["all_recall@5"], 1.0)
+
+
+class CodexEvalHelperTests(unittest.TestCase):
+    def test_parse_json_array(self):
+        self.assertEqual(_parse_json_array('```json\n[{"id": "a", "answer": "x"}]\n```'),
+                         [{"id": "a", "answer": "x"}])
+        self.assertEqual(_parse_json_array('prefix [1, 2] suffix'), [1, 2])
 
 
 class OptionalBgeTests(unittest.TestCase):
