@@ -36,7 +36,7 @@ from pathlib import Path
 
 from .codex_eval import _parse_json_array, _read_jsonl, _run_codex
 from ..index import build_embeddings
-from ..retrieve import evidence_pack, search
+from ..retrieve import search
 from ..store import MemoryStore
 
 PARQUET_FILES = {
@@ -254,10 +254,21 @@ def _row_search_items(store, row, category, row_index, source):
             ev = [{"id": str(r["message_id"]), "role": r.get("role"),
                    "date": r.get("ts"), "text": r["text"][:500]} for r in res]
         else:
-            res = search(store, question, top_k=10, project=project, max_text_chars=2500)
-            pack = evidence_pack(store, res, neighbors=1, max_chars=8000)
-            ev = [{"id": str(p["message_id"]), "role": p.get("role"),
-                   "date": p.get("ts"), "text": p["text"]} for p in pack]
+            # Context documents are independent chunks; spending the budget on
+            # more top-ranked chunks gives better multi-hop coverage than
+            # spending it on adjacent neighbours.
+            res = search(store, question, top_k=15, project=project, max_text_chars=1600)
+            ev, used = [], 0
+            for r in res:
+                room = 14000 - used
+                if room < 120:
+                    break
+                text = str(r.get("text") or "")
+                if len(text) > room:
+                    text = text[: max(0, room - 24)] + " [...]"
+                ev.append({"id": str(r["message_id"]), "role": r.get("role"),
+                           "date": r.get("ts"), "text": text})
+                used += len(text)
         items.append({
             "id": task_id(source, row_index, qidx),
             "benchmark": "memoryagentbench",

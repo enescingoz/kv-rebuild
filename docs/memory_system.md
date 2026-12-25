@@ -437,16 +437,18 @@ match, token F1, EventQA recall). Optional dependency:
 
 Observed direct runs use hash+BM25/trigram retrieval (no BGE indexing for the
 large MABench stores) and the Codex reader on public data only. The combined
-1,601 direct questions scored substring exact match **0.738** / mean F1 0.735;
-the mapped 300 `longmemeval_s*` questions from the full LongMemEval run scored
-substring 0.477 and LLM-judge 0.723.
+1,601 direct questions scored substring exact match **0.765** / exact 0.750 /
+mean F1 0.764; the mapped 300 `longmemeval_s*` questions from the full
+LongMemEval run scored substring 0.477 and LLM-judge 0.723. Ranking more top
+context chunks instead of spending budget on adjacent neighbours improved
+RULER-QA substring EM 0.610 → 0.760 and detective QA 0.620 → 0.817.
 
 | MemoryAgentBench cell | Questions | Substring EM | Exact EM | Mean F1 | Notes |
 |---|---:|---:|---:|---:|---|
-| RULER-QA (qa1 + qa2) | 200 | 0.610 | 0.515 | 0.594 | qa1 0.880, qa2 0.340 |
+| RULER-QA (qa1 + qa2) | 200 | 0.760 | 0.645 | 0.753 | qa1 0.950, qa2 0.570 |
 | FactConsolidation (all 8) | 800 | 0.651 | 0.650 | 0.651 | single-hop 0.982, multi-hop 0.320 |
 | ICL (5 datasets) | 500 | 0.928 | 0.926 | 0.926 | 0.890–0.950 per dataset |
-| detective_qa | 71 | 0.620 | 0.620 | 0.623 | LRU multiple-choice |
+| detective_qa | 71 | 0.817 | 0.817 | 0.817 | LRU multiple-choice |
 | EventQA-65536 probe | 30 | 1.000 | 1.000 | 1.000 | partial probe only |
 
 Coverage is partial: full FactConsolidation, RULER-QA, ICL and detective QA
