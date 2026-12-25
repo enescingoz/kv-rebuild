@@ -120,3 +120,21 @@ For **one** continuation step, even an optimistic estimate needs **30.50% of the
   --audit results/audit-262144.json --probe results/probe-262144-after.json \
   --extrapolate --question 0 --out results/mass-262144.json
 ```
+
+## Can keeping the strongest pages preserve a prediction?
+
+A 90% probability target looked promising in the single-step estimate above. To test it, [run the model through all 28 layers](../experiments/mass_choices.py) on the 12 excerpts from the [page test](../runs/research/page-holdout.json). These excerpts are now development examples.
+
+- **Control** · Start with dense attention on each prompt and check all 12 predictions. Feed the actual next source token. At this second step compare six branches per prompt, including an unchanged dense branch. Require all 12 dense records to match the earlier independent reference again.
+- **Selection** · Recompute probabilities in FP64 from the current BF16 keys and queries at every layer. Keep the private suffix. Each of six queries sharing a KV head adds the highest-probability 128-row pages until it reaches the target. Use their union in source order. Subsequent layers receive the changed activations.
+- **Two scores** · Count matching greedy token IDs and complete matching records separately. A complete match includes the hidden and vocabulary digests. Gathering fewer rows can change both the softmax and the kernel's rounding.
+- **Cost** · Price each query separately using actual compressed lengths after repacking into 128-row pages. Both passes read all keys and values. The percentage estimates the bytes selected after scoring. It cannot establish a speedup.
+
+Run before extending the 262,144-token archive. Keep its original 4M tape and manifest.
+
+```bash
+VECLIB_MAXIMUM_THREADS=1 OMP_NUM_THREADS=1 /usr/bin/time -lo results/mass-choices.time \
+  python experiments/mass_choices.py --directory results/long \
+  --build results/seg-262144.json --control runs/research/page-holdout.json \
+  --extrapolate --out results/mass-choices.json
+```
