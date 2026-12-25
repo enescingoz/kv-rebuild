@@ -259,6 +259,27 @@ VECLIB_MAXIMUM_THREADS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 \
   --progress results/message-neural.progress --out results/message-neural.json
 ```
 
+### Generate answers using MiniLM's top five messages
+
+[The selector](../experiments/neural_excerpts.py) accepts the same records, five authorized sessions and question as the lexical reader. It breaks equal MiniLM scores by the original word-overlap ranking, then restores source order. All selected records keep their original speaker, time and archive ranges. This uses a separate model for ranking. Qwen3-4B still writes the answers.
+
+Keep the topic, reader weights, prompt, retry constraints and input histories fixed. Change only the five chosen excerpts. The direct command below uses the saved scores. The live function scores records before selection. A fixed number of excerpts does not ensure equal token counts.
+
+```bash
+mini=results/mini5.reader-pack.json
+python experiments/neural_excerpts.py --pack "$pack" --rankings "$ranks" \
+  --progress results/message-neural.progress --audit results/message-neural.json --out "$mini"
+python experiments/citation_trial.py --data "$data" --pack "$mini" --rankings "$ranks" \
+  --reader "$reader" --out results/mini5-4b.json
+python experiments/retry_trial.py --data "$data" --pack "$mini" --rankings "$ranks" \
+  --reader "$reader" --trial results/mini5-4b.json --out results/mini5-retry-4b.json
+for name in mini5-4b mini5-retry-4b; do
+  python experiments/citation_audit.py --data "$data" --rankings "$ranks" \
+    --pack "$mini" --trial "results/$name.json" --baseline runs/research/reader-4b.json \
+    --out "results/$name-audit.json"
+done
+```
+
 ## Can the same reader catch missing facts?
 
 **Four fewer guesses, with a cost.** A second prompt suppressed 15 answers to answerable questions. None of those 15 matched the reference exactly, but some contained matching words. Mean word F1 fell from 41.62% to 41.32%.

@@ -8,6 +8,7 @@ from citation_audit import digest
 from message_neural import combine, relevance
 from message_rank import rank
 from message_trial import compare, coverage, totals
+from neural_excerpts import select as neural_select
 from shortlist import select
 
 DATA = Path(__file__).resolve().parents[1] / "runs" / "research"
@@ -33,6 +34,18 @@ class MessageTests(unittest.TestCase):
             record(3, 1, "One pear", "assistant"),
         ]
         self.q = "How many pears did I buy?"
+
+    def test_neural_selection_preserves_citation_offsets(self):
+        args = self.records, self.sessions, self.q
+        best = neural_select(*args, [5, -1, 6, 3], 2)
+        self.assertIs(best[0], self.records[0])
+        self.assertIs(best[1], self.records[2])
+        self.assertEqual(neural_select(*args, [0] * 4, 2), select(*args, 2))
+        for scores in ([1, 2], [1, 2, 3, float("nan")]):
+            with self.assertRaises(ValueError):
+                neural_select(*args, scores, 2)
+        with self.assertRaises(ValueError):
+            neural_select(self.records, [1, 2], self.q, [0] * 4, 2)
 
     def test_pick_and_restore_order(self):
         self.assertEqual(
