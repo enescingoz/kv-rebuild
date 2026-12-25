@@ -9,14 +9,15 @@ QA completed on both full public benchmarks using public benchmark data only:
 full LongMemEval-S **71.2%** judged correct (356/500) and full LoCoMo **66.6%**
 judged correct (1,027/1,542 judged with reference), with **93.3%** refusal on
 LoCoMo's 446 adversarial questions. Added a MemoryAgentBench retrieval/QA
-harness and evaluated full FactConsolidation (800 questions), RULER-QA (200),
-in-context-learning tasks (500), and detective QA (71), plus a 30-question
-EventQA probe and the 300 LongMemEval_s* questions mapped from the full
-LongMemEval run: direct 1,601-question mixed slice scored **76.5% substring
-exact match** (mean F1 0.764). Open items: remaining MemoryAgentBench subsets
-(EventQA full, infbench_sum, recsys_redial), independent third-party
-replication, and leaderboard submission with a separate judge model (the
-current strong reader and judge share the Codex subscription).
+harness and evaluated full FactConsolidation (800 questions), EventQA (1,500),
+RULER-QA (200), in-context-learning tasks (500), and detective QA (71), plus
+the 300 LongMemEval_s* questions mapped from the full LongMemEval run: direct
+3,071-question mixed slice scored **85.7% substring exact match** (mean F1
+0.857). The only unrun MemoryAgentBench subsets are `infbench_sum` (100
+summarization items) and `recsys_redial` (200 recommendation items), which need
+different generation/scoring pipelines. Open items: those two subsets,
+independent third-party replication, and leaderboard submission with a separate
+judge model (the current strong reader and judge share the Codex subscription).
 
 Branch: `goal/memory`, based on `dev` at `1d8f3d6` (separate worktree).
 Owner: memory track. Goal 2 files/branches were not touched.
@@ -65,12 +66,12 @@ Storage projection at this rate: roughly 1.0 GB/year including FTS + vectors; th
   - Extractive reader baseline at top-10: only 16.7% of answerable outputs contain the expected string, while 15.7% of answerable questions are refused and 18.0% of the 444 adversarial/unanswerable questions are refused. This separates retrieval (strong) from answer synthesis and adversarial refusal (weak); consumers should use the MCP evidence with their own reasoning reader, and a stronger refusal verifier is still needed. Optional MiniLM span reader margins did not separate adversarial questions on a 199-question probe, so it remains an experimental extractive helper.
 - **LongMemEval-S strong-reader QA (full 500 questions; Codex CLI subscription reader + batched LLM judge; public data only)**: **71.2% (356/500) judged correct**, refusal rate 23.2%, valid citation 76.8%, mean token F1 0.454. By category LLM-judge accuracy: knowledge-update 88.5%, single-session-assistant 96.4%, single-session-user 95.7%, single-session-preference 60.0%, multi-session 49.6%, temporal-reasoning 61.7%. Evidence assembly drove the gain: the earlier flat top-12 ±2 12k-char pack scored **63.6%**, while the hybrid pack (same 12k-char base plus one short snippet from each of 10 additional candidate sessions, 17k total, plus `question_date` in the reader prompt) raised expected-session evidence coverage from 0.820 to **0.956** and full-set judge accuracy by +7.6 points. On the 100-question tuning subset the same hybrid improved 65.0% → 76.0%. Reader and judge use the same Codex subscription, so this is a strong-reader milestone, not an independent leaderboard score.
 - **LoCoMo strong-reader QA (full 1,986 questions; Codex CLI reader on compact evidence packs top-6 ±2 / 3.2k chars, full batched LLM judge)**: **66.6% (1,027/1,542) LLM-judge correct** on judged answerable questions; mean token F1 **0.403**, exact 4.7%, reference-containing 28.2%, refusal on answerable 15.4%, valid citation 65.7%. **Adversarial refusal on the 446 unanswerable questions: 93.3%** (extractive gate was 18.0%). Per-category LLM-judge accuracy / token F1: multi-hop 29.8% / 0.323, temporal 68.2% / 0.575, open-domain 34.4% / 0.189, single-hop 81.9% / 0.602. Wider 8k-char evidence packs improve offline evidence coverage (e.g. multi-hop mean evidence recall 0.369 → 0.507 on a 300-question probe) but the full strong-reader run above used the compact pack.
-- **MemoryAgentBench (public; direct retrieval subsets, Codex strong reader; 1,601 direct questions + 300 LongMemEval_s* questions mapped from the full LongMemEval run)**: direct mixed slice substring exact match **0.765**, exact match 0.750, mean F1 0.764. By competency:
-  - Accurate Retrieval: RULER-QA full 200 (substring 0.760: `ruler_qa1_197K` 0.950, `ruler_qa2_421K` 0.570); EventQA-65536 30-question probe 1.000; LongMemEval_s* 300 mapped from the full LongMemEval run (substring 0.477, LLM-judge 0.723). Ranking more top context chunks instead of adjacent-chunk neighbours improved RULER-QA substring EM from 0.610 to 0.760.
+- **MemoryAgentBench (public; direct retrieval subsets, Codex strong reader; 3,071 direct questions + 300 LongMemEval_s* questions mapped from the full LongMemEval run)**: direct mixed slice substring exact match **0.857**, exact match 0.849, mean F1 0.857. By competency:
+  - Accurate Retrieval: EventQA full 1,500 (substring **0.959**: `eventqa_full` 0.934, `eventqa_65536` 0.982, `eventqa_131072` 0.960); RULER-QA full 200 (substring 0.760: `ruler_qa1_197K` 0.950, `ruler_qa2_421K` 0.570); LongMemEval_s* 300 mapped from the full LongMemEval run (substring 0.477, LLM-judge 0.723). Ranking more top context chunks instead of adjacent-chunk neighbours improved RULER-QA substring EM from 0.610 to 0.760 and detective QA from 0.620 to 0.817; a 6-chunk / 4k-char context budget was used for EventQA.
   - Conflict Resolution: FactConsolidation full 800 (substring **0.651**; single-hop 0.982 average across 4 context sizes, multi-hop 0.320; single-hop range 0.970–1.000, multi-hop 0.070–0.690).
   - Test-Time Learning: ICL full 500 (banking77 0.950, clinic150 0.950, nlu 0.890, trec_coarse 0.940, trec_fine 0.910).
-  - Long-Range Understanding: `detective_qa` full 71 (substring **0.817**; same top-chunk evidence change improved 0.620 → 0.817).
-  - Not run yet: EventQA full 1,500, `infbench_sum` 100 summarization items, `recsys_redial` 200 recommendation items. These are local retrieval+reader results with deterministic MemoryAgentBench scoring, not an official leaderboard submission.
+  - Long-Range Understanding: `detective_qa` full 71 (substring **0.817**).
+  - Not run yet: `infbench_sum` (100 free-form summarization items) and `recsys_redial` (200 movie-recommendation items), which need different reader/scoring pipelines; they are 300 of the release's 3,671 QAs. These are local retrieval+reader results with deterministic MemoryAgentBench scoring, not an official leaderboard submission.
 - **LongMemEval-S, full 500 questions** (retrieval only; 23,867 sessions; 246,738 messages; hash embeddings + BM25/trigram, message_k=50): answer-session recall@10 any **0.980**, all **0.900**; recall@5 any 0.952, all 0.828; median retrieval ~0.33 s. This is evidence-session retrieval, separate from QA accuracy above.
 
 ### Old-fact evaluation (local, not committed)
@@ -125,7 +126,7 @@ conversation windows replaced a flat hit-only evidence pack.
 - Adversarial refusal is now strong with the strong reader (LoCoMo unanswerable refusal 93.3%) but conservative: 15.4% of answerable LoCoMo questions are refused, and the deterministic/extractive gate alone remains ~18% on adversarial questions.
 - LongMemEval strong-reader errors remain concentrated in multi-session aggregation (49.6% judged correct) and single-session preference (60.0%); LoCoMo multi-hop (29.8% judge, 0.323 F1) and open-domain (34.4%) are weakest. Temporal reasoning improved to 61.7% on LongMemEval after adding `question_date` to the prompt and session-diverse evidence.
 - Single-session-preference (0.867 any recall@10) and multi-session (0.827 all recall@10) remain the weakest LongMemEval-S categories.
-- MemoryAgentBench coverage is partial: FactConsolidation (800), RULER-QA (200), ICL (500) and detective QA (71) are complete, EventQA has a 30-question probe, and LongMemEval_s* is mapped from the full LongMemEval run. Multi-hop retrieval remains the main weakness (FactConsolidation multi-hop 0.320 vs single-hop 0.982; RULER-QA2 0.570 vs QA1 0.950); full EventQA, infbench summarization and recsys recommendation subsets have not been run.
+- MemoryAgentBench coverage is 3,371 / 3,671 QAs: EventQA (1,500), FactConsolidation (800), RULER-QA (200), ICL (500) and detective QA (71) are complete; LongMemEval_s* (300) is mapped from the full LongMemEval run. Remaining unrun subsets are `infbench_sum` (100 free-form summarization) and `recsys_redial` (200 recommendation), which need separate reader/scoring pipelines. Multi-hop retrieval remains the main weakness (FactConsolidation multi-hop 0.320 vs single-hop 0.982; RULER-QA2 0.570 vs QA1 0.950).
 - LoCoMo strong-reader results use the compact evidence pack; an 8k-char evidence probe improved offline coverage (multi-hop mean evidence recall 0.369 → 0.507) but the full reader run has not been repeated with wider evidence.
 - No external users or independent third-party replication yet. The public harnesses, pinned dataset hashes/commands, tests and synthetic/private-suite builders are available for an independent rerun.
 

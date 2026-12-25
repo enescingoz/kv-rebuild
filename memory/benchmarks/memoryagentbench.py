@@ -226,7 +226,8 @@ def ingest_mabench(store, rows, *, embedder="hash", progress=True):
 # evidence preparation
 
 
-def _row_search_items(store, row, category, row_index, source):
+def _row_search_items(store, row, category, row_index, source,
+                      *, context_top_k=15, context_evidence_chars=14000):
     project = row_project(category, source, row_index)
     questions = row.get("questions") or []
     answers = row.get("answers") or []
@@ -260,10 +261,11 @@ def _row_search_items(store, row, category, row_index, source):
             # Context documents are independent chunks; spending the budget on
             # more top-ranked chunks gives better multi-hop coverage than
             # spending it on adjacent neighbours.
-            res = search(store, question, top_k=15, project=project, max_text_chars=1600)
+            res = search(store, question, top_k=context_top_k, project=project,
+                         max_text_chars=1600)
             ev, used = [], 0
             for r in res:
-                room = 14000 - used
+                room = context_evidence_chars - used
                 if room < 120:
                     break
                 text = str(r.get("text") or "")
@@ -300,8 +302,11 @@ def cmd_prepare(a):
             source = entry["source"]
             if any(source.startswith(x) for x in UNSUPPORTED_SOURCES) and not a.include_unsupported:
                 continue
-            items = _row_search_items(store, entry["row"], entry["category"],
-                                      entry["row_index"], source)
+            items = _row_search_items(
+                store, entry["row"], entry["category"], entry["row_index"], source,
+                context_top_k=a.context_top_k,
+                context_evidence_chars=a.context_evidence_chars,
+            )
             if a.max_questions_per_source:
                 # cap across all rows of the same source
                 used = sum(1 for r in out_rows if r["source"] == source)
@@ -501,6 +506,10 @@ def main(argv=None):
     pr.add_argument("--out", required=True)
     pr.add_argument("--limit", type=int)
     pr.add_argument("--max-questions-per-source", type=int)
+    pr.add_argument("--context-top-k", type=int, default=15,
+                    help="top chunks for generic context-document tasks")
+    pr.add_argument("--context-evidence-chars", type=int, default=14000,
+                    help="evidence character budget for generic context-document tasks")
     pr.add_argument("--include-unsupported", action="store_true")
     pr.set_defaults(func=cmd_prepare)
 
