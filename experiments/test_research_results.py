@@ -12,6 +12,43 @@ DATA = ROOT / "research"
 
 
 class ReaderControl(unittest.TestCase):
+    def test_restricted_memory_and_absence(self):
+        trial = DATA / "strict-reader.json"
+        base = json.loads(trial.read_bytes())["results"]["restricted"]
+        replay = json.loads((DATA / "absence.json").read_bytes())
+        self.assertEqual(replay["trial"], sha256(trial.read_bytes()).hexdigest())
+        self.assertEqual(sum(v["rows"] for v in base.values()), 500)
+        self.assertEqual(sum(v["cited_later"] for v in base.values()), 0)
+        for group, old in base.items():
+            new = replay["groups"][group]
+            self.assertEqual(new["questions"], old["rows"])
+            self.assertEqual(new["original_answers"], old["answered"])
+            self.assertEqual(new["answers"] + new["withheld"], old["answered"])
+            for k in ("invalid", "unknown", "insufficient_history"):
+                self.assertEqual(new[k], old[k])
+        eligible = base["eligible"]
+        self.assertEqual(
+            [
+                eligible[k]
+                for k in ("rows", "shown_marked", "marked", "exact", "exact_marked")
+            ],
+            [429, 360, 203, 140, 91],
+        )
+        for k in ("exact", "exact_marked"):
+            self.assertEqual(replay["groups"]["eligible"][k], eligible[k])
+        self.assertEqual(replay["groups"]["missing"]["answers"], 9)
+        self.assertEqual(base["missing"]["answered"], 17)
+        for before, kind in (
+            ("rows", "questions"),
+            ("shown_marked", "available"),
+            ("marked", "cited"),
+            ("exact_marked", "exact_marked"),
+        ):
+            self.assertEqual(
+                eligible[before],
+                sum(t[kind] for t in replay["original_by_type"].values()),
+            )
+
     def test_verified_utterance_calendar(self):
         # Pin the historical result from 05c7c79 and validate current source
         # against a separate rerun of the same questions.
@@ -1341,6 +1378,37 @@ class IndependentChecks(unittest.TestCase):
 
 
 class SegmentControls(unittest.TestCase):
+    def test_million_token_scaling_costs(self):
+        build = DATA / "seg-1048576.json"
+        run = json.loads(build.read_bytes())
+        probe = DATA / "probe-1048576-after.json"
+        read = json.loads(probe.read_bytes())
+        control = json.loads((DATA / "prefix-audit-1048576.json").read_bytes())
+        n, target = run["tokens_verified"], run["target_tokens"]
+        self.assertEqual((n, target), (1_048_576, 4_194_304))
+        check = next(r for r in control["prefixes"] if r["tokens"] == n)
+        self.assertEqual(check["build_sha256"], sha256(build.read_bytes()).hexdigest())
+        self.assertEqual(check["probe_sha256"], sha256(probe.read_bytes()).hexdigest())
+        self.assertEqual(control["layers_verified"], 28)
+        self.assertEqual(len(read["branches"]), 3)
+        for branch, expected in zip(read["branches"], check["branches"], strict=True):
+            self.assertEqual(branch["prefix"], n)
+            self.assertEqual(branch["question"], expected["question"])
+            self.assertEqual(branch["scores"], expected["scores"])
+            self.assertEqual(len(branch["scores"]), 4)
+            self.assertEqual(branch["packed_bytes_read"], 4 * run["packed_bytes"])
+        self.assertEqual(round(run["packed_bytes"] * target / n / 1e9, 2), 90.25)
+
+        def pairs(count):
+            return count * (count + 1) // 2
+
+        durations = [sum(r["seconds"] for r in s["layers"]) for s in run["segments"]]
+        self.assertEqual(round(sum(durations)), 24033)
+        tail_pairs = pairs(n) - pairs(run["segments"][-2]["end"])
+        extra = (pairs(target) - pairs(n)) / 3600
+        self.assertEqual(round(extra * sum(durations) / pairs(n)), 100)
+        self.assertEqual(round(extra * durations[-1] / tail_pairs), 146)
+
     def test_boundary(self):
         p = ROOT / "overnight/aligned-full.json"
         ref = json.loads(p.read_bytes())

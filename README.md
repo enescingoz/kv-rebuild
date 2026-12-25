@@ -10,7 +10,7 @@ KV Rebuild tests **on-demand KV cache reconstruction** with Qwen2.5-1.5B and MLX
 
 [Run the demo](docs/method.md#reproduce) · [Reconstruction code](experiments/cone.py) · [All benchmarks](docs/benchmarks.md) · [Check the numbers](docs/benchmarks.md#check-the-numbers) · [Cite](CITATION.cff)
 
-## Status · 5 of 7 capabilities demonstrated
+## What have we verified?
 
 | Capability | Evidence | Status |
 |---|---|---|
@@ -19,8 +19,10 @@ KV Rebuild tests **on-demand KV cache reconstruction** with Qwen2.5-1.5B and MLX
 | [Bit-exact local KV reconstruction](docs/method.md#full-run-on-python-source) | **71/71** sampled blocks matched the continuous local run | 🟢 Verified |
 | [Skip full-history inference at a known offset](docs/direct_seek.md) | At most **1,920** input positions replayed. **192/192** predictions matched at six checkpoints | 🟢 Verified |
 | [Integrated search and inference (A+B)](docs/public_qa.md#live-search-rewind-and-inference) | **38/39** evidence hits on single-session questions. **4.12 GB** peak, **1.51 s** median through four predictions | 🟢 Demonstrated |
-| [Reliable general memory](docs/reader_trial.md) | **461/470** evidence sets in the top ten within each history. [Reading five excerpts](docs/cited_reader.md#what-if-the-reader-sees-only-five-excerpts) gave **154/470** exact answers, **93** with marked citations and **4/30** correct refusals. | 🟡 Open |
+| [Reliable general memory](docs/time_memory.md#did-the-reader-use-later-messages) | With a strict time cutoff, **360/429** eligible prompts included marked evidence from every required session. **140** answers matched the reference text, **91** also cited all required sessions with marked turns. | 🟡 Open |
 | [Full-attention equivalence at 4M](docs/full_reference.md#predictions-after-each-verified-prefix) | At **1,048,576** extrapolated positions, **28/28** KV layers and **12/12** predictions matched. At 4M we have checked [the first layer](docs/first_layer.md#can-both-heads-fit-at-4m). | 🔴 Open |
+
+**What does exact inference cost?** At [1M tokens](docs/full_reference.md#what-does-a-query-cost-at-1m), the reader peaked at **2.00 GB** of process memory, read **22.56 GB** of packed KV per prediction and took **26.39 s** to produce the first token after setup. It skipped rerunning the model over the prefix. [How we test the 4M claim](docs/full_reference.md#what-would-count-as-a-4m-result)
 
 - [**Search a shared 4M timeline**](docs/timeline.md#what-changes-when-we-search-for-the-relationship) · **17/32** fresh synthetic stories passed five checks each, up from **9/32** with word search. The new reader made four stale guesses. The archive and both indexes used **5.57 MB** on repetitive text.
 - [**Two facts after an update**](docs/bridge_memory.md#do-the-fixes-carry-over-to-new-stories) · On 40 fresh synthetic stories, a dated join got **131/200** answers with both source quotes and declined **154/160** missing facts. Six stale answers came from two missed names.

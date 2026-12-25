@@ -4,6 +4,29 @@
 
 [Benchmarks](benchmarks.md) · [Independent reference](../experiments/full_reference.py) · [Packed reader](../experiments/packed_probe.py) · [Reproduce](#reproduce)
 
+## What would count as a 4M result?
+
+Report three outcomes separately. A test can pass one and fail the others.
+
+| Question | Required evidence |
+|---|---|
+| Can we reproduce full attention? | Recover all **4,194,304** input IDs. Verify both KV tensors at **all 28 layers** against an independent construction. Start the three fixed prompts after the last input. Match the greedy IDs and the BF16 hidden-state and vocabulary-logit digests at each of four steps per prompt. |
+| Can it fit and respond? | Report each build and query process peak separately. Target **under 5.00 GB** per process on the Air. Report warm single-request time to first prediction and subsequent rate separately. Targets are **under 2 s** and **at least 1 token/s**. |
+| Can it answer correctly? | Test answers, time cutoffs, contradictions, citations and missing evidence [separately](time_memory.md). The reference model can itself give the wrong answer. |
+
+- **Reference** · Frozen BF16 Qwen2.5-1.5B and original causal attention, 512-row prefill, RoPE base 1,000,000 with no scaling or sliding window. Beyond the [configured 131,072 positions](https://huggingface.co/Qwen/Qwen2.5-1.5B/blob/main/config.json) this is extrapolation. Report the verified anchor and the number of newly computed positions for any chained comparison. A from-zero reference must recompute the entire input independently.
+- **Agreement** · L0 requires the full checks above on the audited sample. L1 means only the greedy IDs matched on a stated suite. L2 covers approximate runs. Neither a matching ID nor a lossless token archive proves identical logits. A sample cannot guarantee future queries.
+- **Memory** · Measure the macOS peak process footprint with `/usr/bin/time -l` in decimal GB. Include staged weights and scratch buffers. Report file storage and validation overhead separately. This measure excludes system-wide file caching and other processes. Report every resumed run and any missing peaks.
+- **Latency** · Use the median over individual requests after opening and verifying the cache. Include layer loading, KV reads, attention and scoring. The decoder can skip historical prefill while still reading the entire KV cache per step. Give cold setup time and read volume separately.
+
+### How much work remains after 1M?
+
+Each head has `n × (n + 1) / 2` permitted causal pairs. Increasing the prefix from 1,048,576 to 4,194,304 means about **16×** as many pairs. This measures attention work, not project completion.
+
+- **Build scenarios** · The [first eight segments](../runs/research/seg-1048576.json) recorded 24,033 seconds across their layer passes. Applying that average time per pair to the additional pairs gives **100 hours**. Using just the final 131,072 positions gives **146 hours**. These are illustrations, not a deadline. GPU contention, fixed costs and sleep affect elapsed time. The independent verifier adds work.
+- **Read budget** · Keeping the same bytes per position would take **90.25 GB** on disk at 4M. A full scan in two seconds would need **45.12 GB/s** of effective throughput before any extra work. The [524K read-ahead experiment](scaling.md#how-far-is-one-token-per-second-at-4m) measured 5.88 GB/s during generation. Different setups can have different rates.
+- **Audit** · Run `python3 experiments/test_research_results.py SegmentControls.test_million_token_scaling_costs` to recompute the scenarios and check the 1M prediction records.
+
 ## How can we check an entire prefix?
 
 1. **Run the reader first.** A new process verifies the token archive, reloads the final 512 positions for a consistency check and runs three separate four-step greedy continuations from the complete cache. No earlier transformer pass is repeated for these questions. Each prediction reads the full KV prefix.
