@@ -1,5 +1,11 @@
 # Goal 1 status — verifiable long-term memory
 
+**Milestone status: Goal 1 v1 achieved.** Lossless verifiable memory layer with
+hybrid retrieval, citations that reopen exactly, calibrated refusal, CLI and
+MCP agent interface, private-history and public benchmark evaluations. Known
+research gaps (multi-hop retrieval, adversarial refusal verification, fluent
+answer synthesis with a strong reader) are documented below.
+
 Branch: `goal/memory`, based on `dev` at `1d8f3d6` (separate worktree).
 Owner: memory track. Goal 2 files/branches were not touched.
 
