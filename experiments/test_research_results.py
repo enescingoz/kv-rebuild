@@ -1586,6 +1586,38 @@ class SegmentControls(unittest.TestCase):
 
 
 class DenseControls(unittest.TestCase):
+    def test_attention_mass_vs_predictions(self):
+        path = DATA / "page-holdout.json"
+        a = json.loads((DATA / "mass-choices.json").read_bytes())
+        control = json.loads(path.read_bytes())
+        self.assertEqual(a["control"], sha256(path.read_bytes()).hexdigest())
+        self.assertEqual(a["build"], control["build"])
+        self.assertTrue(a["teacher_forced"] and a["all_keys_read"])
+        self.assertEqual(a["dense_prompt_checks"], 12)
+        ref = [pair[1] for pair in control["reference"]]
+        self.assertEqual(a["results"]["1.0"]["predictions"], ref)
+        self.assertEqual(len(ref), 12)
+        self.assertEqual(len(a["results"]), 6)
+        for goal, expected in zip(
+            (0.9, 0.99, 0.999, 0.9999, 0.99999),
+            (14.68, 35.45, 53.19, 66.24, 75.42),
+            strict=True,
+        ):
+            item = a["results"][str(goal)]
+            pairs = list(zip(ref, item["predictions"], strict=True))
+            self.assertGreaterEqual(item["min_probability"], goal - 1e-9)
+            self.assertEqual(
+                [i for i, (x, y) in enumerate(pairs) if x["token"] != y["token"]], [0]
+            )
+            self.assertEqual(item["ids"], 11)
+            self.assertEqual(item["full_records"], 0)
+            self.assertTrue(all(x != y for x, y in pairs))
+            fraction = item["selected_payload_bytes"] / (
+                len(ref) * a["repacked_bytes_per_scan"]
+            )
+            self.assertEqual(fraction, item["fraction"])
+            self.assertEqual(round(100 * fraction, 2), expected)
+
     def setUp(self):
         self.stock = json.loads(REF.read_bytes())
 

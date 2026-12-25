@@ -123,6 +123,19 @@ For **one** continuation step, even an optimistic estimate needs **30.50% of the
 
 ## Can keeping the strongest pages preserve a prediction?
 
+**One token choice changed at every tested cutoff, even at 99.999% coverage.** The same prompt switched from ID 19561 to 460 each time. All 12 full prediction records changed at every cutoff. [Raw scores](../runs/research/mass-choices.json) · [2.18 GB process peak](../runs/research/mass-choices.time)
+
+| Probability target per query | Selected packed bytes | Greedy IDs matched | Full records matched |
+|---|---:|---:|---:|
+| Dense control | 100% | 12/12 | 12/12 |
+| 90% | 14.68% | 11/12 | 0/12 |
+| 99% | 35.45% | 11/12 | 0/12 |
+| 99.9% | 53.19% | 11/12 | 0/12 |
+| 99.99% | 66.24% | 11/12 | 0/12 |
+| 99.999% | 75.42% | 11/12 | 0/12 |
+
+Six dense answers picked the same ID, 271. The small, repetitive sample illustrates a failure of this selection rule. It cannot establish an agreement rate on arbitrary inputs. The experiment read **11.28 GB** across the two passes, including every page.
+
 A 90% probability target looked promising in the single-step estimate above. To test it, [run the model through all 28 layers](../experiments/mass_choices.py) on the 12 excerpts from the [page test](../runs/research/page-holdout.json). These excerpts are now development examples.
 
 - **Control** · Start with dense attention on each prompt and check all 12 predictions. Feed the actual next source token. At this second step compare six branches per prompt, including an unchanged dense branch. Require all 12 dense records to match the earlier independent reference again.
