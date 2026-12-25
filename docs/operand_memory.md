@@ -103,6 +103,21 @@ python experiments/quantity_trial.py --data data/longmemeval_s.json \
   --out results/quantity-real.json
 ```
 
+### Which operations worked?
+
+**15/55 eligible time questions** had the correct quantity with marked sources from every required session. Counting still failed. The [paired run](../runs/research/quantity-real.json) used the same 163 questions and the same up-to-16 excerpts per question for both prompts.
+
+| Eligible cases | Attempts | Right quantity | Right quantity with sources | Invalid responses |
+|---|---:|---:|---:|---:|
+| Ask for a number and IDs, durations | 0/55 | 0 | 0 | 50 |
+| Ask for dates and compute, durations | **20/55** | **16** | **15** | 31 |
+| Ask for a number and IDs, counts | 0/89 | 0 | 0 | 74 |
+| Ask for a count or sum, counts | 2/89 | 1 | 0 | 72 |
+
+- **Format failure** · The direct prompt never produced a valid answer in its required JSON format. The zeros measure the failure of that interface. We cannot use that baseline to infer an improvement in reasoning.
+- **Missing facts** · Each method declined 10/11 questions with missing evidence. One reply per method was invalid. On eight questions requiring later evidence, the operation prompt attempted two answers and got both wrong.
+- **Cost** · Median generation time was 3.20 s for direct answers and 2.94 s for operations on nonempty prompts. The [last process](../runs/research/quantity-real.time) reused 146 of 326 saved replies. The [first process](../runs/research/quantity-real-start.time) peaked at 3.58 GB and the [highest recorded peak](../runs/research/quantity-real-peak.time) was 3.62 GB. We verified that both modes used the original input audit's task digest.
+
 ## Does the order of evidence change a date calculation?
 
 The [date selector](../experiments/event_choice.py) asks about each event separately. Qwen picks a source letter or X for missing evidence. The [trial](../experiments/event_choice_trial.py) reverses the order, relabels the same statements and maps both sets of choices back to their original sources. The calendar code checks the dates and computes the answer.
