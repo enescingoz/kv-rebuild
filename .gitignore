@@ -45,3 +45,8 @@ scratch/
 *.kvp.partial
 *.reader-pack.json
 *.u32le
+
+# Local memory store, indexes, private histories and evaluation suites
+memory_results/
+*.sqlite3
+*.sqlite3-*

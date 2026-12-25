@@ -1,0 +1,267 @@
+"""Answering with strict evidence citation and a calibrated refusal gate.
+
+Two readers are supported:
+  * ``extractive`` (default): deterministic, no model required.  Returns short
+    quoted evidence snippets with reopened message citations.  It refuses when
+    the retrieval support is weak instead of inventing an answer.
+  * ``openai``: an OpenAI-compatible chat-completions endpoint configured by
+    MEMORY_READER_BASE_URL / MEMORY_READER_API_KEY / MEMORY_READER_MODEL.
+    The model receives only the evidence pack and must cite [M:<id>] markers;
+    unsupported/uncited replies are marked refused rather than trusted.
+
+The gate uses query-term coverage, exact code hits and dense similarity to
+decide whether evidence exists.  It is deliberately conservative and exposed
+in the result so callers/evals can inspect why a refusal happened.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import urllib.error
+import urllib.request
+
+from .retrieve import evidence_pack, query_terms, search
+
+CITE = re.compile(r"\[M:(\d+)\]")
+
+
+def _snippet_for(text, terms, max_chars=520):
+    """Pick the densest query-term window, preferring evidence over the start."""
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) <= max_chars:
+        return text
+    lower = text.lower()
+    positions = []
+    for t in terms:
+        for m in re.finditer(re.escape(t), lower):
+            positions.append(m.start())
+    if not positions:
+        return text[: max_chars - 24].rstrip() + " [...]"
+    positions.sort()
+    # A long message may mention query words far from the actual answer.  Pick
+    # the window containing the largest number of distinct query terms.
+    best_start, best_count, best_distinct = max(0, min(positions[0] - max_chars // 3, len(text) - max_chars)), -1, -1
+    for p in positions:
+        start = max(0, min(p - max_chars // 4, len(text) - max_chars))
+        end = min(len(text), start + max_chars)
+        window = lower[start:end]
+        count = sum(window.count(t) for t in terms)
+        distinct = sum(1 for t in terms if t in window)
+        if (distinct, count) > (best_distinct, best_count):
+            best_start, best_count, best_distinct = start, count, distinct
+    end = min(len(text), best_start + max_chars)
+    prefix = "..." if best_start > 0 else ""
+    suffix = "..." if end < len(text) else ""
+    return prefix + text[best_start:end].strip() + suffix
+
+
+def _support(results, terms):
+    if not results:
+        return {"confident": False, "reason": "no candidates", "coverage": 0.0,
+                "dense": None, "code_hit": False}
+    best_cov = max(float(r.get("coverage", 0.0)) for r in results)
+    best_dense = None
+    for r in results:
+        d = (r.get("components") or {}).get("dense")
+        if d is not None and (best_dense is None or d > best_dense):
+            best_dense = d
+    code_hit = any(bool(r.get("code_hit")) for r in results)
+    all_terms = any(bool(r.get("all_terms")) for r in results)
+    return {
+        "coverage": round(best_cov, 3),
+        "dense": round(best_dense, 4) if best_dense is not None else None,
+        "code_hit": code_hit,
+        "all_terms": all_terms,
+    }
+
+
+def _gate(support, *, min_coverage=0.5, min_dense=0.32):
+    lexical_ok = bool(
+        support.get("all_terms")
+        or support.get("code_hit")
+        or support.get("coverage", 0.0) >= min_coverage
+    )
+    dense = support.get("dense")
+    dense_ok = dense is None or dense >= min_dense
+    return bool(lexical_ok and dense_ok)
+
+
+def choose_reader(reader="auto"):
+    if reader == "auto":
+        if os.environ.get("MEMORY_READER_API_KEY") and os.environ.get("MEMORY_READER_MODEL"):
+            return "openai"
+        return "extractive"
+    if reader not in ("extractive", "openai"):
+        raise ValueError(f"Unknown reader: {reader}")
+    return reader
+
+
+def _extractive(question, pack, terms, max_chars=900):
+    pieces = []
+    citations = []
+    for item in pack:
+        text = item["text"]
+        lower = text.lower()
+        if terms and not any(t in lower for t in terms):
+            continue
+        snippet = _snippet_for(text, terms, max_chars=min(520, max(220, max_chars // 2)))
+        if not snippet:
+            continue
+        when = item.get("ts") or "date unknown"
+        proj = item.get("project") or "project unknown"
+        pieces.append(f"[M:{item['message_id']} · {when} · {proj}] {snippet}")
+        citations.append(item["message_id"])
+        if sum(len(x) for x in pieces) >= max_chars or len(citations) >= 3:
+            break
+    answer = "\n".join(pieces) if pieces else ""
+    return answer, citations
+
+
+def _openai_call(question, pack, *, max_chars=12000, timeout=None):
+    base = os.environ.get("MEMORY_READER_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+    key = os.environ.get("MEMORY_READER_API_KEY")
+    model = os.environ.get("MEMORY_READER_MODEL")
+    if not key or not model:
+        raise RuntimeError("Set MEMORY_READER_API_KEY and MEMORY_READER_MODEL for the openai reader")
+    timeout = float(timeout or os.environ.get("MEMORY_READER_TIMEOUT", "60"))
+    blocks = []
+    used = 0
+    for item in pack:
+        if used >= max_chars:
+            break
+        tag = "neighbor" if item.get("is_neighbor") else "hit"
+        head = (
+            f"[M:{item['message_id']}] ({tag}; date={item.get('ts') or 'unknown'}; "
+            f"project={item.get('project') or 'unknown'}; role={item.get('role')})"
+        )
+        text = item["text"]
+        room = max_chars - used
+        if len(text) > room:
+            text = text[: max(0, room - 32)] + " [truncated]"
+        blocks.append(head + "\n" + text)
+        used += len(text)
+    evidence = "\n\n".join(blocks)
+    system = (
+        "You are a careful long-term memory reader. Answer ONLY from the provided "
+        "memory evidence. Cite the supporting message ids inline exactly as [M:<id>]. "
+        "Preserve codes, numbers, names and dates exactly. If the evidence does not "
+        "support an answer, reply exactly INSUFFICIENT. Never use outside knowledge "
+        "and never invent a citation."
+    )
+    user = f"Question: {question}\n\nMemory evidence:\n{evidence}"
+    body = json.dumps({
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+        "temperature": 0,
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        base + "/chat/completions",
+        data=body,
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:500]
+        raise RuntimeError(f"Reader API HTTP {exc.code}: {detail}") from exc
+    text = payload["choices"][0]["message"]["content"]
+    return str(text).strip()
+
+
+def answer_question(store, question, *, reader="auto", top_k=8, project=None,
+                    session_id=None, as_of=None, since=None, until=None, role=None,
+                    kinds=None, neighbors=1, max_evidence_chars=12000,
+                    min_coverage=0.5, min_dense=0.32, force_reader=False,
+                    include_evidence=True):
+    """Return a structured answer with citations and reopened provenance."""
+    question = (question or "").strip()
+    if not question:
+        raise ValueError("Empty question")
+    chosen = choose_reader(reader)
+    results = search(
+        store, question, top_k=top_k, project=project, session_id=session_id,
+        as_of=as_of, since=since, until=until, role=role, kinds=kinds,
+        max_text_chars=max_evidence_chars,
+    )
+    terms = query_terms(question)
+    support = _support(results, terms)
+    confident = force_reader or _gate(support, min_coverage=min_coverage, min_dense=min_dense)
+    pack = evidence_pack(store, results, neighbors=neighbors, max_chars=max_evidence_chars) if results else []
+    base = {
+        "question": question,
+        "reader": chosen,
+        "filters": {
+            "project": project, "session_id": session_id, "as_of": as_of,
+            "since": since, "until": until, "role": role, "kinds": kinds,
+        },
+        "support": support,
+        "confidence": "supported" if confident else "insufficient",
+    }
+    if not confident or not results:
+        return {
+            **base,
+            "refused": True,
+            "answer": "I don't have enough evidence in memory to answer that.",
+            "citations": [],
+            "citation_details": [],
+            "evidence": pack if include_evidence else [],
+        }
+
+    raw_answer = None
+    if chosen == "extractive":
+        answer, citations = _extractive(question, pack, terms)
+        if not citations:
+            return {**base, "refused": True,
+                    "answer": "I don't have enough evidence in memory to answer that.",
+                    "citations": [], "citation_details": [],
+                    "evidence": pack if include_evidence else []}
+    else:
+        raw_answer = _openai_call(question, pack, max_chars=max_evidence_chars)
+        refused_marker = raw_answer.strip().upper().startswith("INSUFFICIENT")
+        ids = [int(x) for x in CITE.findall(raw_answer)]
+        valid_ids = []
+        for mid in ids:
+            if store.message(mid) is not None and mid not in valid_ids:
+                valid_ids.append(mid)
+        # Only allow citations that are actually in the evidence pack (hits or
+        # immediately adjacent context).  This prevents unsupported references.
+        allowed = {item["message_id"] for item in pack}
+        citations = [mid for mid in valid_ids if mid in allowed]
+        if refused_marker or not citations:
+            return {
+                **base, "refused": True,
+                "answer": "I don't have enough evidence in memory to answer that.",
+                "raw_answer": raw_answer, "citations": [],
+                "citation_details": [], "evidence": pack if include_evidence else [],
+            }
+        answer = raw_answer
+
+    # Reopen every citation from the lossless blob store, verifying its hash.
+    details = []
+    for mid in citations:
+        m = store.reopen(mid)
+        details.append({
+            "message_id": mid,
+            "session_id": m["session_id"],
+            "seq": m["seq"],
+            "ts": m["ts"],
+            "project": m["project_path"],
+            "role": m["role"],
+            "text_sha": m["text_sha"],
+            "text": m["text"][:1200],
+            "verified": True,
+        })
+    return {
+        **base,
+        "refused": False,
+        "answer": answer,
+        "citations": citations,
+        "citation_details": details,
+        "evidence": pack if include_evidence else [],
+    }
