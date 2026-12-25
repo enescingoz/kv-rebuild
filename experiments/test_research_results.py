@@ -1608,6 +1608,35 @@ class SegmentControls(unittest.TestCase):
 
 
 class DenseControls(unittest.TestCase):
+    def test_smaller_first_layer_groups(self):
+        report = json.loads((DATA / "retile-small.json").read_bytes())
+        raw = (ROOT / "overnight" / "million-build.json").read_bytes()
+        self.assertEqual(report["control_sha256"], sha256(raw).hexdigest())
+        self.assertEqual(report["kv_sha256"], json.loads(raw)["layers"][0]["kv_sha256"])
+        self.assertEqual(report["layer"], 0)
+        self.assertEqual(report["rows"], 2560)
+        self.assertTrue(report["passed"])
+        self.assertEqual(len(report["heads"]), 2)
+        self.assertEqual(sum(r["values"] for r in report["heads"]), 3932160)
+        for r in report["heads"]:
+            self.assertEqual(r["prior_changed"], 0)
+            self.assertGreater(r["later_changed"], 0)
+            self.assertEqual(r["perturbed_unequal"], 0)
+            self.assertEqual(r["warmup_unequal"], 0)
+            self.assertTrue(all(t["unequal"] == 0 for t in r["trials"]))
+        for width in (320, 512):
+            times = [
+                t["seconds"]
+                for r in report["heads"]
+                for t in r["trials"]
+                if t["width"] == width
+            ]
+            self.assertEqual(len(times), 12)
+            self.assertEqual(median(times), report["median_s"][str(width)])
+        timing = report["median_s"]
+        self.assertEqual(report["speedup"], timing["512"] / timing["320"])
+        self.assertEqual(round(100 * (1 - timing["320"] / timing["512"]), 2), 0.57)
+
     def test_attention_mass_vs_predictions(self):
         path = DATA / "page-holdout.json"
         a = json.loads((DATA / "mass-choices.json").read_bytes())

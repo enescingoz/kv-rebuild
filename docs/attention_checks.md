@@ -401,6 +401,10 @@ The [capacity test](../experiments/reader_capacity.py) reuses the [verified 1M b
 
 ## Can smaller query groups speed up the initial pass?
 
+**The outputs matched, but the median fell by only 0.57%.** At 1,048,576 tokens, [all 3,932,160 BF16 outputs](../runs/research/retile-small.json) in the tested first-layer region matched across the two KV heads. Median time per head for the 2,560 query positions was **2.144 s** at width 512 and **2.132 s** at width 320. Both causal checks passed. The [process peak](../runs/research/retile-small.time) was 1.87 GB.
+
+The GPU was shared with other work, including the main build during part of the test. The small timing difference could be noise. Keep 512 for the long run.
+
 The [tile experiment](../experiments/retile_attention.py) also accepts `--width 320`. Compare eight calls of 320 with five calls of 512 over the same 2,560 positions. Keep the projections at 512 rows. Require identical BF16 outputs and causal perturbation checks on both heads. A reduction of at least 10% in median time would justify testing full layers separately. This test leaves the active builder unchanged.
 
 ```bash
