@@ -64,6 +64,19 @@ def fixture(folder, through=FIRST):
             build["segments"].append(segment)
         build["manifest_sha256"] = sha256(str(n).encode()).hexdigest()
         b = dump(folder, f"seg-{n}", build)
+        if n in gate.READBACKS:
+            disk = read(RUNS / f"research/readback-{FIRST}.json")
+            disk["sha256"].update(build=b, manifest=build["manifest_sha256"])
+            disk.update(
+                verified_through=n,
+                packed_bytes=build["packed_bytes"],
+                decoded_bytes=n * ROW,
+                cumulative_digests=56 * (n // NATIVE),
+                first_layer_prefixes=[
+                    k for k in (NATIVE, 4 * NATIVE, BASE, 2 * BASE, FULL) if k <= n
+                ],
+            )
+            dump(folder, f"readback-{n}", disk)
         probe.update(build_sha256=b, identity=build["identity"])
         probe["suffix"].update(
             prefix=n - 512,
@@ -167,6 +180,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(result["full_4m_reader_passed"])
         self.assertTrue(result["build_measurements_consistent"])
         self.assertEqual(len(result["boundaries"]), 12)
+        self.assertEqual(result["boundaries"][-1]["readback_digests"], 1792)
         self.assertEqual(
             result["boundaries"][-1]["logical_branch_reads_bytes"], 12 * 120259084288
         )
@@ -277,6 +291,8 @@ class EvidenceTests(unittest.TestCase):
     def test_invalid_intermediate(self):
         fixture(self.folder, FIRST + STEP)
         for name, edit in [
+            (f"readback-{FIRST}", lambda r: r.update(cumulative_digests=559)),
+            (f"readback-{FIRST}", lambda r: r["sha256"].update(manifest="0" * 64)),
             (
                 f"seg-{FIRST}",
                 lambda r: r["segments"][-2]["layers"][0].update(

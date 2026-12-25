@@ -16,6 +16,7 @@ LIMIT = 5_000_000_000
 FULL = 4194304
 NATIVE = 131072
 MILLION = 8 * NATIVE
+READBACKS = (MILLION + 2 * NATIVE, 2 * MILLION, 3 * MILLION, FULL)
 STAGED = HERE.parent / "runs/overnight/million-build.json"
 STAGED_HASH = "e2b9477574da862f825549bbaa9d0edadbeef2e8aa7e0a99d0981786124b6b84"
 INPUT_HASH = "f8c0e3c30ca59f01842b5d29d7a7d90386a273dbfb0fc036955416a7d276220a"
@@ -303,6 +304,27 @@ def locked(root, native, target, reserve, *, anchored=False, through=None):
                 )
                 check_anchor(read(check), pairs, cfg["root"])
             continue
+        if anchored and n in READBACKS:
+            # Check the bytes actually on disk before another export replaces
+            # packed.json. Each pass also checks all intermediate segment ends.
+            step(
+                "readback",
+                "history_readback",
+                "--directory",
+                cache,
+                "--build",
+                build,
+                "--native",
+                native,
+                "--staged",
+                STAGED,
+                "--first",
+                STAGED.with_name("aligned-full.json"),
+                "--base",
+                STAGED,
+                "--extension",
+                STAGED.with_name("million-extension.json"),
+            )
         state = root / f"state-{n}"
         audit = step(
             "audit" if anchored else "stock",

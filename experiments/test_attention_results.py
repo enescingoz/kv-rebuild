@@ -26,6 +26,10 @@ class DenseResults(unittest.TestCase):
                 build, key, records, last = measured(f"seg-{n}", "segmented_dense")
                 evidence.check_build(build, previous, n, native)
                 stats = evidence.build_measurements(build, records, last)
+                if n in evidence.READBACKS:
+                    disk, _, _, timing = measured(f"readback-{n}", "history_readback")
+                    evidence.check_readback(disk, build, key)
+                    self.assertGreaterEqual(timing["real_s"] + 0.01, disk["seconds"])
                 probe, _, attempts, final = measured(f"probe-{n}-after", "packed_probe")
                 self.assertEqual(probe["build_sha256"], key)
                 evidence.check_reader(build, probe, n)

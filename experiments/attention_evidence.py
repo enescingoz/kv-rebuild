@@ -8,13 +8,24 @@ from hashlib import sha256
 from pathlib import Path
 from statistics import median
 
-from dense_run import FULL, INPUT_HASH, LIMIT, NATIVE, digest, peak, read, summarize
+from dense_run import (
+    FULL,
+    INPUT_HASH,
+    LIMIT,
+    NATIVE,
+    READBACKS,
+    STAGED_HASH,
+    digest,
+    peak,
+    read,
+    summarize,
+)
 
 HERE = Path(__file__).resolve().parent
 RUNS = HERE.parent / "runs"
 BASE = 8 * NATIVE
 STEP = 2 * NATIVE
-ROOT = "e2b9477574da862f825549bbaa9d0edadbeef2e8aa7e0a99d0981786124b6b84"
+ROOT = STAGED_HASH
 SEGMENTED = "c89de06a45b1aa71a09f08f43333b10a574c947856eb07322116a7c27bf5404e"
 CONTEXT = {
     "max_position_embeddings": NATIVE,
@@ -290,6 +301,43 @@ def input_proof(folder):
     return attempts(folder, name, proof, "attention_inputs")[0]
 
 
+def check_readback(doc, build, build_hash):
+    """Require decoded file evidence in addition to the producer's tensor hashes."""
+    n = build["tokens_verified"]
+    hashes = {
+        "build": build_hash,
+        "native": build["reference_sha256"],
+        "staged": ROOT,
+        "base": ROOT,
+        "first": digest(RUNS / "overnight/aligned-full.json"),
+        "extension": digest(RUNS / "overnight/million-extension.json"),
+        "script": source_hash("history_readback"),
+        "manifest": build["manifest_sha256"],
+        "tape": PREFIXES[FULL][2],
+    }
+    for name in ("packed_kv.py", "bf16_codec.c", "cone.py", "prefix_audit.py"):
+        hashes[name] = digest(HERE / name)
+    sizes = [NATIVE, 4 * NATIVE, BASE, 2 * BASE, FULL]
+    require(
+        n in READBACKS
+        and doc["sha256"] == hashes
+        and doc["verified_through"] == n
+        and doc["archive_ids"] == FULL
+        and doc["packed_bytes"] == build["packed_bytes"]
+        and doc["decoded_bytes"] == n * ROW
+        and doc["layers"] == 28
+        and doc["cumulative_digests"] == 56 * (n // NATIVE)
+        and doc["stock_tokens"] == NATIVE
+        and doc["first_layer_prefixes"] == [k for k in sizes if k <= n]
+        and doc["matched_block_ends"] == list(range(NATIVE, BASE + 1, NATIVE))
+        and doc["staged_full_prefix"] == BASE
+        and doc["append_only_range"] == [BASE, BASE + NATIVE]
+        and doc["append_only_bytes"] == NATIVE * ROW
+        and positive(doc["seconds"]),
+        f"Unverified packed files at {n}",
+    )
+
+
 def check_reference(build, audit, hidden, n, anchor_hash, hashes, native_hash):
     start = n - STEP
     end = build["segments"][-1]
@@ -444,6 +492,9 @@ def verify(
             "hidden": "hidden_audit",
             "chain": "reference_chain",
         }
+        if n in READBACKS:
+            names["readback"] = f"readback-{n}"
+            scripts["readback"] = "history_readback"
         for kind, name in names.items():
             docs[kind], hashes[kind] = snapshot(folder / (name + ".json"))
             category = {"build": "build", "probe": "query"}.get(kind, "validation")
@@ -461,6 +512,9 @@ def verify(
         summary = summarize(build, probe, audit, hidden, n - STEP, n)
         check_reader(build, probe, n)
         check_reference(build, audit, hidden, n, parent_hash, hashes, native_hash)
+        if n in READBACKS:
+            check_readback(docs["readback"], build, hashes["build"])
+            summary["readback_digests"] = docs["readback"]["cumulative_digests"]
         links.append(
             {
                 "from": n - STEP,

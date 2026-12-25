@@ -110,7 +110,8 @@ class DenseRunTests(unittest.TestCase):
             self.assertFalse(verify(root, first)["full_4m_reader_passed"])
             saved = resume(second)
             self.assertEqual(resume(second), saved)
-            self.assertEqual(len(calls), 18)
+            self.assertEqual(len(calls), 19)
+            self.assertEqual(calls.count(f"readback-{first}"), 1)
             self.assertEqual(
                 verify(root, second)["independent_rows_after_anchor"], 524288
             )
