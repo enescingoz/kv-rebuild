@@ -1,13 +1,13 @@
 import unittest
 
 from dense_reference import BLOCK
-from retile_attention import OTHER, ROWS, geometry
+from retile_attention import OTHER, ROWS, SMALL, geometry
 
 
 class RetileTests(unittest.TestCase):
     def test_absolute_causal_limit_for_every_query(self):
         for n in (ROWS, 4096, 1048576):
-            for width in (BLOCK, OTHER):
+            for width in (BLOCK, OTHER, SMALL):
                 tiles = list(geometry(n, width))
                 self.assertEqual(len(tiles), ROWS // width)
                 limits = [

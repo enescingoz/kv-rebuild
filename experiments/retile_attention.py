@@ -23,11 +23,12 @@ from unified_head import UnifiedHead
 
 ROWS = 5 * BLOCK
 OTHER = 640
+SMALL = 320
 STRIDE = HEAD_DIM * 2
 
 
 def geometry(n, width):
-    if n < ROWS or n % BLOCK or width not in (BLOCK, OTHER):
+    if n < ROWS or n % BLOCK or width not in (BLOCK, OTHER, SMALL):
         raise ValueError("Need five complete 512-row blocks or more")
     for lo in range(0, ROWS, width):
         hi = lo + width
@@ -62,7 +63,7 @@ def signatures(heads):
     return [c.hexdigest() for c in checks]
 
 
-def compare(qs, scratch, scale, repeats):
+def compare(qs, scratch, scale, repeats, alternative=OTHER):
     k, v = [x.view(mx.bfloat16) for x in scratch.arrays]
     mx.eval(qs, k, v)
     n = k.shape[2]
@@ -83,11 +84,11 @@ def compare(qs, scratch, scale, repeats):
         return elapsed, np.concatenate([raw(y) for y in outputs], axis=2)
 
     _, baseline = call(BLOCK)
-    _, warm = call(OTHER)
+    _, warm = call(alternative)
     if not np.isfinite((baseline.astype(np.uint32) << 16).view(np.float32)).all():
         raise ValueError("Nonfinite reference")
     timings = []
-    for width in (BLOCK, OTHER, OTHER, BLOCK) * repeats:
+    for width in (BLOCK, alternative, alternative, BLOCK) * repeats:
         seconds, results = call(width)
         timings.append(
             {
@@ -101,7 +102,7 @@ def compare(qs, scratch, scale, repeats):
     replacement = mx.full((ROWS - cutoff, HEAD_DIM), 128, dtype=mx.bfloat16)
     scratch.buffers[1][(n - ROWS + cutoff) * STRIDE :] = raw(replacement).tobytes()
     _, control = call(BLOCK)
-    _, observed = call(OTHER)
+    _, observed = call(alternative)
     return {
         "values": baseline.size,
         "sha256": sha256(baseline.tobytes()).hexdigest(),
@@ -136,11 +137,11 @@ def run(a):
     rows = []
     for h, scratch in enumerate(spaces):
         qs = [q[:, h * GROUP : (h + 1) * GROUP] for q in queries]
-        rows.append(compare(qs, scratch, scale, a.repeats))
+        rows.append(compare(qs, scratch, scale, a.repeats, a.width))
         print("Measured head", h, flush=True)
     medians = [
         median(t["seconds"] for r in rows for t in r["trials"] if t["width"] == w)
-        for w in (BLOCK, OTHER)
+        for w in (BLOCK, a.width)
     ]
     passed = all(
         r["later_changed"] > 0
@@ -158,7 +159,7 @@ def run(a):
         "kv_sha256": hashes,
         "rows": ROWS,
         "heads": rows,
-        "median_s": dict(zip((BLOCK, OTHER), medians, strict=True)),
+        "median_s": dict(zip((BLOCK, a.width), medians, strict=True)),
         "speedup": medians[0] / medians[1],
         "passed": passed,
         "peak_mlx_bytes": mx.get_peak_memory(),
@@ -170,6 +171,7 @@ if __name__ == "__main__":
     parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
     parser.add_argument("--control", type=Path, required=True)
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--width", type=int, choices=(SMALL, OTHER), default=OTHER)
     parser.add_argument("--extrapolate", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()

@@ -369,3 +369,27 @@ Run before extending the 1M checkpoint. Supply the same reports used in the [pre
   --probe results/probe-1048576-after.json --rows 8192 --steps 16 --lookahead 3 \
   --out results/continuation-1048576.json
 ```
+
+## Can the decoder run all 28 layers with 4M-sized buffers?
+
+The [capacity test](../experiments/reader_capacity.py) reuses the [verified 1M build](full_reference.md#two-independent-builds-at-1048576-tokens). It can run while a longer history is being built if it has its own immutable copy of the 1M manifest and all referenced files. Run it before extending the 1M directory when reproducing from scratch.
+
+- **Synthetic input** · At each layer, fill one head's two BF16 buffers by rereading its 1M keys and values four times. These rows repeat old rotary positions and hidden states. No coherent four-million-token input produced this KV. This exercise cannot test fidelity or answer quality.
+- **Work** · Use the split reader with staged weights, four file workers, the macOS uncached-read hint and no read-ahead. Append the first standard prompt and generate two steps. Check that both heads of all 28 layers were requested in order on each step, and that logical packed and decoded byte counts match.
+- **Accounting** · The file set is 22.56 GB, with 90.25 GB of logical reads per step. The test records the opening cost, first prediction time, total time and time spent loading and unpacking KV. File reuse can affect caching. This does not predict the speed of a cold, distinct 90 GB archive.
+
+```bash
+/usr/bin/time -lo results/capacity-4m.time python experiments/reader_capacity.py \
+  --directory results/long --build results/seg-1048576.json \
+  --control results/prefix-audit-1048576.json --extrapolate --out results/capacity-4m.json
+```
+
+## Can smaller query groups speed up the initial pass?
+
+The [tile experiment](../experiments/retile_attention.py) also accepts `--width 320`. Compare eight calls of 320 with five calls of 512 over the same 2,560 positions. Keep the projections at 512 rows. Require identical BF16 outputs and causal perturbation checks on both heads. A reduction of at least 10% in median time would justify testing full layers separately. This test leaves the active builder unchanged.
+
+```bash
+/usr/bin/time -lo results/retile-small.time python experiments/retile_attention.py \
+  --control runs/overnight/million-build.json --width 320 \
+  --extrapolate --out results/retile-small.json
+```
