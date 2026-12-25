@@ -21,6 +21,7 @@ import json
 import os
 import re
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 from .tape import VOCAB, Tape
@@ -292,6 +293,110 @@ def ingest_jsonl(store, path, *, default_project=None, session_id=None,
             summary[f"role_{role}"] += 1
         summary["sessions"] += 1
         store.conn.commit()
+    if build_tape:
+        info = build_token_tape(store, tokenizer_path=tokenizer_path, progress=progress)
+        summary["tape_tokens"] = info.get("tokens", 0)
+        summary["tape_bytes"] = info.get("bytes", 0)
+    return dict(summary)
+
+
+def _iso_from_epoch(v):
+    try:
+        return datetime.fromtimestamp(float(v), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    except Exception:
+        return None
+
+
+def _chatgpt_message_text(msg):
+    content = msg.get("content") if isinstance(msg.get("content"), dict) else {}
+    parts = content.get("parts")
+    if isinstance(parts, list):
+        out = []
+        for p in parts:
+            if isinstance(p, str):
+                out.append(p)
+            elif isinstance(p, dict):
+                for k in ("text", "content"):
+                    if isinstance(p.get(k), str):
+                        out.append(p[k])
+                        break
+        return "\n".join(x for x in out if x)
+    text = content.get("text")
+    return text if isinstance(text, str) else ""
+
+
+def ingest_chatgpt(store, path, *, default_project=None, build_tape=False,
+                   tokenizer_path=None, limit=None, progress=None):
+    """Ingest an OpenAI ChatGPT export ``conversations.json``."""
+    data = json.loads(Path(path).expanduser().read_text(encoding="utf-8"))
+    conversations = data.get("conversations") if isinstance(data, dict) else data
+    if isinstance(conversations, dict):
+        conversations = list(conversations.values())
+    if not isinstance(conversations, list):
+        raise ValueError("Expected a ChatGPT conversations.json list")
+    summary = Counter()
+    for ci, conv in enumerate(conversations[: int(limit)] if limit else conversations):
+        cid = str(conv.get("id") or conv.get("conversation_id") or ci)
+        sid = f"chatgpt:{cid}"
+        title = conv.get("title") or default_project or "chatgpt"
+        started = _iso_from_epoch(conv.get("create_time"))
+        ended = _iso_from_epoch(conv.get("update_time"))
+        mapping = conv.get("mapping") if isinstance(conv.get("mapping"), dict) else {}
+        nodes = []
+        if mapping:
+            roots = [k for k, v in mapping.items() if isinstance(v, dict) and not v.get("parent")]
+            roots.sort(key=lambda k: (mapping[k].get("message") or {}).get("create_time") or 0)
+            seen = set()
+
+            def walk(nid):
+                if nid in seen or nid not in mapping:
+                    return
+                seen.add(nid)
+                nodes.append(nid)
+                node = mapping[nid]
+                for child in node.get("children") or []:
+                    walk(child)
+
+            for r in roots:
+                walk(r)
+        else:
+            # simpler format: explicit message list
+            for m in conv.get("messages") or []:
+                nodes.append(m)
+        store.clear_session(sid)
+        records = []
+        for nid in nodes:
+            if mapping and isinstance(nid, str) and nid in mapping:
+                node = mapping[nid]
+                msg = node.get("message") if isinstance(node, dict) else None
+                if not isinstance(msg, dict):
+                    continue
+            else:
+                msg = nid
+            role = (msg.get("author") or {}).get("role") if isinstance(msg.get("author"), dict) else msg.get("role")
+            if role not in ("user", "assistant"):
+                continue
+            text = _chatgpt_message_text(msg) if mapping else (msg.get("text") or _chatgpt_message_text(msg))
+            if not text or not text.strip():
+                continue
+            ts = _iso_from_epoch(msg.get("create_time")) or started
+            records.append((role, "message", text, ts, f"chatgpt:{cid}:{len(records)+1}"))
+        if not records:
+            continue
+        store.put_session({
+            "id": sid, "provider": "chatgpt", "project_path": title,
+            "started_at": started, "ended_at": ended, "source": str(path),
+            "meta": {"title": conv.get("title"), "conversation_id": cid},
+        })
+        for seq, (role, kind, text, ts, ref) in enumerate(records, 1):
+            store.insert_message(sid, seq, role, text, kind=kind, ts=ts,
+                                 project_path=title, source="chatgpt", source_ref=ref)
+            summary["messages"] += 1
+            summary[f"role_{role}"] += 1
+        summary["sessions"] += 1
+        store.conn.commit()
+        if progress and (ci % 20 == 0):
+            progress(f"[chatgpt] {ci + 1} conversations, {summary['messages']} messages")
     if build_tape:
         info = build_token_tape(store, tokenizer_path=tokenizer_path, progress=progress)
         summary["tape_tokens"] = info.get("tokens", 0)

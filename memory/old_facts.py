@@ -97,6 +97,71 @@ def build_old_fact_suite(store, out_path, *, fraction=0.30, max_items=25, seed=7
     }
 
 
+def build_user_question_suite(store, out_path, *, fraction=0.30, max_items=25, seed=7,
+                              max_chars=18000):
+    """Pair real old user requests with the next assistant reply containing a code.
+
+    The question text is the user's original wording, so it requires semantic
+    retrieval rather than quoting the answer message.  This is a local private
+    suite; only aggregate metrics should be published.
+    """
+    rows = store.conn.execute(
+        "SELECT u.id AS user_id, u.session_id, u.ts, u.text_sha AS user_sha, "
+        "u.text_len AS user_len, a.id AS asst_id, a.text_sha AS asst_sha, "
+        "a.text_len AS asst_len FROM messages u JOIN messages a "
+        "ON a.session_id = u.session_id AND a.seq = u.seq + 1 "
+        "WHERE u.role = 'user' AND a.role = 'assistant' AND u.ts IS NOT NULL "
+        "AND u.text_len BETWEEN 20 AND 2000 AND a.text_len BETWEEN 80 AND ? "
+        "ORDER BY u.ts",
+        (max_chars,),
+    ).fetchall()
+    if not rows:
+        raise ValueError("No adjacent old user/assistant pairs")
+    cutoff = rows[max(0, min(len(rows) - 1, int(len(rows) * fraction)))]["ts"]
+    candidates = []
+    for r in rows:
+        if r["ts"] >= cutoff:
+            break
+        user_text = store.get_text(r["user_sha"])
+        asst_text = store.get_text(r["asst_sha"])
+        codes = [
+            c for c in CODE_RE.findall(asst_text)
+            if len(c) >= 5 and sum(ch.isdigit() for ch in c) >= 3
+            and len(c) <= 40 and c not in user_text
+        ]
+        if codes:
+            candidates.append((r, user_text, max(codes, key=len)))
+    g = random.Random(seed)
+    g.shuffle(candidates)
+    suite, seen = [], set()
+    for r, q, code in candidates:
+        if code in seen:
+            continue
+        seen.add(code)
+        suite.append({
+            "id": f"userq-{r['user_id']}",
+            "question": q.strip(),
+            "expected": code,
+            "evidence": code,
+            "answerable": True,
+            "filters": {"as_of": cutoff},
+        })
+        if len(suite) >= max_items:
+            break
+    for i, q in enumerate(UNANSWERABLE):
+        suite.append({"id": f"unans-{i}", "question": q, "answerable": False})
+    out = Path(out_path).expanduser()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", encoding="utf-8") as fh:
+        for item in suite:
+            fh.write(json.dumps(item, ensure_ascii=False) + "\n")
+    return {
+        "suite": str(out), "kind": "user-questions", "rows": len(suite),
+        "answerable": len(suite) - len(UNANSWERABLE), "cutoff": cutoff,
+        "candidate_pairs": len(candidates),
+    }
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--db", default="~/.kv-rebuild-memory/memory.sqlite3")
@@ -104,11 +169,12 @@ def main(argv=None):
     p.add_argument("--fraction", type=float, default=0.30)
     p.add_argument("--max-items", type=int, default=25)
     p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--kind", default="facts", choices=["facts", "questions"])
     a = p.parse_args(argv)
     with MemoryStore(a.db) as store:
-        print(json.dumps(build_old_fact_suite(
-            store, a.out, fraction=a.fraction, max_items=a.max_items, seed=a.seed
-        ), indent=2))
+        fn = build_old_fact_suite if a.kind == "facts" else build_user_question_suite
+        print(json.dumps(fn(store, a.out, fraction=a.fraction, max_items=a.max_items,
+                            seed=a.seed), indent=2))
     return 0
 
 

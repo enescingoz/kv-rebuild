@@ -7,7 +7,7 @@ import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from memory import MemoryStore, answer_question, build_embeddings, ingest_devlogs, ingest_jsonl
+from memory import MemoryStore, answer_question, build_embeddings, ingest_chatgpt, ingest_devlogs, ingest_jsonl
 from memory.embed import HashingEmbedder
 from memory.eval import evaluate
 from memory.ingest import tape_text
@@ -394,6 +394,38 @@ class DevLogFixtureTests(unittest.TestCase):
                 build_embeddings(store, embedder="hash")
                 n_emb = store.conn.execute("SELECT COUNT(*) FROM embeddings").fetchone()[0]
                 self.assertEqual(n_emb, 6)
+
+
+class ChatGptImportTests(unittest.TestCase):
+    def test_ingest_chatgpt_mapping(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "conversations.json"
+            data = [{
+                "id": "conv-1", "title": "Theme choices",
+                "create_time": 1767175200.0, "update_time": 1767176400.0,
+                "mapping": {
+                    "root": {"id": "root", "parent": None, "children": ["u1"],
+                             "message": None},
+                    "u1": {"id": "u1", "parent": "root", "children": ["a1"],
+                           "message": {"author": {"role": "user"}, "create_time": 1767175210.0,
+                                       "content": {"content_type": "text", "parts": ["Use color code 778899 for the app."]}}},
+                    "a1": {"id": "a1", "parent": "u1", "children": [],
+                           "message": {"author": {"role": "assistant"}, "create_time": 1767175220.0,
+                                       "content": {"content_type": "text", "parts": ["Got it: 778899."]}}},
+                },
+            }]
+            path.write_text(json.dumps(data), encoding="utf-8")
+            db = str(Path(td) / "chatgpt.sqlite3")
+            with MemoryStore(db) as store:
+                out = ingest_chatgpt(store, path)
+                self.assertEqual(out["sessions"], 1)
+                self.assertEqual(out["messages"], 2)
+                build_embeddings(store, embedder="hash")
+                ans = answer_question(store, "What color code did we use for the app?",
+                                      project="Theme choices")
+                self.assertFalse(ans["refused"])
+                self.assertIn("778899", ans["answer"])
+                self.assertTrue(any(d["role"] == "user" for d in ans["citation_details"]))
 
 
 if __name__ == "__main__":

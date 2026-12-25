@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from memory import MemoryStore
+from memory.benchmarks.longmemeval import evaluate_lme, ingest_lme, parse_lme_date
 from memory.benchmarks.locomo import evaluate_locomo, ingest_locomo, parse_date
 from memory.embed import BgeEmbedder
 
@@ -53,6 +54,44 @@ class LocomoHelperTests(unittest.TestCase):
             self.assertEqual(s["overall"]["n"], 2)
             self.assertEqual(s["overall"]["any_evidence_recall"], 1.0)
             self.assertEqual(s["overall"]["all_evidence_recall"], 1.0)
+
+
+def toy_lme():
+    return [{
+        "question_id": "q1", "question_type": "single-session-user",
+        "question": "What degree did I graduate with?", "answer": "Business Administration",
+        "answer_session_ids": ["ans1"],
+        "haystack_dates": ["2023/05/20 (Sat) 02:21", "2023/05/21 (Sun) 03:00"],
+        "haystack_session_ids": ["ans1", "distractor"],
+        "haystack_sessions": [
+            [{"role": "user", "content": "I graduated with Business Administration."},
+             {"role": "assistant", "content": "Congratulations!"}],
+            [{"role": "user", "content": "The garden needs watering."},
+             {"role": "assistant", "content": "I will water it."}],
+        ],
+    }]
+
+
+class LongMemEvalHelperTests(unittest.TestCase):
+    def test_parse_date(self):
+        self.assertEqual(parse_lme_date("2023/05/20 (Sat) 02:21"), "2023-05-20T02:21:00Z")
+        self.assertIsNone(parse_lme_date("bad"))
+
+    def test_ingest_and_evaluate_toy(self):
+        with tempfile.TemporaryDirectory() as td:
+            db = str(Path(td) / "lme.sqlite3")
+            with MemoryStore(db) as store:
+                out = ingest_lme(store, toy_lme(), "unused")
+                self.assertEqual(out["questions"], 1)
+                self.assertEqual(out["ingest"]["messages"], 4)
+                from memory.index import build_embeddings
+
+                build_embeddings(store, embedder="hash")
+                rep = evaluate_lme(store, toy_lme(), "unused", message_k=10)
+            s = rep["summary"]["overall"]
+            self.assertEqual(s["n"], 1)
+            self.assertEqual(s["any_recall@5"], 1.0)
+            self.assertEqual(s["all_recall@5"], 1.0)
 
 
 class OptionalBgeTests(unittest.TestCase):

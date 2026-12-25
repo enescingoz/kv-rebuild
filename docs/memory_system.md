@@ -96,6 +96,7 @@ Never commit real histories, SQLite databases, generated suites or exports.
 |---|---|
 | `ingest devlogs --source DIR` | Read a development-log session export (read-only); extracts dialogue from rollout JSONL events and falls back to turn-summary JSONL |
 | `ingest jsonl PATH` | Generic JSONL rows (`session_id`, `project`, `ts`, `role`, `text`) |
+| `ingest chatgpt --source PATH` | OpenAI ChatGPT export `conversations.json` (mapping trees) |
 | `index [--embedder hash\|bge --model-path DIR]` | Build dense vectors (hash default; BGE-small CPU optional) |
 | `search QUERY [--project --as-of --since --until --role]` | Hybrid BM25 + trigram + dense results with filters |
 | `ask QUESTION [--reader auto\|extractive\|openai]` | Answer with reopened citations or refuse |
@@ -119,6 +120,14 @@ Never commit real histories, SQLite databases, generated suites or exports.
   embedded by default).
 - Duplicate turn texts are deduplicated per session by `(role, text hash)`.
   Empty session shells (no recorded turns) are stored as sessions only.
+
+### ChatGPT export importer
+
+`ingest chatgpt --source conversations.json` walks the conversation mapping
+tree, keeps `user`/`assistant` text turns, converts `create_time` epochs to UTC
+ISO timestamps, and stores one session per conversation with the conversation
+title as the project name. Other exports can be normalized to the generic JSONL
+shape.
 
 ## Data model
 
@@ -212,8 +221,11 @@ answer latency.
 `memory.old_facts` builds a private local suite from the oldest fraction of
 assistant messages by masking a code/number-like identifier in an excerpt and
 asking for the exact missing value; it adds four deliberately unanswerable
-questions. Generated suites contain private history text and must stay in an
-ignored directory such as `memory_results/`.
+questions. With `--kind questions` it instead pairs old user requests with the
+next assistant reply containing an identifier, so the question uses natural
+user wording and cannot be answered by quoting its own text. Generated suites
+contain private history text and must stay in an ignored directory such as
+`memory_results/`.
 
 ## Public benchmark: LoCoMo evidence retrieval
 
@@ -246,6 +258,38 @@ Re-run:
   --db memory_results/locomo.sqlite3 --data /path/to/locomo10.json --embedder bge
 .venv/bin/python -m memory.benchmarks.locomo eval \
   --db memory_results/locomo.sqlite3 --data /path/to/locomo10.json --top-k 20
+```
+
+## Public benchmark: LongMemEval-S evidence retrieval
+
+`memory/benchmarks/longmemeval.py` ingests the public cleaned LongMemEval-S
+release into per-question histories and checks whether the labelled answer
+sessions appear in the unique sessions surfaced by the top messages. The
+dataset and generated reports are local/ignored and never committed.
+
+A balanced 120-question subset (20 each of the six question types; 5,767
+sessions, 59,562 messages) using the default hash embeddings + BM25 + trigram
+(no BGE yet):
+
+| Metric | Overall | knowledge-update | multi-session | single-session-assistant | single-session-preference | single-session-user | temporal-reasoning |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Any answer session in top 5 sessions | 0.925 | 1.00 | 0.95 | 1.00 | 0.60 | 1.00 | 1.00 |
+| Any answer session in top 10 sessions | 0.958 | 1.00 | 0.95 | 1.00 | 0.80 | 1.00 | 1.00 |
+| All answer sessions in top 5 sessions | 0.800 | 1.00 | 0.40 | 1.00 | 0.60 | 1.00 | 0.80 |
+| All answer sessions in top 10 sessions | 0.883 | 1.00 | 0.60 | 1.00 | 0.80 | 1.00 | 0.90 |
+
+Median retrieval latency was ~0.20 s per question (message_k=50, dense scan over
+59k rows). Multi-session aggregation (all-session recall) and preferences remain
+the weaker categories; this is a balanced subset, not the full 500-question
+benchmark, and measures evidence retrieval rather than answer generation.
+
+```bash
+.venv/bin/python -m memory.benchmarks.longmemeval build \
+  --db memory_results/lme.sqlite3 --data /path/to/longmemeval_s_cleaned.json \
+  --per-type 20 --embedder hash
+.venv/bin/python -m memory.benchmarks.longmemeval eval \
+  --db memory_results/lme.sqlite3 --data /path/to/longmemeval_s_cleaned.json \
+  --per-type 20 --message-k 50
 ```
 
 ## Benchmark snapshot

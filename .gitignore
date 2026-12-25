@@ -20,6 +20,7 @@ results/
 scratch/
 *.txt
 !requirements.txt
+!memory/requirements*.txt
 *.safetensors
 *.gguf
 *.npy

@@ -8,6 +8,7 @@ from .answer import answer_question, choose_reader  # noqa: F401
 from .index import build_embeddings  # noqa: F401
 from .ingest import (  # noqa: F401
     build_token_tape,
+    ingest_chatgpt,
     ingest_devlogs,
     ingest_jsonl,
     tape_text,

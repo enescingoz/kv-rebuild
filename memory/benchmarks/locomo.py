@@ -134,9 +134,11 @@ def evaluate_locomo(store, data, *, top_k=10, answer=False, max_questions=None):
                     if d:
                         ctx_ids.add(d)
             ctx_found = len(ev_set & ctx_ids)
+            answerable = qa.get("answer") is not None
             row = {
                 "sample": sample_id, "qidx": qi, "question": question,
                 "category": qa.get("category"), "evidence": ev,
+                "answerable": answerable,
                 "got": got, "hit_any": hit_any, "hit_all": hit_all,
                 "evidence_recall": round(found / len(ev_set), 3) if ev_set else None,
                 "hit_any_context": bool(ev_set & ctx_ids),
@@ -154,7 +156,7 @@ def evaluate_locomo(store, data, *, top_k=10, answer=False, max_questions=None):
                 row["citations"] = ans["citations"]
                 row["answer_ms"] = round((perf_counter() - t1) * 1000, 2)
                 exp = str(qa.get("answer") or "").strip().lower()
-                row["answer_contains_expected"] = bool(exp) and exp in ans["answer"].lower()
+                row["answer_contains_expected"] = bool(answerable and exp) and exp in ans["answer"].lower()
             records.append(row)
     def rates(rows):
         n = len(rows)
@@ -183,10 +185,20 @@ def evaluate_locomo(store, data, *, top_k=10, answer=False, max_questions=None):
         "by_category": {k: rates(v) for k, v in sorted(by_cat.items())},
     }
     if answer:
-        ans = [r for r in records if r.get("answer_contains_expected") is not None]
+        ans_rows = [r for r in records if r.get("answerable")]
+        un_rows = [r for r in records if not r.get("answerable")]
         summary["answer"] = {
-            "contains_expected_rate": round(sum(r["answer_contains_expected"] for r in ans) / len(ans), 4) if ans else None,
-            "refused_rate": round(sum(bool(r["refused"]) for r in records) / len(records), 4) if records else None,
+            "answerable_n": len(ans_rows),
+            "unanswerable_n": len(un_rows),
+            "contains_expected_rate": round(
+                sum(bool(r["answer_contains_expected"]) for r in ans_rows) / len(ans_rows), 4
+            ) if ans_rows else None,
+            "refused_rate_answerable": round(
+                sum(bool(r["refused"]) for r in ans_rows) / len(ans_rows), 4
+            ) if ans_rows else None,
+            "refused_rate_unanswerable": round(
+                sum(bool(r["refused"]) for r in un_rows) / len(un_rows), 4
+            ) if un_rows else None,
             "median_answer_ms": round(statistics.median(r["answer_ms"] for r in records), 2) if records else None,
         }
     return {"summary": summary, "records": records}

@@ -21,7 +21,7 @@ from pathlib import Path
 from .answer import answer_question
 from .eval import evaluate
 from .index import build_embeddings
-from .ingest import build_token_tape, ingest_devlogs, ingest_jsonl
+from .ingest import build_token_tape, ingest_chatgpt, ingest_devlogs, ingest_jsonl
 from .mcp_server import serve as serve_mcp
 from .retrieve import evidence_pack, search
 from .store import MemoryStore
@@ -196,6 +196,13 @@ def build_parser():
     jl.add_argument("--build-tape", action="store_true")
     jl.add_argument("--tokenizer", default=None)
     jl.add_argument("--quiet", action="store_true")
+    cg = ing_sub.add_parser("chatgpt", help="ingest an OpenAI ChatGPT conversations.json export")
+    cg.add_argument("--source", required=True)
+    cg.add_argument("--project", default=None)
+    cg.add_argument("--limit", type=int)
+    cg.add_argument("--build-tape", action="store_true")
+    cg.add_argument("--tokenizer", default=None)
+    cg.add_argument("--quiet", action="store_true")
 
     ix = sub.add_parser("index", help="build dense embeddings")
     ix.add_argument("--embedder", default="hash", choices=["hash", "bge"])
@@ -263,6 +270,13 @@ def cmd_ingest(args):
             out = ingest_devlogs(
                 store, args.source, include_tools=args.include_tools,
                 limit=args.limit, build_tape=not args.no_tape,
+                tokenizer_path=args.tokenizer,
+                progress=None if args.quiet else _progress,
+            )
+        elif args.ingest_kind == "chatgpt":
+            out = ingest_chatgpt(
+                store, args.source, default_project=args.project,
+                limit=args.limit, build_tape=args.build_tape,
                 tokenizer_path=args.tokenizer,
                 progress=None if args.quiet else _progress,
             )
