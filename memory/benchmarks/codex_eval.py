@@ -265,14 +265,19 @@ def cmd_prepare(a):
 # Codex CLI call
 
 
-def _run_codex(prompt, *, timeout=300, workdir=None):
+def _run_codex(prompt, *, timeout=300, workdir=None, model=None):
     with tempfile.TemporaryDirectory(prefix="codex-mem-") as td:
         wd = workdir or td
         out_file = os.path.join(td, "last.txt")
+        cmd = [
+            "codex", "exec", "--ephemeral", "--ignore-user-config",
+            "--skip-git-repo-check", "--sandbox", "read-only", "-C", wd,
+        ]
+        if model:
+            cmd.extend(["-m", str(model)])
+        cmd.extend(["-o", out_file, "-"])
         proc = subprocess.run(
-            ["codex", "exec", "--ephemeral", "--ignore-user-config",
-             "--skip-git-repo-check", "--sandbox", "read-only", "-C", wd,
-             "-o", out_file, "-"],
+            cmd,
             input=prompt, text=True, capture_output=True, timeout=timeout,
         )
         if proc.returncode != 0:
@@ -355,7 +360,7 @@ def cmd_answer(a):
     for bi, batch in enumerate(_batches(remaining, a.batch_size), 1):
         prompt = _reader_prompt(batch)
         try:
-            raw = _run_codex(prompt, timeout=a.timeout)
+            raw = _run_codex(prompt, timeout=a.timeout, model=a.model)
             parsed = _parse_json_array(raw)
         except Exception as exc:
             print(f"[batch {bi}] error: {exc}", file=sys.stderr, flush=True)
@@ -426,7 +431,7 @@ def cmd_judge(a):
     for bi, batch in enumerate(_batches(batch_items, a.batch_size), 1):
         prompt = _judge_prompt(batch)
         try:
-            raw = _run_codex(prompt, timeout=a.timeout)
+            raw = _run_codex(prompt, timeout=a.timeout, model=a.model)
             parsed = _parse_json_array(raw)
         except Exception as exc:
             print(f"[judge batch {bi}] error: {exc}", file=sys.stderr, flush=True)
@@ -529,6 +534,7 @@ def main(argv=None):
     an.add_argument("--limit", type=int)
     an.add_argument("--offset", type=int, default=0)
     an.add_argument("--timeout", type=int, default=300)
+    an.add_argument("--model", default=None, help="optional Codex model slug")
     an.add_argument("--resume", action="store_true")
     an.set_defaults(func=cmd_answer)
 
@@ -540,6 +546,7 @@ def main(argv=None):
     jg.add_argument("--offset", type=int, default=0)
     jg.add_argument("--limit", type=int)
     jg.add_argument("--timeout", type=int, default=300)
+    jg.add_argument("--model", default=None, help="optional Codex judge model slug")
     jg.add_argument("--resume", action="store_true")
     jg.set_defaults(func=cmd_judge)
 

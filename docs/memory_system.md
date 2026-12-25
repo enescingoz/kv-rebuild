@@ -374,9 +374,9 @@ prompts; judge prompts contain question + reference + candidate answer.
 .venv/bin/python -m memory.benchmarks.codex_eval answer \
   --in memory_results/locomo_codex_prepared.jsonl \
   --out memory_results/locomo_codex_answers.jsonl --batch-size 25 --resume
-# LLM judge for free-form QA
+# LLM judge for free-form QA (optional separate model)
 .venv/bin/python -m memory.benchmarks.codex_eval judge \
-  --prepared ... --answers ... --out ... --batch-size 50 --resume
+  --prepared ... --answers ... --out ... --batch-size 50 --model gpt-6.2-sol --resume
 .venv/bin/python -m memory.benchmarks.codex_eval report \
   --prepared ... --answers ... --judged ... --out ...
 ```
@@ -398,14 +398,16 @@ judge; evidence packs built from this memory layer):
   plus per-session user turns, 22k total, `question_date` supplied): **85.6%
   LLM-judge correct** (428/500; refusal 14.4%, mean token F1 0.514), up from
   71.2% with short extra-session snippets and 63.6% with the flat 12k-char
-  pack. Expected-session coverage 0.957.
+  pack. Expected-session coverage 0.957. A separate Codex judge model
+  (`gpt-6.2-sol`) scored **84.4%** on the same answers.
 - LoCoMo full 1,986 with wider evidence (top-12 ±4, 6k chars): **71.8%
   LLM-judge correct** (1,107/1,542 judged), mean token F1 **0.428**, valid
   citations 69.1%, refusal 29.1% overall, and **93.3% refusal on the 446
   adversarial questions** (10.5% false refusals on answerable questions).
   Judge accuracy by category: multi-hop 37.9%, temporal 71.3%, open-domain
   42.7%, single-hop 86.6%. The previous compact pack (top-6 ±2, 3.2k chars)
-  scored 66.6% judge / 0.403 F1.
+  scored 66.6% judge / 0.403 F1. A separate Codex judge model (`gpt-6.2-sol`)
+  scored **71.7%** on the same answers.
 
 Private history is never sent to the subscription; only public benchmark
 questions/evidence packs are used.
@@ -526,7 +528,8 @@ only aggregate metrics should be published.
 - The old-fact suite is a retrieval/identifier benchmark on a private sample,
   and the LoCoMo retrieval numbers above measure evidence recall rather than QA;
   the strong-reader LLM-judge scores use the same subscription model family for
-  both reader and judge and are not independent leaderboard scores.
+  reader and judge (a separate `gpt-6.2-sol` judge gave 84.4% LME / 71.7%
+  LoCoMo) and are not independent third-party leaderboard scores.
   MemoryAgentBench covers all 3,671 / 3,671 QAs (all extraction/retrieval and
   ICL cells complete, LongMemEval_s* mapped, recsys with approximate
   title-match scoring, infbench_sum with sampled chunks and a simplified
