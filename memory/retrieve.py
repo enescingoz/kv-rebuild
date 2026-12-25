@@ -12,6 +12,7 @@ old memories are not excluded by recency and time travel is possible.
 
 from __future__ import annotations
 
+import os
 import re
 import sqlite3
 from dataclasses import dataclass
@@ -159,33 +160,95 @@ def _trigram_candidates(store, query, filters, limit=120):
         return []
 
 
+_EMBEDDER_CACHE = {}
+_DENSE_CACHE = {}
+
+
+def _get_embedder(kind, model_path):
+    key = (kind, model_path)
+    emb = _EMBEDDER_CACHE.get(key)
+    if emb is None:
+        emb = make_embedder(kind, model_path=model_path)
+        _EMBEDDER_CACHE[key] = emb
+    return emb
+
+
+def _load_dense_matrix(store, model, dim):
+    """Cache all vectors for a model; invalidate when the table changes."""
+    sig = store.conn.execute(
+        "SELECT COUNT(*), COALESCE(MAX(message_id),0), COALESCE(SUM(message_id),0) "
+        "FROM embeddings WHERE model = ?",
+        (model,),
+    ).fetchone()
+    signature = (int(sig[0]), int(sig[1]), int(sig[2]))
+    key = (str(getattr(store, "path", "")), model, dim)
+    cached = _DENSE_CACHE.get(key)
+    if cached is not None and cached["signature"] == signature:
+        return cached
+    rows = store.conn.execute(
+        "SELECT message_id, vec FROM embeddings WHERE model = ?", (model,)
+    ).fetchall()
+    if not rows:
+        entry = {"signature": signature, "ids": np.zeros(0, dtype=np.int64),
+                 "mat": np.zeros((0, dim), dtype=np.float32)}
+        _DENSE_CACHE[key] = entry
+        return entry
+    ids = np.fromiter((int(r["message_id"]) for r in rows), dtype=np.int64, count=len(rows))
+    mat = np.stack([np.frombuffer(r["vec"], dtype="<f2").astype(np.float32) for r in rows])
+    if mat.shape[1] != dim:
+        mat = np.zeros((0, dim), dtype=np.float32)
+    entry = {"signature": signature, "ids": ids, "mat": mat}
+    _DENSE_CACHE[key] = entry
+    return entry
+
+
 def _dense_candidates(store, query, filters, limit=120):
     model = store.get_meta("embed_model")
     if not model:
         return []
     kind = store.get_meta("embed_kind", "hash")
     try:
-        embedder = make_embedder(kind)
+        embedder = _get_embedder(kind, store.get_meta("embed_model_path") or None)
     except Exception:
         return []
     qv = embedder.embed_one(query)
     dim = int(store.get_meta("embed_dim") or len(qv))
     if len(qv) != dim:
         return []
+    entry = _load_dense_matrix(store, model, dim)
+    if entry["mat"].shape[0] == 0:
+        return []
+    ids, mat = entry["ids"], entry["mat"]
     where, params = filters.clauses("m")
-    rows = store.conn.execute(
-        f"SELECT e.message_id, e.vec FROM embeddings e JOIN messages m ON m.id = e.message_id "
-        f"WHERE e.model = ?{where}",
-        [model, *params],
-    ).fetchall()
-    if not rows:
-        return []
-    ids = np.fromiter((r["message_id"] for r in rows), dtype=np.int64, count=len(rows))
-    # Decode float16 rows; tolerate either endianness via little-endian dtype.
-    mat = np.stack([np.frombuffer(r["vec"], dtype="<f2").astype(np.float32) for r in rows])
-    if mat.shape[1] != dim:
-        return []
+    if where:
+        allowed = np.fromiter(
+            (int(r["id"]) for r in store.conn.execute(
+                f"SELECT m.id FROM messages m WHERE 1=1{where}", params
+            )),
+            dtype=np.int64,
+        )
+        if allowed.size == 0:
+            return []
+        mask = np.isin(ids, allowed)
+        ids = ids[mask]
+        mat = mat[mask]
+        if ids.size == 0:
+            return []
     scores = mat @ qv.astype(np.float32)
+    # Optional Rocchio pseudo-relevance feedback: blend the query with the
+    # average of its top dense neighbours before ranking.  Off by default;
+    # experiments can enable it through MEMORY_ROCHIO_ALPHA.
+    alpha = float(os.environ.get("MEMORY_ROCHIO_ALPHA", "0") or 0)
+    if alpha > 0 and len(ids) > 1:
+        seed_n = min(5, len(ids))
+        top_seed = np.argpartition(-scores, seed_n - 1)[:seed_n]
+        centroid = mat[top_seed].mean(axis=0)
+        norm = float(np.linalg.norm(centroid))
+        if norm > 0:
+            q2 = qv.astype(np.float32) + alpha * (centroid / norm)
+            q2n = float(np.linalg.norm(q2))
+            if q2n > 0:
+                scores = mat @ (q2 / q2n)
     k = min(limit, len(ids))
     top = np.argpartition(-scores, k - 1)[:k]
     top = top[np.argsort(-scores[top])]
@@ -263,45 +326,57 @@ def evidence_pack(store, results, *, neighbors=1, max_chars=12000):
     if not results:
         return []
     pack, seen, used = [], set(), 0
+    selected_hits = []
+    # First reserve room for the actual hits in rank order; only then spend the
+    # remaining budget on adjacent context.  This keeps every matched evidence
+    # message in the pack even when its neighbours are long.
     for hit in results:
-        candidates = [hit]
-        if neighbors:
+        mid = hit["message_id"]
+        if mid in seen:
+            continue
+        text = hit.get("text")
+        if text is None:
+            text = store.reopen(mid)["text"]
+        room = max_chars - used
+        if room <= 200:
+            break
+        item = dict(hit)
+        if len(text) > room:
+            text = text[: max(0, room - 24)] + "\n[...truncated, reopen for full text]"
+            item["truncated"] = True
+        item["text"] = text
+        pack.append(item)
+        selected_hits.append(hit)
+        seen.add(mid)
+        used += len(text)
+    if neighbors:
+        for hit in selected_hits:
             for nb in store.neighbors(hit["message_id"], radius=neighbors):
-                nb_item = {
-                    "message_id": nb["id"],
+                mid = nb["id"]
+                if mid in seen:
+                    continue
+                room = max_chars - used
+                if room <= 200:
+                    break
+                text = nb["text"]
+                item = {
+                    "message_id": mid,
                     "session_id": nb["session_id"],
                     "seq": nb["seq"],
                     "role": nb["role"],
                     "kind": nb["kind"],
                     "ts": nb["ts"],
                     "project": nb["project_path"],
-                    "text": nb["text"],
-                    "text_len": len(nb["text"]),
-                    "truncated": False,
+                    "text": text[: max(0, room - 24)] + ("\n[...truncated, reopen for full text]" if len(text) > room else ""),
+                    "text_len": len(text),
+                    "truncated": len(text) > room,
                     "text_sha": nb["text_sha"],
                     "score": None,
                     "is_neighbor": True,
                 }
-                candidates.append(nb_item)
-        for item in candidates:
-            mid = item["message_id"]
-            if mid in seen:
-                continue
-            text = item.get("text")
-            if text is None:
-                full = store.reopen(mid)["text"]
-                text = full
-            room = max_chars - used
-            if room <= 200:
+                seen.add(mid)
+                pack.append(item)
+                used += len(item["text"])
+            if used >= max_chars:
                 break
-            if len(text) > room:
-                text = text[: max(0, room - 24)] + "\n[...truncated, reopen for full text]"
-                item = {**item, "truncated": True}
-            seen.add(mid)
-            item = dict(item)
-            item["text"] = text
-            pack.append(item)
-            used += len(text)
-        if used >= max_chars:
-            break
     return pack

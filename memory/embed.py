@@ -79,51 +79,102 @@ class HashingEmbedder:
 
 
 class BgeEmbedder:
-    """Optional BGE-small encoder using MLX, only when explicitly requested.
+    """BGE-small-en-v1.5 encoder on CPU using MLX.
 
-    NOT used by default because on a shared laptop the GPU may be busy with a
-    long experiment.  Importing this class does not import MLX.
+    The model directory must contain ``config.json``, ``model.safetensors`` and
+    ``tokenizer.json`` (for example a local BAAI/bge-small-en-v1.5 checkpoint).
+    MLX is explicitly pinned to the CPU device so indexing never competes with
+    a GPU job running elsewhere on the machine.  Importing this class does not
+    import MLX.
     """
 
     name = "bge-small-en-v1.5"
     dim = 384
+    query_prefix = "Represent this sentence for searching relevant passages: "
 
-    def __init__(self, path):
+    def __init__(self, path=None):
+        import os
+
+        path = path or os.environ.get("MEMORY_BGE_MODEL") or "~/models/compress_kv/dense"
         self.path = Path(path).expanduser()
         if not (self.path / "model.safetensors").exists():
             raise FileNotFoundError(f"Missing BGE-small model at {self.path}")
-        self._model = None
+        self._weights = None
+        self._tok = None
 
     def _load(self):
-        if self._model is not None:
-            return self._model
-        import sys
+        if self._weights is not None:
+            return self._weights, self._tok
+        import mlx.core as mx
+        from tokenizers import Tokenizer
 
-        # Reuse the proven BGE-small wrapper from the main repository if it is
-        # available; otherwise explain how to point at it.
-        for candidate in (Path(__file__).resolve().parent.parent / "experiments"):
-            if (candidate / "semantic.py").exists():
-                sys.path.insert(0, str(candidate))
-                break
-        try:
-            from semantic import PassageModel  # type: ignore
-        except Exception as exc:  # pragma: no cover - optional dependency
-            raise RuntimeError(
-                "BGE embeddings need MLX plus experiments/semantic.py; "
-                "use --embedder hash or install the main repo environment."
-            ) from exc
-        self._model = PassageModel(self.path)
-        self.dim = 384
-        return self._model
+        mx.set_default_device(mx.cpu)
+        tok = Tokenizer.from_file(str(self.path / "tokenizer.json"))
+        tok.enable_padding()
+        tok.enable_truncation(max_length=512)
+        raw = mx.load(str(self.path / "model.safetensors"))
+        weights = {k.removeprefix("bert."): v.astype(mx.float16) for k, v in raw.items()}
+        mx.eval(weights)
+        self._weights, self._tok = weights, tok
+        return weights, tok
+
+    def _forward(self, texts):
+        import mlx.core as mx
+        from mlx import nn
+
+        w, tok = self._load()
+        batch = tok.encode_batch(texts)
+        ids = mx.array([b.ids for b in batch])
+        segments = mx.array([b.type_ids for b in batch])
+        n, length = ids.shape
+        if length > 512:
+            raise ValueError("Split passages longer than 512 BGE tokens")
+        mask = (ids != 0)[:, None, None, :]
+
+        def project(x, key):
+            return mx.addmm(w[key + ".bias"], x, w[key + ".weight"].T)
+
+        def norm(x, key):
+            return mx.fast.layer_norm(x, w[key + ".weight"], w[key + ".bias"], 1e-12)
+
+        x = norm(
+            w["embeddings.word_embeddings.weight"][ids]
+            + w["embeddings.position_embeddings.weight"][:length]
+            + w["embeddings.token_type_embeddings.weight"][segments],
+            "embeddings.LayerNorm",
+        )
+        for depth in range(12):
+            prefix = f"encoder.layer.{depth}."
+            q, k, v = [
+                project(x, prefix + "attention.self." + key)
+                .reshape(n, length, 12, 32)
+                .transpose(0, 2, 1, 3)
+                for key in ("query", "key", "value")
+            ]
+            z = mx.fast.scaled_dot_product_attention(q, k, v, scale=32**-0.5, mask=mask)
+            z = z.transpose(0, 2, 1, 3).reshape(n, length, 384)
+            x = norm(
+                x + project(z, prefix + "attention.output.dense"),
+                prefix + "attention.output.LayerNorm",
+            )
+            z = nn.gelu(project(x, prefix + "intermediate.dense"))
+            x = norm(
+                x + project(z, prefix + "output.dense"),
+                prefix + "output.LayerNorm",
+            )
+        pooled = x[:, 0].astype(mx.float32)
+        normed = pooled / mx.linalg.norm(pooled, axis=1, keepdims=True)
+        return np.asarray(normed, dtype=np.float32)
 
     def embed_one(self, text):
-        return np.asarray(self._load()([text])[0], dtype=np.float32)
+        import numpy as np
 
-    def embed_many(self, texts, batch_size=32):
-        model = self._load()
+        return self._forward([self.query_prefix + text])[0]
+
+    def embed_many(self, texts, batch_size=16):
         rows = []
         for i in range(0, len(texts), batch_size):
-            rows.append(np.asarray(model(texts[i : i + batch_size]), dtype=np.float32))
+            rows.append(self._forward(texts[i : i + batch_size]))
         return np.concatenate(rows, axis=0) if rows else np.zeros((0, 384), dtype=np.float32)
 
 
@@ -131,6 +182,5 @@ def make_embedder(kind="hash", model_path=None):
     if kind in ("hash", "hashing", "hash384"):
         return HashingEmbedder()
     if kind in ("bge", "bge-small", "mlx"):
-        path = model_path or "~/models/compress_kv/dense"
-        return BgeEmbedder(path)
+        return BgeEmbedder(model_path)
     raise ValueError(f"Unknown embedder: {kind}")

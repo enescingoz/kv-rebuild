@@ -23,8 +23,24 @@ import urllib.error
 import urllib.request
 
 from .retrieve import evidence_pack, query_terms, search
+from .embed import STOP
 
 CITE = re.compile(r"\[M:(\d+)\]")
+RAW_TOKEN = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_-]*")
+
+
+def _specific_terms(question):
+    """Names/codes in the question that should appear in supporting evidence."""
+    toks = RAW_TOKEN.findall(question or "")
+    out = []
+    for i, tok in enumerate(toks):
+        low = tok.lower()
+        if low in STOP:
+            continue
+        if any(ch.isdigit() for ch in tok) or (len(tok) >= 2 and tok[0].isupper() and i > 0):
+            if low not in out:
+                out.append(low)
+    return out
 
 
 def _snippet_for(text, terms, max_chars=520):
@@ -57,10 +73,10 @@ def _snippet_for(text, terms, max_chars=520):
     return prefix + text[best_start:end].strip() + suffix
 
 
-def _support(results, terms):
+def _support(results, terms, question="", top_n=5):
     if not results:
         return {"confident": False, "reason": "no candidates", "coverage": 0.0,
-                "dense": None, "code_hit": False}
+                "dense": None, "code_hit": False, "missing_specific": []}
     best_cov = max(float(r.get("coverage", 0.0)) for r in results)
     best_dense = None
     for r in results:
@@ -69,15 +85,20 @@ def _support(results, terms):
             best_dense = d
     code_hit = any(bool(r.get("code_hit")) for r in results)
     all_terms = any(bool(r.get("all_terms")) for r in results)
+    joined = " ".join((r.get("text") or "").lower() for r in results[:top_n])
+    missing_specific = [t for t in _specific_terms(question) if t not in joined]
     return {
         "coverage": round(best_cov, 3),
         "dense": round(best_dense, 4) if best_dense is not None else None,
         "code_hit": code_hit,
         "all_terms": all_terms,
+        "missing_specific": missing_specific,
     }
 
 
-def _gate(support, *, min_coverage=0.5, min_dense=0.32):
+def _gate(support, *, min_coverage=0.5, min_dense=0.32, semantic_dense=0.62):
+    if support.get("missing_specific"):
+        return False
     lexical_ok = bool(
         support.get("all_terms")
         or support.get("code_hit")
@@ -85,7 +106,8 @@ def _gate(support, *, min_coverage=0.5, min_dense=0.32):
     )
     dense = support.get("dense")
     dense_ok = dense is None or dense >= min_dense
-    return bool(lexical_ok and dense_ok)
+    semantic_ok = dense is not None and dense >= semantic_dense
+    return bool((lexical_ok and dense_ok) or semantic_ok)
 
 
 def choose_reader(reader="auto"):
@@ -176,7 +198,7 @@ def _openai_call(question, pack, *, max_chars=12000, timeout=None):
 
 def answer_question(store, question, *, reader="auto", top_k=8, project=None,
                     session_id=None, as_of=None, since=None, until=None, role=None,
-                    kinds=None, neighbors=1, max_evidence_chars=12000,
+                    kinds=None, neighbors=2, max_evidence_chars=12000,
                     min_coverage=0.5, min_dense=0.32, force_reader=False,
                     include_evidence=True):
     """Return a structured answer with citations and reopened provenance."""
@@ -190,7 +212,7 @@ def answer_question(store, question, *, reader="auto", top_k=8, project=None,
         max_text_chars=max_evidence_chars,
     )
     terms = query_terms(question)
-    support = _support(results, terms)
+    support = _support(results, terms, question=question)
     confident = force_reader or _gate(support, min_coverage=min_coverage, min_dense=min_dense)
     pack = evidence_pack(store, results, neighbors=neighbors, max_chars=max_evidence_chars) if results else []
     base = {

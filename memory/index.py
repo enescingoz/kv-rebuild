@@ -44,6 +44,10 @@ def build_embeddings(store, *, embedder="hash", batch_size=256, roles=("user", "
     store.set_meta("embed_model", model)
     store.set_meta("embed_kind", "hash" if model.startswith("hash") else embedder)
     store.set_meta("embed_dim", str(dim))
+    if hasattr(emb, "path"):
+        store.set_meta("embed_model_path", str(emb.path))
+    else:
+        store.set_meta("embed_model_path", "")
     store.conn.commit()
     return {
         "model": model,

@@ -149,7 +149,8 @@ def cmd_index(args):
     with MemoryStore(args.db) as store:
         out = build_embeddings(
             store, embedder=args.embedder, batch_size=args.batch_size,
-            all_roles=args.all_roles, progress=_progress if not args.quiet else None,
+            model_path=args.model_path, all_roles=args.all_roles,
+            progress=_progress if not args.quiet else None,
         )
         print(_json(out))
     return 0
@@ -198,6 +199,7 @@ def build_parser():
 
     ix = sub.add_parser("index", help="build dense embeddings")
     ix.add_argument("--embedder", default="hash", choices=["hash", "bge"])
+    ix.add_argument("--model-path", default=None, help="BGE-small model directory")
     ix.add_argument("--batch-size", type=int, default=256)
     ix.add_argument("--all-roles", action="store_true")
     ix.add_argument("--quiet", action="store_true")

@@ -12,7 +12,7 @@ from memory.embed import HashingEmbedder
 from memory.eval import evaluate
 from memory.ingest import tape_text
 from memory.mcp_server import handle_request, serve
-from memory.retrieve import search
+from memory.retrieve import evidence_pack, search
 from memory.tape import Tape, _pack, _unpack
 
 TOKENIZER = Path(os.environ.get("MEMORY_TOKENIZER", "~/models/Qwen2.5-1.5B/tokenizer.json")).expanduser()
@@ -143,6 +143,40 @@ class StoreAndRetrievalTests(unittest.TestCase):
             # project filter mismatch -> refusal
             wrong = answer_question(store, "What color code did we choose?", project="demo/other")
             self.assertTrue(wrong["refused"])
+            # a named entity absent from evidence is not guessed
+            mars = answer_question(store, "What color code did we choose for the Mars project?")
+            self.assertTrue(mars["refused"])
+            self.assertIn("mars", mars["support"]["missing_specific"])
+
+    def test_update_history_and_as_of(self):
+        with tempfile.TemporaryDirectory() as td:
+            db = str(Path(td) / "updates.sqlite3")
+            fixture = Path(td) / "updates.jsonl"
+            add_jsonl(fixture, [
+                {"session_id": "u1", "project": "demo/theme", "ts": "2026-01-01T10:00:00Z",
+                 "role": "assistant", "text": "The launch color code is 111111."},
+                {"session_id": "u2", "project": "demo/theme", "ts": "2026-03-01T10:00:00Z",
+                 "role": "assistant", "text": "We changed the launch color code to 222222."},
+                {"session_id": "u2", "project": "demo/theme", "ts": "2026-03-01T10:01:00Z",
+                 "role": "user", "text": "Great, update the dashboard theme."},
+            ])
+            with MemoryStore(db) as store:
+                ingest_jsonl(store, fixture, build_tape=False)
+                build_embeddings(store, embedder="hash")
+                feb = answer_question(store, "What is the launch color code?",
+                                      project="demo/theme", as_of="2026-02-01")
+                self.assertFalse(feb["refused"])
+                self.assertIn("111111", feb["answer"])
+                self.assertNotIn("222222", feb["answer"])
+                apr = answer_question(store, "What is the launch color code?",
+                                      project="demo/theme", as_of="2026-04-01")
+                self.assertFalse(apr["refused"])
+                self.assertIn("222222", apr["answer"])
+                # context pack keeps all matched hits and adds neighbours
+                pack = evidence_pack(store, search(store, "launch color code", top_k=2,
+                                                   project="demo/theme"), neighbors=1)
+                self.assertGreaterEqual(len(pack), 2)
+                self.assertTrue(any(item.get("is_neighbor") for item in pack))
 
     def test_eval_harness(self):
         suite = [

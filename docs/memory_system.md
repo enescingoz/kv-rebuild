@@ -37,6 +37,18 @@ the Python standard library otherwise. The token tape needs a Qwen2.5 tokenizer
 (default `~/models/Qwen2.5-1.5B/tokenizer.json`, override with `--tokenizer` or
 `MEMORY_TOKENIZER`).
 
+Optional semantic embeddings: BGE-small-en-v1.5 runs on CPU through MLX (it is
+explicitly pinned to CPU so it does not compete with GPU jobs):
+
+```bash
+uv pip install --python .venv/bin/python -r memory/requirements-bge.txt
+# model dir with config.json, model.safetensors, tokenizer.json
+.venv/bin/python -m memory --db memory_results/memory.sqlite3 index \
+  --embedder bge --model-path /path/to/bge-small-en-v1.5 --batch-size 32
+```
+
+Without the optional model, the deterministic hashing embedder is used.
+
 ## Quick start
 
 ```bash
@@ -84,7 +96,7 @@ Never commit real histories, SQLite databases, generated suites or exports.
 |---|---|
 | `ingest devlogs --source DIR` | Read a development-log session export (read-only); extracts dialogue from rollout JSONL events and falls back to turn-summary JSONL |
 | `ingest jsonl PATH` | Generic JSONL rows (`session_id`, `project`, `ts`, `role`, `text`) |
-| `index [--embedder hash]` | Build dense vectors (`hash384-v1` default) |
+| `index [--embedder hash\|bge --model-path DIR]` | Build dense vectors (hash default; BGE-small CPU optional) |
 | `search QUERY [--project --as-of --since --until --role]` | Hybrid BM25 + trigram + dense results with filters |
 | `ask QUESTION [--reader auto\|extractive\|openai]` | Answer with reopened citations or refuse |
 | `open ID` | Verify SHA-256 and reopen one exact message |
@@ -132,15 +144,17 @@ SQLite tables:
 1. **BM25** over FTS5 for names, words, dates and codes.
 2. **Trigram** FTS5 for substring/identifier matching (e.g. `123456`,
    `CTR-8841-992B`).
-3. **Dense cosine** over 384-d hash embeddings.
+3. **Dense cosine** over 384-d hash or BGE-small-en-v1.5 embeddings (BGE query
+   encoding uses its retrieval instruction prefix on CPU).
 4. **Reciprocal rank fusion** + query-term coverage and exact code bonuses.
 5. Filters are applied inside SQL: project substring, session id, role, and
    inclusive `since`/`as_of`/`until` timestamp bounds. Date-only bounds become
    start/end of day UTC.
 
-The evidence pack adds one neighbouring message on each side when the character
-budget allows and marks neighbours with `is_neighbor`. Every message in the
-pack carries an id, timestamp, project, role and text SHA.
+The evidence pack keeps all matched hits first (in rank order), then adds up to
+two neighbouring messages on each side from the remaining character budget and
+marks neighbours with `is_neighbor`. Every message in the pack carries an id,
+timestamp, project, role and text SHA.
 
 ## Readers and refusal
 
@@ -158,11 +172,12 @@ pack carries an id, timestamp, project, role and text SHA.
 - `auto`: uses `openai` only when the environment variables are configured,
   otherwise `extractive`.
 
-**Refusal gate:** confident when `(all query terms covered OR exact code hit
-OR coverage ≥ min_coverage)` **and** (if dense vectors exist) best dense cosine
-≥ `min_dense`. Defaults are `min_coverage=0.5`, `min_dense=0.32`; both are
-exposed in `answer_question`. Every response includes the `support` numbers so
-a refusal can be explained.
+**Refusal gate:** confident when no named/coded specific term from the question
+is missing (`missing_specific == []`) and either
+`(all query terms covered OR exact code hit OR coverage ≥ min_coverage)` with
+dense cosine ≥ `min_dense`, or dense cosine alone is very high
+(`semantic_dense`, default 0.62). Defaults: `min_coverage=0.5`, `min_dense=0.32`.
+Every response includes the `support` numbers so a refusal can be explained.
 
 ## MCP tools
 
@@ -200,6 +215,39 @@ asking for the exact missing value; it adds four deliberately unanswerable
 questions. Generated suites contain private history text and must stay in an
 ignored directory such as `memory_results/`.
 
+## Public benchmark: LoCoMo evidence retrieval
+
+`memory/benchmarks/locomo.py` ingests the public LoCoMo conversations
+(10 conversations, 272 sessions, 5,882 turns, 1,986 questions) and measures
+whether retrieved turns carry the labelled evidence `dia_id`. The dataset and
+generated reports stay local and are not committed.
+
+With BGE-small embeddings on CPU (`--embedder bge`, retrieval on every turn):
+
+| Top-k | Any-evidence recall | All-evidence recall | Mean evidence recall | Any-evidence recall incl. ±1 neighbours | All-evidence recall incl. ±1 neighbours |
+|---:|---:|---:|---:|---:|---:|
+| 10 | 0.6923 | 0.5906 | 0.6368 | 0.8278 | 0.7221 |
+| 20 | 0.7503 | 0.6460 | 0.6948 | 0.8852 | 0.7820 |
+
+Median search latency is ~33 ms per question (including BGE query encoding on
+CPU). By category at top-20, single-hop evidence recall including neighbours is
+0.9346 any / 0.9108 all; multi-hop is 0.7943 any / 0.2695 all; temporal is
+0.8598 / 0.8069. LoCoMo contains questions whose evidence depends on images or
+inference not present in the text (e.g., “what did X paint?”); no text-only
+memory can retrieve those. Multi-hop remains the main open retrieval gap.
+Extractive answers alone are not a substitute for a reasoning reader; the
+intended agent interface is `memory_search`/`memory_ask` returning evidence and
+citations for the calling model.
+
+Re-run:
+
+```bash
+.venv/bin/python -m memory.benchmarks.locomo build \
+  --db memory_results/locomo.sqlite3 --data /path/to/locomo10.json --embedder bge
+.venv/bin/python -m memory.benchmarks.locomo eval \
+  --db memory_results/locomo.sqlite3 --data /path/to/locomo10.json --top-k 20
+```
+
 ## Benchmark snapshot
 
 On a private ~3-month local development-log sample, dialogue only (28,675
@@ -215,14 +263,15 @@ or project details are included in this repository. See
 ## Limitations
 
 - The default hash embedder is a lexical/subword baseline, not a trained
-  semantic encoder; paraphrase-only queries can miss. BGE-small is available
-  as an optional hook but needs MLX/GPU and was not run while the Goal 2 build
-  was using the GPU.
+  semantic encoder; paraphrase-only queries can miss. BGE-small is available on
+  CPU (`--embedder bge`) and improves the LoCoMo retrieval numbers above, but
+  multi-hop questions remain a significant gap.
 - Extractive answers are evidence quotes, not fluent synthesis. Use the
   OpenAI-compatible reader or let an agent read the evidence for natural
   answers.
 - The old-fact suite is a retrieval/identifier benchmark on a private sample,
-  not an official LongMemEval/LoCoMo score yet.
+  and the LoCoMo run above measures evidence retrieval rather than official QA
+  accuracy; official judge scores are still pending.
 - Tool outputs and reasoning traces are excluded by default because they
   dominate raw log size. They can be stored with `--include-tools`; they are
   not part of the default token tape or embedding index.
