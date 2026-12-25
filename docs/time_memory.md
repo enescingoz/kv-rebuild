@@ -272,6 +272,14 @@ python experiments/marked_turns.py "${inputs[@]}" "${checks[@]}" "${base[@]}" \
 
 On **88 multi-session questions**, the restricted prompt already included every marked message verbatim in the same order. The [paired baseline](../runs/research/extra-input.json) had **19/88** exact answers with the retrieved excerpts and **41/88** with only the marked messages. Removing surrounding text fixed 25 answers and lost three. This subset was selected after the previous run.
 
+| Evidence shown to Qwen3-4B | Exact / 88 | Exact with marked citations | Fixed / lost vs marked only | Cited the extra message |
+|---|---:|---:|---:|---:|
+| Marked messages only | 41 | 26 | — | — |
+| Add one message with fewer shared words | 35 | 24 | 2 / 8 | 13 |
+| Add one message with more shared words | 34 | 20 | 3 / 10 | 15 |
+
+Both additions hurt on this subset. Switching from lower to higher overlap gained one answer and lost two. These [176 new readings](../runs/research/extra-88.json) give little reason to favor a word-overlap filter. They do show how a reader can miss an answer even with the same evidence in view. Median reader time was 1.45 s. The [process](../runs/research/extra-88.time) peaked at 3.62 GB.
+
 - [Freeze two prompts](../experiments/extra_turn.py) per question. Start from the marked messages and add one unmarked user excerpt from the restricted input. Both options come from the same session and occupy the same slot relative to the marked evidence. The shorter excerpt must have at least 80% as many characters as the longer one.
 - Choose the pair with the largest difference in unique words shared with the question. Break ties in source order. Keep all 88 pairs even when the model missed the original question. A message without a benchmark mark can still help.
 - Score exact answers, gains and losses, and citations to the additional message. Both variants use benchmark labels to construct the prompt. Neither is a deployed retrieval method.

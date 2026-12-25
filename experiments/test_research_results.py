@@ -12,6 +12,28 @@ DATA = ROOT / "research"
 
 
 class ReaderControl(unittest.TestCase):
+    def test_extra_user_turns(self):
+        trial = json.loads((DATA / "extra-88.json").read_bytes())
+        frozen = json.loads((DATA / "extra-input.json").read_bytes())
+        self.assertEqual(trial["inputs"], frozen)
+        self.assertEqual(
+            frozen["reference"],
+            sha256((DATA / "marked-402.json").read_bytes()).hexdigest(),
+        )
+        self.assertEqual(frozen["questions"], 88)
+        v = trial["results"]
+        self.assertEqual(v["clean"]["exact"], frozen["baseline"]["clean"])
+        self.assertLess(v["low"]["overlap"], v["high"]["overlap"])
+        for k, n, marked in (("clean", 41, 26), ("low", 35, 24), ("high", 34, 20)):
+            item = v[k]
+            self.assertEqual(item["rows"], 88)
+            self.assertEqual(item["shown_marked"], 88)
+            self.assertEqual(item["exact"], n)
+            self.assertEqual(item["exact_marked"], marked)
+            self.assertEqual(n, 41 + item.get("gained", 0) - item.get("lost", 0))
+        self.assertEqual(v["high"]["gained_vs_previous"], 1)
+        self.assertEqual(v["high"]["lost_vs_previous"], 2)
+
     def test_first_answer_by_selector(self):
         before = previous = None
         for name, coverage, exact, supported, refused in (
