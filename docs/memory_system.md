@@ -408,6 +408,53 @@ judge; evidence packs built from this memory layer):
 Private history is never sent to the subscription; only public benchmark
 questions/evidence packs are used.
 
+## Public benchmark: MemoryAgentBench (retrieval/answer subsets)
+
+`memory/benchmarks/memoryagentbench.py` ingests public MemoryAgentBench
+contexts (large raw contexts chunked into ~1.5k-char overlapping chunks,
+FactConsolidation numbered facts as individual documents, and ICL examples as
+labelled documents), prepares retrieval evidence packs, optionally asks the
+public-data-only Codex reader for concise answers, and scores with the
+benchmark's DensePhrases-style normalization (exact match, substring exact
+match, token F1, EventQA recall). Optional dependency:
+`memory/requirements-mabench.txt` (`pyarrow`).
+
+```bash
+# public parquet files live in an ignored local directory
+.venv/bin/python -m memory.benchmarks.memoryagentbench ingest \
+  --data-dir memory_results/memoryagentbench/data --db memory_results/mabench.sqlite3 \
+  --sources ruler_qa,factconsolidation,detective_qa,icl_
+.venv/bin/python -m memory.benchmarks.memoryagentbench prepare \
+  --db memory_results/mabench.sqlite3 --data-dir memory_results/memoryagentbench/data \
+  --sources ruler_qa --out memory_results/mab_ruler_prepared.jsonl
+.venv/bin/python -m memory.benchmarks.memoryagentbench answer \
+  --in memory_results/mab_ruler_prepared.jsonl --out memory_results/mab_ruler_answers.jsonl \
+  --batch-size 10 --resume
+.venv/bin/python -m memory.benchmarks.memoryagentbench report \
+  --prepared memory_results/mab_ruler_prepared.jsonl \
+  --answers memory_results/mab_ruler_answers.jsonl --out memory_results/mab_ruler_report.json
+```
+
+Observed direct runs use hash+BM25/trigram retrieval (no BGE indexing for the
+large MABench stores) and the Codex reader on public data only. The combined
+1,601 direct questions scored substring exact match **0.738** / mean F1 0.735;
+the mapped 300 `longmemeval_s*` questions from the full LongMemEval run scored
+substring 0.477 and LLM-judge 0.723.
+
+| MemoryAgentBench cell | Questions | Substring EM | Exact EM | Mean F1 | Notes |
+|---|---:|---:|---:|---:|---|
+| RULER-QA (qa1 + qa2) | 200 | 0.610 | 0.515 | 0.594 | qa1 0.880, qa2 0.340 |
+| FactConsolidation (all 8) | 800 | 0.651 | 0.650 | 0.651 | single-hop 0.982, multi-hop 0.320 |
+| ICL (5 datasets) | 500 | 0.928 | 0.926 | 0.926 | 0.890–0.950 per dataset |
+| detective_qa | 71 | 0.620 | 0.620 | 0.623 | LRU multiple-choice |
+| EventQA-65536 probe | 30 | 1.000 | 1.000 | 1.000 | partial probe only |
+
+Coverage is partial: full FactConsolidation, RULER-QA, ICL and detective QA
+are evaluated; EventQA is a 30-question probe and `longmemeval_s*` is mapped
+from the full LongMemEval run; the 1,500-question EventQA set, `infbench_sum`
+summarization and `recsys_redial` recommendation subsets are not run. Multi-hop
+retrieval is the main bottleneck in FactConsolidation and RULER-QA2.
+
 ## Reproducibility and data hashes
 
 Public datasets and generated reports stay in ignored directories and are not
@@ -416,11 +463,17 @@ distributed; fetch them from their public releases and verify:
 ```text
 79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4  locomo10.json
 d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442  longmemeval_s_cleaned.json
+56c3cd80fb6731a3e53cd1a6be3148f54df60ff2d290ee50e28f8acebf9655c1  Accurate_Retrieval-00000-of-00001.parquet
+24d5c3f09ce0ce15625cb9f8a98f44f0d864ca6c94d7b4ad04eb697ca3a5ff45  Conflict_Resolution-00000-of-00001.parquet
+5ab175461954db67770d4a4cb69e569b513ebb96aceb9ee79b57f67488bcd539  Long_Range_Understanding-00000-of-00001.parquet
+5338753be48f925d03318eed66117286e3489025fabe050a547bd086cd7d79c0  Test_Time_Learning-00000-of-00001.parquet
 ```
 
 - `longmemeval_s_cleaned.json` is the public cleaned LongMemEval-S release
   (`xiaowu0162/longmemeval-cleaned`).
 - `locomo10.json` is the public LoCoMo release.
+- The four parquet files are the public `ai-hyz/MemoryAgentBench` release
+  (`data/` directory).
 
 Commands to reproduce the headline retrieval runs are shown in the benchmark
 sections above and in [`status-memory.md`](status-memory.md). Private old-fact
@@ -439,8 +492,10 @@ only aggregate metrics should be published.
 - The old-fact suite is a retrieval/identifier benchmark on a private sample,
   and the LoCoMo retrieval numbers above measure evidence recall rather than QA;
   the strong-reader LLM-judge scores use the same subscription model family for
-  both reader and judge and are not independent leaderboard scores. The
-  MemoryAgentBench and external third-party replication remain open.
+  both reader and judge and are not independent leaderboard scores.
+  MemoryAgentBench coverage is partial (full CR/RULER-QA/ICL/detective QA,
+  EventQA probe only, no infbench summarization or recsys recommendation), and
+  external third-party replication remains open.
 - LongMemEval multi-session aggregation and single-session preference remain
   the weakest QA categories; LoCoMo multi-hop and open-domain answers are also
   weak with the compact evidence pack, and wider evidence improves offline

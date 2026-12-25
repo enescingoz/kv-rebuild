@@ -8,6 +8,10 @@ from memory import MemoryStore
 from memory.benchmarks.codex_eval import _lme_prepare, _parse_json_array, _reader_prompt, _read_jsonl
 from memory.benchmarks.longmemeval import evaluate_lme, ingest_lme, parse_lme_date
 from memory.benchmarks.locomo import evaluate_locomo, ingest_locomo, parse_date
+from memory.benchmarks.memoryagentbench import (
+    chunk_text, ingest_mabench, normalize_answer, score_answer,
+    split_facts, split_icl_examples,
+)
 from memory.embed import BgeEmbedder
 
 
@@ -136,6 +140,47 @@ class CodexEvalHelperTests(unittest.TestCase):
         self.assertEqual(rows[0]["question_date"], "2023-05-21T03:00:00Z")
         self.assertTrue(rows[0]["evidence"])
         self.assertIn("Business Administration", " ".join(e["text"] for e in rows[0]["evidence"]))
+
+
+class MemoryAgentBenchHelperTests(unittest.TestCase):
+    def test_chunk_and_split(self):
+        chunks = chunk_text("Paragraph one.\n\n" + ("word " * 200), max_chars=140, overlap=20)
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(chunks))
+        fact_text = "Here is a list of facts:\n" + "\n".join(
+            f"{i}. Fact number {i} is true." for i in range(12)
+        )
+        facts = split_facts(fact_text)
+        self.assertEqual(len(facts), 12)
+        self.assertTrue(facts[0].startswith("0. "))
+        example_text = "\n\n".join(f"text {i}\nlabel: {i}" for i in range(12))
+        examples = split_icl_examples(example_text)
+        self.assertEqual(len(examples), 12)
+        self.assertEqual(examples[0], "text 0\nlabel: 0")
+
+    def test_normalization_and_scoring(self):
+        self.assertEqual(normalize_answer("The  quick, brown fox!"), "quick brown fox")
+        match = score_answer("France", ["France", "in France"])
+        self.assertTrue(match["exact_match"])
+        self.assertTrue(match["substring_exact_match"])
+        self.assertAlmostEqual(match["f1"], 1.0)
+        miss = score_answer("Spain", ["France"])
+        self.assertFalse(miss["exact_match"])
+        self.assertEqual(miss["f1"], 0.0)
+
+    def test_synthetic_ingest(self):
+        rows = [{
+            "category": "Conflict_Resolution", "source": "factconsolidation_sh_test",
+            "row_index": 0,
+            "row": {"context": "Here is a list of facts:\n0. Alpha color is red.",
+                    "metadata": {"source": "factconsolidation_sh_test"}},
+        }]
+        with tempfile.TemporaryDirectory() as td:
+            db = str(Path(td) / "mabench.sqlite3")
+            with MemoryStore(db) as store:
+                out = ingest_mabench(store, rows, progress=False)
+            self.assertEqual(out["chunks"], 1)
+            self.assertEqual(out["messages"], 1)
 
 
 class OptionalBgeTests(unittest.TestCase):
