@@ -51,7 +51,7 @@ def fixture(folder, through=FIRST):
             tape_bytes=size,
             kv_bytes=n * ROW,
         )
-        build.update(tokens_verified=n, resumed_after=n - STEP)
+        build.update(tokens_verified=n, resumed_after=n - STEP, last_process_s=400)
         build["packed_bytes"] += 5_000_000_000
         build["manifest_bytes"] += 1000
         for end in (n - NATIVE, n):
@@ -165,6 +165,7 @@ class EvidenceTests(unittest.TestCase):
         )
         result = gate.verify(self.folder, FULL)
         self.assertTrue(result["full_4m_reader_passed"])
+        self.assertTrue(result["build_measurements_consistent"])
         self.assertEqual(len(result["boundaries"]), 12)
         self.assertEqual(
             result["boundaries"][-1]["logical_branch_reads_bytes"], 12 * 120259084288
@@ -182,6 +183,24 @@ class EvidenceTests(unittest.TestCase):
         extra.unlink()
         (self.folder / (self.probe + ".time")).unlink()
         self.assertFalse(gate.verify(self.folder, FULL)["full_4m_reader_passed"])
+
+    def test_conflicting_build_clocks_do_not_change_reader_measurements(self):
+        fixture(self.folder)
+        (self.folder / f"seg-{FIRST}.time").write_text(
+            "1.00 real\n5000 peak memory footprint\n"
+        )
+        report = gate.verify(self.folder, FIRST)
+        self.assertTrue(report["timing_files_complete"])
+        self.assertFalse(report["build_measurements_consistent"])
+        self.assertEqual(report["build_measurement_conflicts"], [FIRST])
+        self.assertIsNone(report["processes"]["build"]["recorded_real_s"])
+        self.assertGreater(report["processes"]["build"]["observed_peak_bytes"], 5000)
+        self.assertTrue(report["reader_passed"])
+        (self.folder / (self.probe + ".time")).write_text(
+            "1.00 real\n2000000000 peak memory footprint\n"
+        )
+        with self.assertRaisesRegex(ValueError, "excludes recorded work"):
+            gate.verify(self.folder, FIRST)
 
     def test_intermediate_and_legacy(self):
         fixture(self.folder)

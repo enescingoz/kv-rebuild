@@ -225,12 +225,14 @@ def check_build(build, previous, n, native_hash):
         )
 
 
-def check_reader(build, probe, audit, n):
+def check_reader(build, probe, n):
     suffix = probe["suffix"]
     last = build["segments"][-1]["last"]
     packed = build["packed_bytes"]
     require(
         probe["method"] == "split"
+        and probe["identity"] == build["identity"]
+        and probe["uncached_workers"] == 4
         and probe["parallel"] is True
         and probe["after_all_tokens"] is True
         and probe["extrapolated"] is True
@@ -247,16 +249,17 @@ def check_reader(build, probe, audit, n):
         and suffix["packed_bytes_read"] == packed,
         f"Wrong reader mode or reopen control at {n}",
     )
-    for j, (row, ref, width) in enumerate(
-        zip(probe["branches"], audit["branches"], WIDTHS, strict=True)
-    ):
+    for j, (row, width) in enumerate(zip(probe["branches"], WIDTHS, strict=True)):
         require(
-            row["question"] == ref["question"] == j
-            and row["input_tokens"] == ref["input_tokens"] == width
-            and ref["prefix"] == n
+            row["question"] == j
+            and row["input_tokens"] == width
+            and row["prefix"] == n
+            and len(row["scores"]) == 4
             and row["read_bytes"] == 4 * n * ROW
+            and row["packed_bytes_read"] == 4 * packed
             and positive(row["seconds"])
-            and positive(row["first_s"]),
+            and positive(row["first_s"])
+            and row["first_s"] < row["seconds"],
             f"Wrong prompt, reads or duration at {n}",
         )
         for i, score in enumerate(row["scores"]):
@@ -305,6 +308,8 @@ def check_reference(build, audit, hidden, n, anchor_hash, hashes, native_hash):
         and audit["layer_sha256"] == pairs(end)
         and audit["last"] == end["last"]
         and audit["predictions"] == 12
+        and [(b["question"], b["input_tokens"], b["prefix"]) for b in audit["branches"]]
+        == [(j, width, n) for j, width in enumerate(WIDTHS)]
         and valid_hash(audit["hidden_file_sha256"])
         and audit["bytes_per_checkpoint"] == (STEP + PRIVATE) * 3072
         and len(audit["layer_seconds"]) == 28
@@ -379,6 +384,35 @@ def metrics(records):
     }
 
 
+def build_measurements(build, records, final):
+    """Compare two clock sources and keep peak samples even across interruptions."""
+    layers = [r for s in build["segments"][-2:] for r in s["layers"]]
+    internal = build["last_process_s"]
+    require(positive(internal), "Missing builder duration")
+    reported = metrics(records)
+    external = reported["observed_peak_bytes"]
+    checkpoints = [r.get("process_peak_through_checkpoint") for r in layers]
+    require(
+        all(v is None or (type(v) is int and v > 0) for v in checkpoints),
+        "Invalid builder checkpoint peak",
+    )
+    sampled = max((v for v in checkpoints if v), default=None)
+    conflicts = []
+    if final and final["real_s"] + 0.01 < internal:
+        conflicts.append("External duration shorter than internal builder timer")
+    if sampled and external and sampled > external:
+        conflicts.append("Checkpoint footprint exceeds all recorded external peaks")
+    return {
+        "layer_seconds": sum(r["seconds"] for r in layers),
+        "last_process_s": internal,
+        "external_last_s": final["real_s"] if final else None,
+        "external_peak_bytes": external,
+        "checkpoint_peak_bytes": sampled,
+        "observed_peak_bytes": max(external or 0, sampled or 0) or None,
+        "conflicts": conflicts,
+    }
+
+
 def verify(
     folder,
     through,
@@ -417,13 +451,15 @@ def verify(
             times[category].update(records)
             if kind == "probe":
                 current = final
+            if kind == "build":
+                build_stats = build_measurements(docs[kind], records, final)
         build, probe, audit, hidden = (
             docs[k] for k in ("build", "probe", "audit", "hidden")
         )
         check_build(build, previous, n, native_hash)
         require(probe["build_sha256"] == hashes["build"], f"Unbound reader at {n}")
         summary = summarize(build, probe, audit, hidden, n - STEP, n)
-        check_reader(build, probe, audit, n)
+        check_reader(build, probe, n)
         check_reference(build, audit, hidden, n, parent_hash, hashes, native_hash)
         links.append(
             {
@@ -455,6 +491,7 @@ def verify(
             )
         summary.update(
             sha256=hashes,
+            build_measurements=build_stats,
             input_sha256=build["identity"]["input_sha256"],
             tape_sha256=build["identity"]["tape_sha256"],
             manifest_sha256=build["manifest_sha256"],
@@ -482,6 +519,18 @@ def verify(
         previous, parent_hash = build, hashes["audit"]
 
     totals = {k: metrics(v) for k, v in times.items()}
+    totals["build"]["external_peak_bytes"] = totals["build"]["observed_peak_bytes"]
+    totals["build"]["observed_peak_bytes"] = (
+        max(
+            (r["build_measurements"]["observed_peak_bytes"] or 0 for r in results),
+            default=0,
+        )
+        or None
+    )
+    conflicts = [r["tokens"] for r in results if r["build_measurements"]["conflicts"]]
+    if conflicts:
+        # Never present the sum of inconsistent times as a measured build duration.
+        totals["build"]["recorded_real_s"] = None
     query = totals["query"]
     passed = not query["incomplete"] and query["observed_peak_bytes"] < LIMIT
     return {
@@ -495,7 +544,9 @@ def verify(
         "reader_limit_bytes_exclusive": LIMIT,
         "reader_passed": passed,
         "full_4m_reader_passed": through == FULL and passed,
-        "timings_complete": all(not v["incomplete"] for v in totals.values()),
+        "timing_files_complete": all(not v["incomplete"] for v in totals.values()),
+        "build_measurements_consistent": not conflicts,
+        "build_measurement_conflicts": conflicts,
         "processes": totals,
         "timings": times,
         "boundaries": results,
@@ -532,5 +583,5 @@ if __name__ == "__main__":
             print(output, file=stream)
     else:
         print(output)
-    if not result["reader_passed"] or not result["timings_complete"]:
+    if not result["reader_passed"] or not result["timing_files_complete"]:
         raise SystemExit(1)

@@ -75,6 +75,18 @@ python experiments/attention_inputs.py --directory results/checked-4m/cache \
   --out results/repeated-input-check.json
 ```
 
+## Dense extensions beyond the 1M anchor
+
+Each row records a completed build and reader. Numerical verification requires a separate two-head reference. See [the current verification status](status-attention.md).
+
+| Prefix | Peak build | Packed K/V | Peak reader | First prediction | Four predictions | Reader process |
+|---:|---:|---:|---:|---:|---:|---:|
+| [1,310,720](../runs/research/seg-1310720.json) | 1.69 GB | 28.20 GB | [2.25 GB](../runs/research/probe-1310720-after.time) | [11.31 s](../runs/research/probe-1310720-after.json) | 29.25 s | 121.40 s |
+
+- **Reader** · Medians over three individual prompts with four predictions each. Each prediction scans all packed K/V. At 1,310,720 positions that is 28,202,447,660 packed bytes, or 37,580,963,840 decoded bytes. Physical disk traffic may differ.
+- **Setup** · The reader process includes opening and validating the archive (13.51 s), replaying the final 512 rows as a separate control (19.72 s), and all three prompts (87.32 s). Each prompt starts at position 1,310,720 and skips historical prefill.
+- **Build measurements** · The [external log](../runs/research/seg-1310720.time) says 357.45 s. The builder recorded 19,116.68 s internally, including 19,087.71 s across 56 layer passes. [Monitoring intervals](../runs/research/seg-1310720-monitor.json) span 46,624 s with a 27,494 s gap. The cause is undetermined. We exclude the conflicting external time from cumulative build totals. The table uses the higher of two peak measurements, 1,693,223,024 bytes at a checkpoint and 1,688,389,192 bytes at process exit.
+
 ## How can we check an entire prefix?
 
 1. **Run the reader first.** A new process verifies the token archive, reloads the final 512 positions for a consistency check and runs three separate four-step greedy continuations from the complete cache. No earlier transformer pass is repeated for these questions. Each prediction reads the full KV prefix.
