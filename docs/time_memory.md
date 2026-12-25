@@ -244,3 +244,23 @@ python experiments/marked_turns.py "${inputs[@]}" "${checks[@]}" "${base[@]}" \
   "${inputs[@]}" "${checks[@]}" "${base[@]}" --frozen results/marked-input.json \
   --reader "$reader" --out results/marked-402.json
 ```
+
+### Prepare replies for LongMemEval evaluation
+
+The [local exporter](../experiments/judge_export.py) checks the saved answers against the paired trial and writes the [official input format](https://github.com/xiaowu0162/LongMemEval/blob/main/README.md#L76-L90). It performs no remote evaluation. Keep both files private. The upstream evaluation script sends the question, reference and proposed answer to the selected judge.
+
+| Export | Answers | Explicit Unknown | Invalid | Insufficient history |
+|---|---:|---:|---:|---:|
+| All dates | 442 | 33 | 25 | 0 |
+| Through question time | 419 | 42 | 33 | 6 |
+
+- Each policy covers the same 500 question IDs. The all-dates export substitutes the 59 changed prompts. The other 441 have identical model inputs. Use the all-dates version for comparison with whole histories.
+- Only an explicit refusal becomes `Unknown`. Invalid replies and missing inputs become empty strings. Report these separately even if a judge accepts them as refusals.
+- A judge score would need the model version, prompt and scoring rules. Our exact-match scores do not estimate that score.
+
+```bash
+for policy in all_dates restricted; do
+  python experiments/judge_export.py "${inputs[@]}" "${checks[@]}" "${base[@]}" \
+    --mode "$policy" --out "results/$policy.jsonl"
+done
+```
