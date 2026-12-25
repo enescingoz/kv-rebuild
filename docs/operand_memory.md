@@ -153,3 +153,21 @@ python experiments/event_choice_trial.py --synthetic --reader "$reader" \
 python experiments/event_choice_trial.py --data data/longmemeval_s.json \
   --reader "$reader" --out results/event-choice-real.json
 ```
+
+### What did changing the order cost?
+
+**All 15 attempted durations passed the unit and citation checks.** This covers just 15/55 eligible questions. Reversing the statements left eight attempts, seven with the right citations.
+
+| [LongMemEval-S duration questions](../runs/research/event-choice-real.json) | Attempted / 55 | Correct quantity | Correct with marked sources |
+|---|---:|---:|---:|
+| Word match | 9 | 9 | 8 |
+| Model, original order | 15 | 15 | 15 |
+| Model, reverse order | 8 | 8 | 7 |
+| Require agreement | 7 | 7 | 7 |
+| Original with evidence check | 15 | 15 | 15 |
+| Require agreement and check | 7 | 7 | 7 |
+
+- The model chose the same source list under both orders for 22/51 questions sent to it. Only eight lists were identical and complete. The final answer or refusal changed nine times. Different source selections can still lead to the same decision.
+- Only **two of the 15** quantities from the original order matched the reference wording. All 15 passed the separate unit check. All methods withheld answers on three missing cases and seven requiring later evidence. These 65 questions are a development subset.
+- In the [synthetic run](../runs/research/event-choice-synthetic.json) the original order gave 9/12 correct with support and declined all four missing questions. Requiring agreement reduced correct answers to seven.
+- Timing includes both orders and additional checks for active questions. Medians were 2.61 s on benchmark histories and 0.83 s on synthetic cases. Process peaks were [3.89 GB](../runs/research/event-choice-real.time) and [3.09 GB](../runs/research/event-choice-synthetic.time), respectively.
