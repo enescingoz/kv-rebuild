@@ -276,6 +276,18 @@ VECLIB_MAXIMUM_THREADS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 \
 
 The [MiniLM source audit](../runs/research/mini5-4b-audit.json) checked 964 cited spans. The [reader](../runs/research/mini5-4b.time) peaked at 3.53 GB and the [separate audit](../runs/research/mini5-4b-audit.time) at 1.83 GB. The reader answered nine missing-fact questions and produced malformed output on 19 others. Better retrieval alone did little to prevent guessing.
 
+| Retry malformed replies only | [Word overlap](../runs/research/short5-retry-4b.json) | [MiniLM](../runs/research/mini5-retry-4b.json) |
+|---|---:|---:|
+| Exact answer / 470 | 157 | 161 |
+| Exact and cites marked messages from all required sessions / 470 | 95 | 100 |
+| Mean word F1 | 44.96% | 46.12% |
+| False refusals / 470 | 40 | 26 |
+| Correct refusals / 30 missing facts | 12 | 10 |
+| Guesses / 30 missing facts | 18 | 20 |
+| Malformed replies / 500 | 0 | 0 |
+
+The MiniLM version fixed all 43 malformed replies. That added one exact answer and 11 guesses on missing facts. Compared with word overlap after retry, it gained 18 exact answers and lost 14. The [audit](../runs/research/mini5-retry-4b-audit.json) checked 1,051 cited spans. Peak process footprints were [3.36 GB for retries](../runs/research/mini5-retry-4b.time) and [1.83 GB for the audit](../runs/research/mini5-retry-4b-audit.time).
+
 [The selector](../experiments/neural_excerpts.py) accepts the same records, five authorized sessions and question as the lexical reader. It breaks equal MiniLM scores by the original word-overlap ranking, then restores source order. All selected records keep their original speaker, time and archive ranges. This uses a separate model for ranking. Qwen3-4B still writes the answers.
 
 Keep the topic, reader weights, prompt, retry constraints and input histories fixed. Change only the five chosen excerpts. The direct command below uses the saved scores. The live function scores records before selection. A fixed number of excerpts does not ensure equal token counts.

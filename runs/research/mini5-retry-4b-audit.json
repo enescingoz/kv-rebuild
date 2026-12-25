@@ -1,0 +1,3520 @@
+{
+  "sha256": {
+    "data": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+    "pack": "03319c1e5052c762ed1e22d6e9da6b8530366cfded0a4d6e2129998dd9136202",
+    "rankings": "56c5a77db26297748de816b3600cd4bd920fc3a1d11996e6fa6ea361b3813b91",
+    "trial": "508eeb859a8c286cf2afdfef3a09f5727c347e851c48f52de60254136a935b06",
+    "baseline": "83d92de1a38642d622daa26fd183bef13329314ff27153ffdcfeca5f143ba874"
+  },
+  "stages": {
+    "uncited_turn": {
+      "n": 102,
+      "answered": 89,
+      "exact": 42,
+      "gained": 11,
+      "lost": 5,
+      "unknown": 13
+    },
+    "cited_turn": {
+      "n": 267,
+      "answered": 267,
+      "exact": 100,
+      "gained": 23,
+      "lost": 10
+    },
+    "missing_answer": {
+      "n": 30,
+      "unknown": 10,
+      "previous_refusal": 14,
+      "answered": 20
+    },
+    "missing_turn": {
+      "n": 66,
+      "answered": 60,
+      "exact": 14,
+      "gained": 5,
+      "lost": 5,
+      "unknown": 6
+    },
+    "missing_session": {
+      "n": 35,
+      "answered": 28,
+      "exact": 5,
+      "gained": 2,
+      "lost": 1,
+      "unknown": 7
+    }
+  },
+  "queries": [
+    {
+      "row": 0,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 1,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 2,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 3,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 4,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 5,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 6,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 7,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 8,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 9,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 10,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 11,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 12,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 13,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 14,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 15,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 16,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 17,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 18,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 19,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 20,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 21,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 22,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 23,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 24,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 25,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 26,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 27,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 28,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 29,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 30,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 31,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 32,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 33,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 34,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 35,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 36,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 37,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 38,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 39,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 40,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 41,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 42,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 43,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 44,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 45,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 46,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 47,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 48,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 49,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 50,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 51,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 52,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 53,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 54,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 55,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 56,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 57,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 58,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 59,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 60,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 61,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 62,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 63,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 64,
+      "stage": "missing_answer",
+      "status": "unknown",
+      "previous_refusal": true
+    },
+    {
+      "row": 65,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": true
+    },
+    {
+      "row": 66,
+      "stage": "missing_answer",
+      "status": "unknown",
+      "previous_refusal": true
+    },
+    {
+      "row": 67,
+      "stage": "missing_answer",
+      "status": "unknown",
+      "previous_refusal": true
+    },
+    {
+      "row": 68,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": true
+    },
+    {
+      "row": 69,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": true
+    },
+    {
+      "row": 70,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 71,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 72,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 73,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 74,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 75,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 76,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 77,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 78,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 79,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 80,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 81,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 82,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 83,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 84,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 85,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 86,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 87,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 88,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 89,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 90,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 91,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 92,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 93,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 94,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 95,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 96,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 97,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 98,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 99,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 100,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 101,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 102,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 103,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 104,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 105,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 106,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 107,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 108,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 109,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 110,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 111,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 112,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 113,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 114,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 115,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 116,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 117,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 118,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 119,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 120,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 121,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 122,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 123,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 124,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 125,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 126,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 127,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 128,
+      "stage": "missing_answer",
+      "status": "unknown",
+      "previous_refusal": true
+    },
+    {
+      "row": 129,
+      "stage": "missing_answer",
+      "status": "unknown",
+      "previous_refusal": true
+    },
+    {
+      "row": 130,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 131,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 132,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 133,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 134,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 135,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 136,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 137,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 138,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 139,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 140,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 141,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 142,
+      "stage": "missing_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 143,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 144,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 145,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 146,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 147,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 148,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 149,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 150,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 151,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 152,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 153,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 154,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 155,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 156,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 157,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 158,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 159,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 160,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 161,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 162,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 163,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 164,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 165,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 166,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 167,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 168,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 169,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 170,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 171,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 172,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 173,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 174,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 175,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 176,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 177,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 178,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 179,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 180,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 181,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 182,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 183,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 184,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 185,
+      "stage": "missing_session",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 186,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 187,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 188,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 189,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 190,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 191,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 192,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 193,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 194,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 195,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 196,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 197,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 198,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 199,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 200,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 201,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 202,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 203,
+      "stage": "missing_session",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 204,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 205,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 206,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 207,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 208,
+      "stage": "missing_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 209,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 210,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 211,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 212,
+      "stage": "missing_session",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 213,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 214,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 215,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 216,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 217,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 218,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 219,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 220,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 221,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 222,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 223,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 224,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 225,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 226,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 227,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": true
+    },
+    {
+      "row": 228,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 229,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 230,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 231,
+      "stage": "missing_answer",
+      "status": "unknown",
+      "previous_refusal": true
+    },
+    {
+      "row": 232,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 233,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 234,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 235,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 236,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 237,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 238,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 239,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 240,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 241,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 242,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 243,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 244,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 245,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 246,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 247,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 248,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 249,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 250,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 251,
+      "stage": "missing_session",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 252,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 253,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 254,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 255,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 256,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 257,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 258,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 259,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 260,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 261,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 262,
+      "stage": "missing_session",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 263,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 264,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 265,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 266,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 267,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 268,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 269,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 270,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 271,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 272,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 273,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 274,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 275,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 276,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 277,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 278,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 279,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 280,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 281,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 282,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 283,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 284,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 285,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 286,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 287,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 288,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 289,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 290,
+      "stage": "missing_session",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 291,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 292,
+      "stage": "missing_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 293,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 294,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 295,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 296,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 297,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 298,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 299,
+      "stage": "missing_session",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 300,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 301,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 302,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 303,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 304,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 305,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 306,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 307,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 308,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 309,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 310,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 311,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 312,
+      "stage": "missing_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 313,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 314,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 315,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 316,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 317,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 318,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 319,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 320,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 321,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 322,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 323,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 324,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 325,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 326,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 327,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 328,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 329,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 330,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 331,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 332,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 333,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 334,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 335,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 336,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 337,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 338,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 339,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 340,
+      "stage": "missing_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 341,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 342,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 343,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 344,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 345,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 346,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 347,
+      "stage": "missing_session",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 348,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 349,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 350,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 351,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 352,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 353,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 354,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 355,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 356,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 357,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 358,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 359,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 360,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 361,
+      "stage": "missing_answer",
+      "status": "unknown",
+      "previous_refusal": true
+    },
+    {
+      "row": 362,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": true
+    },
+    {
+      "row": 363,
+      "stage": "missing_answer",
+      "status": "unknown",
+      "previous_refusal": true
+    },
+    {
+      "row": 364,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 365,
+      "stage": "missing_answer",
+      "status": "unknown",
+      "previous_refusal": false
+    },
+    {
+      "row": 366,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 367,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 368,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 369,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 370,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 371,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 372,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 373,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 374,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 375,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 376,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 377,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 378,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 379,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 380,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 381,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 382,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 383,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 384,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 385,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 386,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 387,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 388,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 389,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 390,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 391,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 392,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 393,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 394,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 395,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 396,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 397,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 398,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 399,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 400,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 401,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 402,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 403,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 404,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 405,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 406,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 407,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 408,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 409,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 410,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 411,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 412,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 413,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 414,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 415,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 416,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 417,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 418,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 419,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 420,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 421,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 422,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 423,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 424,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 425,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 426,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 427,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 428,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 429,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 430,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 431,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 432,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 433,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 434,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 435,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 436,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": true
+    },
+    {
+      "row": 437,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 438,
+      "stage": "missing_answer",
+      "status": "unknown",
+      "previous_refusal": false
+    },
+    {
+      "row": 439,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 440,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 441,
+      "stage": "missing_answer",
+      "status": "answered",
+      "previous_refusal": false
+    },
+    {
+      "row": 442,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 443,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 444,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 445,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 446,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 447,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 448,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 449,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 450,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 451,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 452,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 453,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 454,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 455,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 456,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 457,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 458,
+      "stage": "uncited_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 459,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 460,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 461,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 462,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 463,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 464,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 465,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 466,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 467,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 468,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 469,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 470,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 471,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 472,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 473,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 474,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 475,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 476,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 477,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 478,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": false
+    },
+    {
+      "row": 479,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 480,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 481,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 482,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 483,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 484,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 485,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 486,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 487,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 488,
+      "stage": "missing_turn",
+      "status": "unknown",
+      "exact": false,
+      "previous_exact": true
+    },
+    {
+      "row": 489,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 490,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 491,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 492,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 493,
+      "stage": "uncited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 494,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 495,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 496,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 497,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    },
+    {
+      "row": 498,
+      "stage": "missing_turn",
+      "status": "answered",
+      "exact": false,
+      "previous_exact": false
+    },
+    {
+      "row": 499,
+      "stage": "cited_turn",
+      "status": "answered",
+      "exact": true,
+      "previous_exact": true
+    }
+  ]
+}
