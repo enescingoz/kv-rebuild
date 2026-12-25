@@ -148,6 +148,37 @@ python experiments/shortlist.py --pack "$pack" --rankings "$ranks" --limit 5 \
   --out results/short5.json
 ```
 
+## What if the reader sees only five excerpts?
+
+**154/470 exact answers and 93 with all required sessions cited.** Instead of filling the prompt with excerpts from all five retrieved conversations, we chose five excerpts total by word overlap and restored their original order. Both tests used the same Qwen3-4B reader and one attempt per question.
+
+| LongMemEval-S | [Original excerpts](../runs/research/citation-4b.json) | [Five excerpts](../runs/research/short5-4b.json) |
+|---|---:|---:|
+| Prompt included a marked turn from every required conversation | 409/470 | 336/470 |
+| Exact answer | 144/470 | **154/470** |
+| Exact with a marked turn cited per required conversation | 86/470 | **93/470** |
+| Correct refusal | 1/30 | 4/30 |
+| Malformed replies | 59/500 | 65/500 |
+| Mean word F1 | 40.53% | 44.20% |
+| Median reader time | 5.34 s | **1.91 s** |
+| Peak process | [4.10 GB](../runs/research/citation-4b.time) | [3.59 GB](../runs/research/short5-4b.time) |
+
+- **Tradeoff** · We gained 37 exact answers and lost 27. Requiring marked citations as well gave 32 gains and 25 losses. Removing text also excluded evidence the reader could need. Of 30 unanswerable questions, nine received guesses and 17 produced malformed replies.
+- **Verification** · The [source audit](../runs/research/short5-4b-audit.json) checked 908 cited ranges against the private inputs. A correct citation identifies a marked message, which may only partly support the answer. The [audit peak](../runs/research/short5-4b-audit.time) was 1.83 GB.
+- **Timing** · This measures reader time after search. The experiments ran at different times on a shared machine. These are development questions on the original unrestricted histories.
+
+Use the five-excerpt file from the previous step. Keep all input packs and progress files private.
+
+```bash
+/usr/bin/time -lo results/short5-4b.time python experiments/citation_trial.py \
+  --data "$data" --rankings "$ranks" --pack results/short5.json --reader "$reader" \
+  --out results/short5-4b.json
+/usr/bin/time -lo results/short5-4b-audit.time python experiments/citation_audit.py \
+  --data "$data" --rankings "$ranks" --pack results/short5.json \
+  --trial results/short5-4b.json --baseline runs/research/reader-4b.json \
+  --out results/short5-4b-audit.json
+```
+
 ## Does a separate model help select messages?
 
 **MiniLM found marked evidence for 33 additional questions at five excerpts each** relative to word overlap. Both started with the same five conversations from BGE and Qwen search. This comparison measures excerpt selection. It tells us nothing about the accuracy of the generated answers.
