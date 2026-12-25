@@ -236,7 +236,7 @@ python experiments/compact_qa.py --reports runs/research --out results/compact-q
 
 ## Does a separate model help select messages?
 
-**MiniLM found marked evidence for 33 additional questions at five excerpts each** relative to word overlap. Both started with the same five conversations from BGE and Qwen search. This comparison measures excerpt selection. It tells us nothing about the accuracy of the generated answers.
+**MiniLM found marked evidence for 33 more questions at five excerpts each.** Both selectors started with the same five conversations from BGE and Qwen search. The [answer comparison below](#generate-answers-using-minilms-top-five-messages) shows how much that helped Qwen.
 
 | How many excerpts per question? | Word overlap | Speaker and nearby turns | MiniLM | MiniLM plus overlap |
 |---|---:|---:|---:|---:|
@@ -260,6 +260,21 @@ VECLIB_MAXIMUM_THREADS=1 RAYON_NUM_THREADS=1 OMP_NUM_THREADS=1 \
 ```
 
 ### Generate answers using MiniLM's top five messages
+
+**Six more exact answers on the first attempt.** Qwen gained 20 and lost 14 across the same 470 answerable questions. Both runs allowed messages from all dates. These are development results using normalized string equality. The [time-restricted trial](time_memory.md) asks a different question.
+
+| First attempt | [Word overlap](../runs/research/short5-4b.json) | [MiniLM](../runs/research/mini5-4b.json) |
+|---|---:|---:|
+| Required sessions represented by marked messages / 470 | 336 | 369 |
+| Exact answer / 470 | 154 | 160 |
+| Exact and cites marked messages from all required sessions / 470 | 93 | 100 |
+| Mean word F1 | 44.20% | 45.63% |
+| False refusals / 470 | 13 | 16 |
+| Correct refusals / 30 missing facts | 4 | 2 |
+| Guesses / 30 missing facts | 9 | 9 |
+| Malformed replies / 500 | 65 | 43 |
+
+The [MiniLM source audit](../runs/research/mini5-4b-audit.json) checked 964 cited spans. The [reader](../runs/research/mini5-4b.time) peaked at 3.53 GB and the [separate audit](../runs/research/mini5-4b-audit.time) at 1.83 GB. The reader answered nine missing-fact questions and produced malformed output on 19 others. Better retrieval alone did little to prevent guessing.
 
 [The selector](../experiments/neural_excerpts.py) accepts the same records, five authorized sessions and question as the lexical reader. It breaks equal MiniLM scores by the original word-overlap ranking, then restores source order. All selected records keep their original speaker, time and archive ranges. This uses a separate model for ranking. Qwen3-4B still writes the answers.
 

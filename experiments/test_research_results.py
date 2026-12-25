@@ -12,6 +12,43 @@ DATA = ROOT / "research"
 
 
 class ReaderControl(unittest.TestCase):
+    def test_first_answer_by_selector(self):
+        before = previous = None
+        for name, coverage, exact, supported, refused in (
+            ("short5-4b", 336, 154, 93, 4),
+            ("mini5-4b", 369, 160, 100, 2),
+        ):
+            raw = (DATA / f"{name}.json").read_bytes()
+            answer = json.loads(raw)
+            check = json.loads((DATA / f"{name}-audit.json").read_bytes())
+            self.assertEqual(check["sha256"]["trial"], sha256(raw).hexdigest())
+            self.assertEqual(check["sha256"]["pack"], answer["sha256"]["pack"])
+            stages = check["stages"]
+            self.assertEqual(
+                stages["cited_turn"]["n"] + stages["uncited_turn"]["n"], coverage
+            )
+            self.assertEqual(stages["missing_answer"]["unknown"], refused)
+            self.assertEqual(len(answer["queries"]), 500)
+            rows = [q for q in answer["queries"] if not q["unanswerable"]]
+            self.assertEqual(len(rows), 470)
+            self.assertEqual(sum(q["exact"] for q in rows), exact)
+            self.assertEqual(
+                sum(q["exact"] and q["labelled_turns"] for q in rows), supported
+            )
+            if before:
+                for k in ("dataset", "rankings", "script", "reader"):
+                    self.assertEqual(previous[k], answer["sha256"][k])
+                pairs = list(zip(before, rows, strict=True))
+                self.assertTrue(all(a["row"] == b["row"] for a, b in pairs))
+                self.assertEqual(
+                    sum(b["exact"] and not a["exact"] for a, b in pairs), 20
+                )
+                self.assertEqual(
+                    sum(a["exact"] and not b["exact"] for a, b in pairs), 14
+                )
+            previous = answer["sha256"]
+            before = rows
+
     def test_privileged_turn_selection(self):
         frozen = DATA / "marked-input.json"
         report = json.loads((DATA / "marked-402.json").read_bytes())
