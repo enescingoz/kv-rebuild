@@ -43,30 +43,34 @@ def _specific_terms(question):
     return out
 
 
+CODE_LIKE = re.compile(r"(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{5,}")
+
+
 def _snippet_for(text, terms, max_chars=520):
-    """Pick the densest query-term window, preferring evidence over the start."""
+    """Pick the densest evidence window (query terms plus salient codes)."""
     text = re.sub(r"\s+", " ", text).strip()
     if len(text) <= max_chars:
         return text
     lower = text.lower()
-    positions = []
+    term_positions = []
     for t in terms:
         for m in re.finditer(re.escape(t), lower):
-            positions.append(m.start())
+            term_positions.append(m.start())
+    code_positions = [m.start() for m in CODE_LIKE.finditer(text)]
+    positions = sorted(set(term_positions + code_positions))
     if not positions:
         return text[: max_chars - 24].rstrip() + " [...]"
-    positions.sort()
-    # A long message may mention query words far from the actual answer.  Pick
-    # the window containing the largest number of distinct query terms.
-    best_start, best_count, best_distinct = max(0, min(positions[0] - max_chars // 3, len(text) - max_chars)), -1, -1
+    best_start, best_score = max(0, min(positions[0] - max_chars // 3, len(text) - max_chars)), -1.0
     for p in positions:
         start = max(0, min(p - max_chars // 4, len(text) - max_chars))
         end = min(len(text), start + max_chars)
         window = lower[start:end]
-        count = sum(window.count(t) for t in terms)
         distinct = sum(1 for t in terms if t in window)
-        if (distinct, count) > (best_distinct, best_count):
-            best_start, best_count, best_distinct = start, count, distinct
+        counts = sum(window.count(t) for t in terms)
+        code_count = sum(1 for c in CODE_LIKE.findall(text[start:end]))
+        score = 2.0 * distinct + 0.15 * counts + 0.6 * min(code_count, 4)
+        if score > best_score:
+            best_start, best_score = start, score
     end = min(len(text), best_start + max_chars)
     prefix = "..." if best_start > 0 else ""
     suffix = "..." if end < len(text) else ""
@@ -120,22 +124,24 @@ def choose_reader(reader="auto"):
     return reader
 
 
-def _extractive(question, pack, terms, max_chars=900):
+def _extractive(question, pack, terms, max_chars=1400):
     pieces = []
     citations = []
     for item in pack:
         text = item["text"]
         lower = text.lower()
-        if terms and not any(t in lower for t in terms):
+        # Neighbours are kept even when they do not repeat query words: they
+        # often contain the answer to a matched user question.
+        if terms and not item.get("is_neighbor") and not any(t in lower for t in terms):
             continue
-        snippet = _snippet_for(text, terms, max_chars=min(520, max(220, max_chars // 2)))
+        snippet = _snippet_for(text, terms, max_chars=min(520, max(240, max_chars // 2)))
         if not snippet:
             continue
         when = item.get("ts") or "date unknown"
         proj = item.get("project") or "project unknown"
         pieces.append(f"[M:{item['message_id']} · {when} · {proj}] {snippet}")
         citations.append(item["message_id"])
-        if sum(len(x) for x in pieces) >= max_chars or len(citations) >= 3:
+        if sum(len(x) for x in pieces) >= max_chars or len(citations) >= 4:
             break
     answer = "\n".join(pieces) if pieces else ""
     return answer, citations

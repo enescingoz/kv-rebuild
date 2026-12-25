@@ -47,7 +47,10 @@ uv pip install --python .venv/bin/python -r memory/requirements-bge.txt
   --embedder bge --model-path /path/to/bge-small-en-v1.5 --batch-size 32
 ```
 
-Without the optional model, the deterministic hashing embedder is used.
+Without the optional model, the deterministic hashing embedder is used. On
+long multi-hundred-token turns, BGE on CPU costs on the order of 0.5 s/message;
+for a 28k-message development log use the default hash index or run BGE when
+the GPU is free. On short LoCoMo turns it indexed 5,882 messages in ~3.5 min.
 
 ## Quick start
 
@@ -160,10 +163,12 @@ SQLite tables:
    inclusive `since`/`as_of`/`until` timestamp bounds. Date-only bounds become
    start/end of day UTC.
 
-The evidence pack keeps all matched hits first (in rank order), then adds up to
-two neighbouring messages on each side from the remaining character budget and
-marks neighbours with `is_neighbor`. Every message in the pack carries an id,
-timestamp, project, role and text SHA.
+The evidence pack groups each hit with adjacent turns (two before and after,
+ordered toward the likely answer: forward after a user hit, backward before an
+assistant hit) and marks neighbours with `is_neighbor`. Every message in the
+pack carries an id, timestamp, project, role and text SHA. This is what lets a
+matched old user question carry its assistant answer into the extractive output
+and the agent prompt.
 
 ## Readers and refusal
 
@@ -247,9 +252,14 @@ CPU). By category at top-20, single-hop evidence recall including neighbours is
 0.8598 / 0.8069. LoCoMo contains questions whose evidence depends on images or
 inference not present in the text (e.g., “what did X paint?”); no text-only
 memory can retrieve those. Multi-hop remains the main open retrieval gap.
-Extractive answers alone are not a substitute for a reasoning reader; the
-intended agent interface is `memory_search`/`memory_ask` returning evidence and
-citations for the calling model.
+
+An extractive-reader baseline on the same questions (top-10) contains the
+expected answer string for only 16.7% of the 1,542 answerable questions; it
+refuses 15.7% of answerable and 18.0% of the 444 adversarial/unanswerable
+questions. This shows why the intended interface is
+`memory_search`/`memory_ask` returning evidence and citations for the calling
+agent/reader, and why a stronger claim-verification refusal layer is still
+needed.
 
 Re-run:
 

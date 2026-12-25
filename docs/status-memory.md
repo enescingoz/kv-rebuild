@@ -12,13 +12,13 @@ Owner: memory track. Goal 2 files/branches were not touched.
   - `store.py` — SQLite metadata + content-addressed compressed text blobs + token tape + FTS5/trigram + embeddings.
   - `ingest.py` — read-only development-log export importer, ChatGPT export importer and generic JSONL importer.
   - `embed.py`, `index.py` — deterministic 384-d hashing embeddings and optional BGE-small CPU MLX embeddings.
-  - `retrieve.py` — hybrid BM25 + trigram + dense retrieval, project/session/role/time/as-of filters, cached dense matrix, hits-first evidence packs with ±2 neighbour context.
+  - `retrieve.py` — hybrid BM25 + trigram + dense retrieval, project/session/role/time/as-of filters, cached dense matrix, grouped evidence windows (hit plus ordered ±2 neighbours).
   - `answer.py` — extractive reader and OpenAI-compatible reader, strict citations, missing-specific-term and dense/coverage refusal gate.
   - `mcp_server.py` — minimal MCP stdio server with five tools.
   - `eval.py`, `old_facts.py` — benchmark harness and old-fact / old-user-question suite builders.
   - `benchmarks/locomo.py`, `benchmarks/longmemeval.py` — public evidence-retrieval evaluation harnesses.
   - `__main__.py` — CLI (`ingest`, `index`, `stats`, `verify`, `search`, `ask`, `open`, `eval`, `projects`, `mcp`).
-- 11 unit tests pass (`unittest discover -s memory/tests`), including lossless tape round-trip/tamper detection, exact reopen, hybrid filters, refusal, MCP protocol, OpenAI mock reader, and synthetic development-log fixture ingestion.
+- 18 unit tests pass (`unittest discover -s memory/tests`), including lossless tape round-trip/tamper detection, exact reopen, hybrid filters, as-of updates, missing-entity refusal, MCP protocol, OpenAI mock reader, ChatGPT importer, public-benchmark helpers, BGE optional embedder, and synthetic development-log fixture ingestion.
 - Real local ingestion completed on one private development-log sample (read-only source; no content is committed).
 
 ### Benchmark snapshot
@@ -40,6 +40,7 @@ Storage projection at this rate: roughly 1.0 GB/year including FTS + vectors; th
 ### Public benchmark snapshots
 
 - **LoCoMo** (10 conversations, 5,882 turns, 1,986 questions; BGE-small CPU embeddings): at top-20, any-evidence recall 0.750 / all 0.646 / mean 0.695 direct; including ±1 neighbours 0.885 any / 0.782 all / 0.833 mean. Single-hop context recall 0.935 any / 0.911 all; multi-hop remains the main gap. Median search ~33 ms.
+  - Extractive reader baseline at top-10: only 16.7% of answerable outputs contain the expected string, while 15.7% of answerable questions are refused and 18.0% of the 444 adversarial/unanswerable questions are refused. This separates retrieval (strong) from answer synthesis and adversarial refusal (weak); consumers should use the MCP evidence with their own reasoning reader, and a stronger refusal verifier is still needed.
 - **LongMemEval-S, balanced 120-question subset** (20 per type; hash embeddings + BM25/trigram, message_k=50): answer session recall@10 any **0.958**, all **0.883**; recall@5 any 0.925, all 0.800. Multi-session all@10 0.60 and preference any@10 0.80 are the weakest categories; median retrieval ~0.20 s.
 
 ### Old-fact evaluation (local, not committed)
@@ -59,15 +60,39 @@ Scope: this suite checks retrieval and citation reopening of old identifier-like
 facts from the oldest 30% of the sample. It is not a general semantic-QA or official
 LongMemEval/LoCoMo score.
 
+### Old user-question evaluation (local, not committed)
+
+`memory.old_facts --kind questions` pairs 25 old user requests with the next
+assistant reply containing an identifier, plus 4 unanswerable questions. The
+question is the user's own wording, so it tests matching natural requests to
+their old answers rather than quoting an answer message.
+
+| Metric | Result |
+|---|---:|
+| Direct recall@8 (expected code in the 8 retrieved messages) | 0.40 |
+| Context recall@8 (including ±2 neighbour turns) | **1.00** |
+| Answer accuracy (extractive evidence output) | **0.88** |
+| Citation contains expected evidence | **0.92** |
+| Correct refusal (unanswerable) | **1.00** |
+| False refusal | **0.00** |
+| Median search / answer latency | ~0.07 s / ~0.07 s |
+
+Direct recall is low because the matched user message itself ranks first and the
+answer is the immediately following assistant reply; grouped ±2 evidence
+windows bring the answer-bearing reply into every context and extractive
+answers recover 88% of the old codes with a citation. This is why grouped
+conversation windows replaced a flat hit-only evidence pack.
+
 ## Limitations / open work
 
-- Default reader is extractive; synthesis quality is intentionally conservative. An OpenAI-compatible reader is implemented and mock-tested; real API and official-benchmark evaluation remain next.
-- Hash384 embeddings are a dependency-free baseline, not a trained retriever. BGE-small hook exists (`--embedder bge`) but was not run while the GPU was busy with Goal 2.
+- Default reader is extractive; synthesis quality is intentionally conservative. An OpenAI-compatible reader is implemented and mock-tested; real API and official answer-judge evaluation are next.
+- Hash384 is the default embedding for the private large history (fast to index). BGE-small runs on CPU MLX and improved the public LoCoMo retrieval numbers above; indexing all 28k long turns with BGE on CPU was measured too slow (~0.5 s/message) and was stopped, so BGE is optional for smaller corpora or when a GPU is free.
 - Tool calls/outputs are stored only with `--include-tools`; they are not embedded and not in the default token tape.
 - Duplicate texts are deduplicated per session by `(role, text hash)`.
 - Empty exported session shells are recorded as sessions without messages.
 - Raw encrypted reasoning blocks, token telemetry, and compacted summaries are intentionally not stored.
-- Official LongMemEval / LoCoMo / MemoryAgentBench evaluation is pending.
+- The answer layer is deliberately cautious (extractive by default or an optional OpenAI-compatible reader). Public evidence-retrieval benchmarks are in place (LoCoMo full; LongMemEval-S balanced 120-question subset); official LLM-judge answer accuracy, full LongMemEval-S and MemoryAgentBench are pending.
+- Multi-hop evidence retrieval remains the main gap (LoCoMo category 1 all-evidence context recall ~0.27 at top-20); preferences on LongMemEval-S are also weaker (0.80 any recall@10).
 
 ## Coordination
 

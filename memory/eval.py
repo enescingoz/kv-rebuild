@@ -74,12 +74,21 @@ def evaluate(store, suite, *, top_k=8, reader="extractive", max_text_chars=10000
             ev_needles = _as_list(item.get("expected"))
         ev_needles_n = [_norm(x) for x in ev_needles if x is not None]
         retrieved_texts = []
+        context_texts = []
+        seen_nb = set()
         for r in results:
             m = store.reopen(r["message_id"])
             retrieved_texts.append(_norm(m["text"]))
+            context_texts.append(_norm(m["text"]))
+            for nb in store.neighbors(r["message_id"], radius=2):
+                if nb["id"] not in seen_nb:
+                    seen_nb.add(nb["id"])
+                    context_texts.append(_norm(nb["text"]))
         recall_hit = None
+        recall_hit_context = None
         if answerable and ev_needles_n:
             recall_hit = any(any(n in t for n in ev_needles_n) for t in retrieved_texts)
+            recall_hit_context = any(any(n in t for n in ev_needles_n) for t in context_texts)
         expected = _as_list(item.get("expected"))
         exp_n = [_norm(x) for x in expected if x is not None]
         if answerable:
@@ -112,6 +121,7 @@ def evaluate(store, suite, *, top_k=8, reader="extractive", max_text_chars=10000
             "citations": out["citations"],
             "support": out.get("support"),
             "recall_hit": recall_hit,
+            "recall_hit_context": recall_hit_context,
             "correct": correct,
             "correct_refusal": correct_refusal,
             "false_refusal": false_refusal,
@@ -128,6 +138,9 @@ def evaluate(store, suite, *, top_k=8, reader="extractive", max_text_chars=10000
         "answerable": len(ans),
         "unanswerable": len(unans),
         "recall_at_k": round(sum(bool(r["recall_hit"]) for r in recall_rows) / len(recall_rows), 4) if recall_rows else None,
+        "recall_at_k_context": round(
+            sum(bool(r["recall_hit_context"]) for r in recall_rows) / len(recall_rows), 4
+        ) if recall_rows else None,
         "answer_accuracy": round(sum(bool(r["correct"]) for r in ans) / len(ans), 4) if ans else None,
         "correct_refusal_rate": round(sum(bool(r["correct_refusal"]) for r in unans) / len(unans), 4) if unans else None,
         "false_refusal_rate": round(sum(bool(r["false_refusal"]) for r in ans) / len(ans), 4) if ans else None,

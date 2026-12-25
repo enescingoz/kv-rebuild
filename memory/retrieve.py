@@ -326,57 +326,58 @@ def evidence_pack(store, results, *, neighbors=1, max_chars=12000):
     if not results:
         return []
     pack, seen, used = [], set(), 0
-    selected_hits = []
-    # First reserve room for the actual hits in rank order; only then spend the
-    # remaining budget on adjacent context.  This keeps every matched evidence
-    # message in the pack even when its neighbours are long.
-    for hit in results:
-        mid = hit["message_id"]
+
+    def add(item, budget):
+        nonlocal used
+        mid = item["message_id"]
         if mid in seen:
-            continue
-        text = hit.get("text")
+            return False
+        text = item.get("text")
         if text is None:
             text = store.reopen(mid)["text"]
-        room = max_chars - used
-        if room <= 200:
-            break
-        item = dict(hit)
+        room = budget - used
+        if room <= 120:
+            return False
+        item = dict(item)
         if len(text) > room:
             text = text[: max(0, room - 24)] + "\n[...truncated, reopen for full text]"
             item["truncated"] = True
         item["text"] = text
-        pack.append(item)
-        selected_hits.append(hit)
         seen.add(mid)
+        pack.append(item)
         used += len(text)
-    if neighbors:
-        for hit in selected_hits:
-            for nb in store.neighbors(hit["message_id"], radius=neighbors):
-                mid = nb["id"]
-                if mid in seen:
-                    continue
-                room = max_chars - used
-                if room <= 200:
-                    break
-                text = nb["text"]
-                item = {
-                    "message_id": mid,
+        return True
+
+    # Grouped evidence windows: each hit is followed by its adjacent turns so a
+    # matched user question carries the assistant answer with it.  Remaining
+    # space then serves the next hit's window.
+    for hit in results:
+        if used >= max_chars:
+            break
+        if not add(hit, max_chars):
+            continue
+        if neighbors:
+            adjacent = store.neighbors(hit["message_id"], radius=neighbors)
+            if hit.get("role") == "user":
+                adjacent.sort(key=lambda n: (0 if n["seq"] > hit["seq"] else 1, abs(n["seq"] - hit["seq"])))
+            else:
+                adjacent.sort(key=lambda n: (0 if n["seq"] < hit["seq"] else 1, abs(n["seq"] - hit["seq"])))
+            for nb in adjacent:
+                nb_item = {
+                    "message_id": nb["id"],
                     "session_id": nb["session_id"],
                     "seq": nb["seq"],
                     "role": nb["role"],
                     "kind": nb["kind"],
                     "ts": nb["ts"],
                     "project": nb["project_path"],
-                    "text": text[: max(0, room - 24)] + ("\n[...truncated, reopen for full text]" if len(text) > room else ""),
-                    "text_len": len(text),
-                    "truncated": len(text) > room,
+                    "text": nb["text"],
+                    "text_len": len(nb["text"]),
+                    "truncated": False,
                     "text_sha": nb["text_sha"],
                     "score": None,
                     "is_neighbor": True,
                 }
-                seen.add(mid)
-                pack.append(item)
-                used += len(item["text"])
-            if used >= max_chars:
-                break
+                if not add(nb_item, max_chars):
+                    break
     return pack
