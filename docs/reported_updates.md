@@ -133,3 +133,16 @@ python experiments/quote_filter.py --fixtures experiments/fixtures/reports2.json
 
 - Correct answers rose from 144 to 166 in the original wording and from 122 to 140 after rewording. Each count is out of 288 correlated trials. Stale answers more than doubled. The rule remains experimental.
 - Peak footprints were [3.02 GB for generation](../runs/research/quoted-gpu-third.time) and [2.06 GB for verification](../runs/research/filter-third.time) in separate processes. Repeat the two commands above with `reports3.json` and replace `second` with `third` in each result path.
+
+## How does the quote reader handle the original stories?
+
+On the [first set of 36 stories](../experiments/fixtures/reports.json), choosing by report time improved the number of correct answers from **134 to 282**. It still chose the wrong subject 184 times. No story passed all 26 checks.
+
+| [Qwen3 quote selection](../runs/research/quoted-gpu-blind.json) | Original / 288 | Reworded / 288 | Wrong version / 576 | Wrong subject / 576 | Missing declined / 72 |
+|---|---:|---:|---:|---:|---:|
+| Presentation order | 76 | 58 | 170 | 212 | 20 |
+| Report time | 172 | 110 | 8 | 184 | 20 |
+
+- The date rule made the decision invariant to presentation order in all 288 pairs. Another 78 replies picked the right message but missed the exact quote and 24 declined.
+- This is a repeat on known stories. The [GPU process](../runs/research/quoted-gpu-blind.time) peaked at 3.00 GB and took 73.55 seconds. The reader reused 288 distinct model calls across the checks.
+- Repeat the `quoted_reports.py` command above with `reports.json` and `--out results/quoted-gpu-blind.json`.

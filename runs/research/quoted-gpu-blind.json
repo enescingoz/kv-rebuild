@@ -1,0 +1,82 @@
+{
+  "inputs": {
+    "device": "gpu",
+    "model": {
+      "added_tokens.json": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680",
+      "chat_template.jinja": "40c21f34cf67d8c760ef72f8ad3ae5afad514299d4b06e91dd9a8d705af7b541",
+      "config.json": "574349e5a343236546fda55e4744a76e181f534182d7dc60ff1bad7e7a502849",
+      "generation_config.json": "835fffe355c9438e7a25be099b3fccaa98350b83451f9fd2d99512e74f1ade48",
+      "model.safetensors": "2a73c6c248601ab904e035548abd8e6abb65ea27dcb5f342fb0a8910eb44173f",
+      "model.safetensors.index.json": "388d811b8b7c2608dd04cce1bcb04a8bf715d19b42790894e6d3427ff429a777",
+      "special_tokens_map.json": "76862e765266b85aa9459767e33cbaf13970f327a0e88d1c65846c2ddd3a1ecd",
+      "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+      "tokenizer_config.json": "4397cc477eb6d79715ccd2000accd6b3531928f30029665832fa1b255f24d2b9",
+      "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+    },
+    "data": "589399489e4f74b80dab879a0d67000b4f688fd519b0aa7a4ac8632980e4655a",
+    "seed": 96343,
+    "scripts": {
+      "quoted_reports": "e001cbfeda5598bb9b06ed3c872f7a056c59b6da48810bdc5aa16a96290ab723",
+      "report_pairs": "351f2879d31939db5568f874c6181f5bb4b00c2c91c910c8d4f12c264d526c70",
+      "report_reader": "8359bdb4345d10b892d93abce87da03dbf55ae8b6f4ff9fae923438d372cd667"
+    },
+    "runtime": {
+      "mlx": "0.32.5",
+      "mlx-lm": "0.32.2",
+      "transformers": "5.25.0",
+      "tokenizers": "0.23.3"
+    }
+  },
+  "outputs": "ef6b5d08d3f13ff282099526f238e39c350903522876e9fe48f1bde944a482a5",
+  "stories": 36,
+  "scores": {
+    "source_order": {
+      "question": 76,
+      "first": 67,
+      "wrong_report": 170,
+      "wrong_subject": 212,
+      "declined": 24,
+      "right_source_imprecise": 36,
+      "last": 67,
+      "presentation_changes": 268,
+      "missing": 20,
+      "tie": 3,
+      "withdrawn": 3,
+      "before": 61,
+      "paraphrase": 58,
+      "question_family": 0,
+      "paraphrase_family": 0,
+      "both_families": 0,
+      "all_controls": 0,
+      "all_checks": 0
+    },
+    "report_time": {
+      "question": 172,
+      "first": 122,
+      "wrong_report": 8,
+      "wrong_subject": 184,
+      "declined": 24,
+      "right_source_imprecise": 78,
+      "last": 160,
+      "presentation_changes": 0,
+      "missing": 20,
+      "tie": 40,
+      "withdrawn": 72,
+      "before": 110,
+      "paraphrase": 110,
+      "question_family": 13,
+      "paraphrase_family": 7,
+      "both_families": 3,
+      "all_controls": 0,
+      "all_checks": 0
+    }
+  },
+  "distinct_prompts": 288,
+  "prior_replies": 0,
+  "median_s": 0.23287777100631502,
+  "process_s": 72.9178739580093,
+  "tokens": {
+    "generated": 701,
+    "prompt": 39298
+  }
+}
