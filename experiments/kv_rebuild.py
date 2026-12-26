@@ -17,7 +17,7 @@ from dense_session import describe
 from experiment import encode
 from native import DEFAULT_MODEL, LAYERS, load_model
 
-MODES = ("exact", "stock", "q8", "q4", "adaptive", "grounded", "verified")
+MODES = ("exact", "resident", "stock", "q8", "q4", "adaptive", "grounded", "verified")
 
 
 def text_files(path):
@@ -52,7 +52,12 @@ class Session:
             raise ValueError(mode)
         self.path = Path(model).expanduser()
         self.mode = mode
-        self.net, self.tok = load_model(self.path)
+        if mode == "resident":
+            from resident_kv import load_qwen
+
+            self.net, self.tok = load_qwen(self.path)
+        else:
+            self.net, self.tok = load_model(self.path)
         self.archive = self.cache = None
 
     def ingest(self, path):
@@ -74,6 +79,10 @@ class Session:
         info = describe(self.path, self.tape)
         prefill(self.net, self.ids, root, info, progress=False)
         (root / "input.qbc").write_bytes(self.tape.data)
+        if self.mode == "resident":
+            from resident_kv import build
+
+            build(root)
         return self.open(root)
 
     def open(self, directory):
@@ -83,6 +92,10 @@ class Session:
         self.cache = None
         self.tape, self.archive = tape, archive
         self.ids = tape.read(0, tape.size)
+        if self.mode == "resident":
+            from resident_kv import resident
+
+            self.cache = resident(archive)
         if self.mode in ("stock", "q8", "q4"):
             self.cache = []
             for layer in range(LAYERS):
@@ -105,6 +118,10 @@ class Session:
         n = self.archive.size
         if not query or steps < 1 or n + len(query) + steps - 1 > CONTEXT:
             raise ValueError("Empty query or context limit exceeded")
+        if self.mode == "resident":
+            for c in self.cache:
+                c.reset()
+            return self.cache
         if self.cache is not None:
             for c in self.cache:
                 c.trim(c.offset - n)
@@ -115,6 +132,10 @@ class Session:
 
     def forward(self, cache, ids):
         x = mx.array(ids, dtype=mx.int32)[None]
+        if self.mode == "resident":
+            from resident_kv import forward
+
+            return forward(self.net, cache, x)
         if self.mode in ("exact", "verified"):
             h = self.net.embed_tokens(x)
             for layer, c in zip(self.net.layers, cache, strict=True):
@@ -428,6 +449,10 @@ def main():
     )
     create.add_argument("path", type=Path)
     create.add_argument("session", type=Path)
+    pack = commands.add_parser(
+        "pack", help="Prepare a lossless Metal cache for resident mode"
+    )
+    pack.add_argument("session", type=Path)
     ask = commands.add_parser("ask", help="One independent greedy continuation")
     ask.add_argument("session", type=Path)
     ask.add_argument("prompt")
@@ -460,7 +485,11 @@ def main():
     )
     args = parser.parse_args()
     mx.set_cache_limit(16 << 20)
-    if args.action == "benchmark":
+    if args.action == "pack":
+        from resident_kv import build
+
+        print(f"Prepared {build(args.session):,} bytes")
+    elif args.action == "benchmark":
         from kv_benchmark import benchmark, ladder
 
         if args.ladder:
@@ -471,6 +500,8 @@ def main():
         s = load().ingest(args.path).save_session(args.session)
         print(f"Verified {s.tape.size:,} tokens")
     else:
+        if args.mode == "resident":
+            mx.set_cache_limit(145 << 20)
         answer = (
             load(mode=args.mode)
             .open(args.session)

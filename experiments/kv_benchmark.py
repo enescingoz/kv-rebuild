@@ -199,7 +199,7 @@ def continuation(s, n):
 def run(directory, mode, n, steps=256, seed=SEED):
     if n not in (FIRST, LAST) or not 2 <= steps <= 384:
         raise ValueError("Use 65536 or 130560 positions and 2–384 output tokens")
-    mx.set_cache_limit(16 << 20)
+    mx.set_cache_limit((145 if mode == "resident" else 16) << 20)
     t = perf_counter()
     s = Session(DEFAULT_MODEL, mode)
     model_s = perf_counter() - t
@@ -448,6 +448,19 @@ def benchmark(args):
     if not (root / "session").exists():
         modes.insert(0, "build")
     for mode in modes:
+        if mode == "resident":
+            from resident_kv import FILE
+
+            if not (root / "session" / FILE).exists():
+                subprocess.run(
+                    [
+                        sys.executable,
+                        str(Path(__file__).with_name("kv_rebuild.py")),
+                        "pack",
+                        str(root / "session"),
+                    ],
+                    check=True,
+                )
         subprocess.run(
             [
                 sys.executable,

@@ -37,6 +37,7 @@
 - **Memory scores** · LongMemEval-S and LoCoMo used an external reader and a separate judge. The 95.3% result measures passage retrieval.
 - **Full attention** · We extrapolated beyond Qwen’s 131,072 positions. The test measures numerical agreement. At 2M, [one of three prompts](docs/full_reference.md#what-did-qwen-generate-after-2097152-tokens) produced an immediate end-of-text token.
 - **[Fast reader at 65K and 130K](docs/fast_reader.md)** · At 130K, selecting pages and rereading source lines reached **19.06 tokens/s** at **3.83 GB peak**. It answered **96/96** synthetic ID lookups and guessed on **8/8** missing IDs. Outputs differ from full attention.
+- **[Lossless KV in RAM](docs/fast_reader.md#can-we-keep-full-attention)** · At 65K, **11.42 tokens/s** at **4.91 GB peak**. At 130K, **5.26 tokens/s** at **6.72 GB**. All **720** tested predictions and logit digests matched stock Qwen.
 
 ## Citation
 
