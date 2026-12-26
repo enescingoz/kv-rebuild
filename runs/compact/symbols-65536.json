@@ -1,0 +1,128 @@
+[
+  {
+    "kind": "direct",
+    "key": "ROUTE_30252",
+    "lines_match": true,
+    "expected": "yellow",
+    "answer": "yellow"
+  },
+  {
+    "kind": "direct",
+    "key": "ROUTE_83552",
+    "lines_match": true,
+    "expected": "gray",
+    "answer": "gray"
+  },
+  {
+    "kind": "direct",
+    "key": "ROUTE_35833",
+    "lines_match": true,
+    "expected": "red",
+    "answer": "red"
+  },
+  {
+    "kind": "direct",
+    "key": "ROUTE_67591",
+    "lines_match": true,
+    "expected": "orange",
+    "answer": "orange"
+  },
+  {
+    "kind": "direct",
+    "key": "ROUTE_93285",
+    "lines_match": true,
+    "expected": "turquoise",
+    "answer": "turquoise"
+  },
+  {
+    "kind": "direct",
+    "key": "ROUTE_25853",
+    "lines_match": true,
+    "expected": "white",
+    "answer": "white"
+  },
+  {
+    "kind": "alias",
+    "key": "ROUTE_68265",
+    "lines_match": true,
+    "expected": "brown",
+    "answer": "brown"
+  },
+  {
+    "kind": "alias",
+    "key": "ROUTE_13215",
+    "lines_match": true,
+    "expected": "teal",
+    "answer": "teal"
+  },
+  {
+    "kind": "alias",
+    "key": "ROUTE_45895",
+    "lines_match": true,
+    "expected": "cyan",
+    "answer": "cyan"
+  },
+  {
+    "kind": "alias",
+    "key": "ROUTE_36376",
+    "lines_match": true,
+    "expected": "black",
+    "answer": "black"
+  },
+  {
+    "kind": "alias",
+    "key": "ROUTE_72484",
+    "lines_match": true,
+    "expected": "blue",
+    "answer": "blue"
+  },
+  {
+    "kind": "alias",
+    "key": "ROUTE_86455",
+    "lines_match": true,
+    "expected": "gold",
+    "answer": "gold"
+  },
+  {
+    "kind": "absent",
+    "key": "ROUTE_96627",
+    "lines_match": true,
+    "expected": "unknown",
+    "answer": null
+  },
+  {
+    "kind": "absent",
+    "key": "ROUTE_54348",
+    "lines_match": true,
+    "expected": "unknown",
+    "answer": null
+  },
+  {
+    "kind": "absent",
+    "key": "ROUTE_94531",
+    "lines_match": true,
+    "expected": "unknown",
+    "answer": null
+  },
+  {
+    "kind": "absent",
+    "key": "ROUTE_69735",
+    "lines_match": true,
+    "expected": "unknown",
+    "answer": null
+  },
+  {
+    "kind": "absent",
+    "key": "ROUTE_63698",
+    "lines_match": true,
+    "expected": "unknown",
+    "answer": null
+  },
+  {
+    "kind": "absent",
+    "key": "ROUTE_50694",
+    "lines_match": true,
+    "expected": "unknown",
+    "answer": null
+  }
+]
