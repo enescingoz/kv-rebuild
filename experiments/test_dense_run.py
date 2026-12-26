@@ -10,8 +10,10 @@ from dense_run import (
     MILLION,
     NATIVE,
     STAGED,
+    audit_extension,
     boundaries,
     check_anchor,
+    check_measurements,
     digest,
     locked,
     peak,
@@ -42,6 +44,26 @@ class DenseRunTests(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 boundaries(settings, size, anchored, stop)
+
+    def test_reject_different_builder_before_first_layer(self):
+        def changed(path):
+            return "0" * 64 if path.name == "dense_heads.py" else digest(path)
+
+        for change, reason in (
+            (patch("dense_run.digest", side_effect=changed), "dense_heads.py"),
+            (patch.dict("os.environ", MLX_SDPA_BLOCKS="different"), "MLX overrides"),
+        ):
+            with (
+                self.subTest(reason=reason),
+                tempfile.TemporaryDirectory() as tmp,
+                patch("dense_run.subprocess.run") as child,
+                change,
+            ):
+                root = Path(tmp)
+                with self.assertRaisesRegex(ValueError, reason):
+                    locked(root, STOCK, FULL, 24, anchored=True, through=MILLION)
+                child.assert_not_called()
+                self.assertEqual(list(root.iterdir()), [])
 
     def test_published_anchor(self):
         report = read(HERE / "prefix-audit-1048576.json")
@@ -79,17 +101,17 @@ class DenseRunTests(unittest.TestCase):
             if not source.exists():
                 source = HERE / (name + ".json")
             if name.startswith("audit-"):
-                anchor = (
-                    STAGED if name == f"audit-{first}" else root / f"audit-{first}.json"
-                )
+                parent = int(name.split("-")[1]) - 2 * NATIVE
+                anchor = STAGED if parent == MILLION else root / f"audit-{parent}.json"
                 self.assertEqual(cmd[cmd.index("--anchor") + 1], anchor)
                 self.assertIn("--direct", cmd)
             if name.startswith("probe-"):
                 self.assertIn("--uncached", cmd)
                 self.assertIn("--after", cmd)
                 self.assertNotIn("--prefetch", cmd)
-            if name == f"chain-{second}":
-                self.assertEqual(cmd.count("--link"), 2)
+            if name.startswith("chain-"):
+                end = int(name.split("-")[1])
+                self.assertEqual(cmd.count("--link"), (end - MILLION) // (2 * NATIVE))
             cmd[-1].write_bytes(source.read_bytes())
             cmd[2].write_text(TIMING)
 
@@ -99,19 +121,43 @@ class DenseRunTests(unittest.TestCase):
             patch("dense_run.subprocess.run", side_effect=child),
         ):
             root, fake = Path(work), Path(inputs)
-            fixture(fake, second)
+            fixture(fake, FULL)
 
             def resume(n):
                 return locked(root, STOCK, FULL, 24, anchored=True, through=n)
 
             self.assertEqual(resume(MILLION)["boundaries"], [])
             self.assertEqual(len(calls), 8)
-            self.assertEqual(resume(first)["through"], first)
-            self.assertFalse(verify(root, first)["full_4m_reader_passed"])
+            first_run = resume(first)
+            self.assertEqual(first_run["through"], first)
+            entry = first_run["boundaries"][0]["evidence"]
+            report_path = root / f"attention-{first}.json"
+            self.assertEqual(entry["report"], report_path.name)
+            self.assertEqual(entry["sha256"], digest(report_path))
+            self.assertTrue(entry["reader_passed"])
+            self.assertFalse(entry["full_4m_reader_passed"])
+            self.assertEqual(read(report_path), verify(root, first))
             saved = resume(second)
             self.assertEqual(resume(second), saved)
-            self.assertEqual(len(calls), 19)
-            self.assertEqual(calls.count(f"readback-{first}"), 1)
+            check_measurements(saved)
+            with self.assertRaisesRegex(ValueError, "Missing anchored boundary"):
+                check_measurements(dict(saved, through=FULL))
+            self.assertEqual(saved["boundaries"][:1], first_run["boundaries"])
+            self.assertEqual(
+                read(root / f"attention-{second}.json"), verify(root, second)
+            )
+            self.assertEqual(len(calls), 20)
+            for n in (first, second):
+                check = f"readback-{n}"
+                self.assertEqual(calls.count(check), 1)
+                self.assertLess(calls.index(f"seg-{n}"), calls.index(check))
+                self.assertLess(calls.index(check), calls.index(f"audit-{n}"))
+            self.assertEqual(
+                read(root / f"attention-{second}.json")["boundaries"][-1][
+                    "readback_digests"
+                ],
+                672,
+            )
             self.assertEqual(
                 verify(root, second)["independent_rows_after_anchor"], 524288
             )
@@ -119,6 +165,71 @@ class DenseRunTests(unittest.TestCase):
                 resume(first)
             with self.assertRaisesRegex(ValueError, "settings changed"):
                 locked(root, STOCK, FULL, 24)
+            complete = resume(FULL)
+            check_measurements(complete)
+            self.assertEqual(len(complete["boundaries"]), 12)
+            self.assertTrue(
+                complete["boundaries"][-1]["evidence"]["full_4m_reader_passed"]
+            )
+            self.assertEqual(
+                [x for x in calls if x.startswith("readback-")],
+                [
+                    f"readback-{n}"
+                    for n in (first, second, 2 * MILLION, 3 * MILLION, FULL)
+                ],
+            )
+            self.assertEqual(len(calls), 73)
+            report_path.write_text("{}")
+            with self.assertRaisesRegex(ValueError, "Evidence changed"):
+                resume(FULL)
+            self.assertEqual(len(calls), 73)
+            self.assertEqual(read(report_path), {})
+
+    def test_extension_rejects_missing_or_over_budget_measurements(self):
+        from test_attention_evidence import FIRST, TIMING, fixture
+
+        for timing in ("", TIMING.replace("2000000000", "5000000000")):
+            with self.subTest(timing=timing), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                fixture(root)
+                (root / f"probe-{FIRST}-after.retry.time").write_text(timing)
+                evidence = audit_extension(root, FIRST, STOCK)
+                with self.assertRaisesRegex(
+                    ValueError, "Missing timings or reader peak"
+                ):
+                    check_measurements(
+                        {
+                            "through": FIRST,
+                            "boundaries": [{"tokens": FIRST, "evidence": evidence}],
+                        }
+                    )
+                result = read(root / f"attention-{FIRST}.json")
+                self.assertFalse(result["reader_passed"])
+                self.assertEqual(result["timing_files_complete"], bool(timing))
+
+    def test_checked_in_first_extension_and_incomplete_claim(self):
+        import shutil
+
+        n = 1310720
+        name = f"attention-{n}.json"
+        report = read(HERE / name)
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            for attempts in report["timings"].values():
+                for timing in attempts:
+                    for path in (HERE / timing, (HERE / timing).with_suffix(".json")):
+                        shutil.copyfile(path, root / path.name)
+            summary = {"through": n, "boundaries": [{"tokens": n}]}
+            with self.assertRaisesRegex(ValueError, "Missing evidence"):
+                check_measurements(summary)
+            item = audit_extension(root, n, STOCK)
+            self.assertEqual((root / name).read_bytes(), (HERE / name).read_bytes())
+            self.assertEqual(item["build_measurement_conflicts"], [n])
+            summary["boundaries"][0]["evidence"] = item
+            check_measurements(summary)
+            item["full_4m_reader_passed"] = True
+            with self.assertRaisesRegex(ValueError, "Incorrect 4M"):
+                check_measurements(summary)
 
     def test_timings(self):
         self.assertEqual(

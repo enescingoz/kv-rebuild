@@ -1,0 +1,29 @@
+{
+  "sha256": {
+    "build": "9cbf23c7defdd403ea5398109dc841d3c464188b06c54ef02019b611e291ac12",
+    "reference": "7aacfe7a7b6c4e59e7acee16debfde99f8b7a7a7d04ab9fbe4c050b7416b20d9",
+    "native": "6a24db272cfa9aee1b33e56fe891d7ca430c2f9a3c3ad0288c7faf03bc36c03d",
+    "checkpoint": "86c03523ee3da761aa4c04d7ce3c8052edd2d30ee91250b002650738eb5d0142",
+    "script": "62d0317c3025194c2b0468cc65729f5b67f436979db30c9daa51d12d5955802b"
+  },
+  "tokens": 1572864,
+  "anchor": 1310720,
+  "branch_rows_excluded": 43,
+  "raw_final_ranges": [
+    [
+      1310720,
+      1441792
+    ],
+    [
+      1441792,
+      1572864
+    ]
+  ],
+  "raw_final_rows": 262144,
+  "normalized_block_ends": [
+    1441792,
+    1572864
+  ],
+  "normalized_values": 1572864,
+  "logits": 303872
+}

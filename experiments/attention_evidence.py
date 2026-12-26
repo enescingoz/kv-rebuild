@@ -507,6 +507,11 @@ def verify(
                 current = final
             if kind == "build":
                 build_stats = build_measurements(docs[kind], records, final)
+            if kind == "readback" and final:
+                require(
+                    final["real_s"] + 0.01 >= docs[kind]["seconds"],
+                    f"Disk check time excludes recorded work at {n}",
+                )
         build, probe, audit, hidden = (
             docs[k] for k in ("build", "probe", "audit", "hidden")
         )

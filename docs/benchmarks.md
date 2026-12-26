@@ -4,12 +4,12 @@
 
 **Two experiments, two ways to save RAM.** Both used Qwen2.5-1.5B BF16 on an M5 MacBook Air.
 
-| Question | Full attention · 1,310,720 tokens | Local attention · 4,194,304 tokens |
+| Question | Full attention · 2,097,152 tokens | Local attention · 4,194,304 tokens |
 |---|---|---|
 | What stays available? | Every layer’s keys and values on disk | All input IDs and up to 92 active KV positions |
-| What did the process peak at? | [2.25 GB](../runs/research/probe-1310720-after.time) during inference | [3.44 GB](../runs/continuous.time) during the stream and checks |
-| What did we store? | 28.20 GB of packed KV on disk, plus the input archive | 2.93 MB token archive plus 2.64 MB of active KV |
-| How long did it take? | [11.31 s](../runs/research/probe-1310720-after.json) to the first prediction | [552 ms](replay.md) to answer an exact-ID lookup on a separate test archive |
+| What did the process peak at? | [2.48 GB](../runs/research/probe-2097152-after.time) during inference | [3.44 GB](../runs/continuous.time) during the stream and checks |
+| What did we store? | 45.12 GB of packed KV on disk, plus the input archive | 2.93 MB token archive plus 2.64 MB of active KV |
+| How long did it take? | [27.65 s](../runs/research/probe-2097152-after.json) to the first prediction | [552 ms](replay.md) to answer an exact-ID lookup on a separate test archive |
 
 Timings are warm medians for different tasks. Memory uses decimal units and the macOS peak process footprint. The filesystem cache and disk storage are separate.
 
@@ -17,7 +17,10 @@ Timings are warm medians for different tasks. Memory uses decimal units and the 
 
 | Test | Comparison | Result |
 |---|---|---|
-| [1,310,720 tokens](full_reference.md#dense-extensions-beyond-the-1m-anchor) | Recomputed the last 262,144 positions from a checked 1M prefix | [56/56 K/V digests, all new final hidden rows and 12/12 predictions matched](../runs/research/attention-1310720.json) |
+| [2,097,152 tokens](full_reference.md#dense-extensions-beyond-the-1m-anchor) | Recomputed 262,144 positions after 1,835,008 verified tokens | [56/56 K/V digests, 262,144/262,144 final rows and 12/12 predictions matched](../runs/research/attention-2097152.json) |
+| [1,835,008 tokens](full_reference.md#dense-extensions-beyond-the-1m-anchor) | Recomputed 262,144 positions after 1,572,864 verified tokens | [56/56 K/V digests, 262,144/262,144 final rows and 12/12 predictions matched](../runs/research/attention-1835008.json) |
+| [1,572,864 tokens](full_reference.md#dense-extensions-beyond-the-1m-anchor) | Recomputed 262,144 positions after 1,310,720 verified tokens | [56/56 K/V digests, 262,144/262,144 final rows and 12/12 predictions matched](../runs/research/attention-1572864.json) |
+| [1,310,720 tokens](full_reference.md#dense-extensions-beyond-the-1m-anchor) | Recomputed 262,144 positions after 1,048,576 verified tokens | [56/56 K/V digests, 262,144/262,144 final rows and 12/12 predictions matched](../runs/research/attention-1310720.json) |
 | [1,048,576 tokens](full_reference.md#two-independent-builds-at-1048576-tokens) | Two builds, then three prefix lengths | [36/36 predictions and 5,469,696 logits matched](../runs/research/prefix-audit-1048576.json) |
 | [First layer at 4M](attention_checks.md#what-passed-at-4m) | Reuse projections for repeated IDs | [786,432/786,432 final-block hidden values matched](../runs/overnight/aligned-gather.json) in layer 1 only |
 

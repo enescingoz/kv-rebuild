@@ -7,7 +7,7 @@ import os
 import re
 import subprocess
 import sys
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 from pathlib import Path
 from statistics import median
 from uuid import uuid4
@@ -17,7 +17,9 @@ LIMIT = 5_000_000_000
 FULL = 4194304
 NATIVE = 131072
 MILLION = 8 * NATIVE
-READBACKS = (MILLION + 2 * NATIVE, 2 * MILLION, 3 * MILLION, FULL)
+# Check both forms of handoff, first from the staged anchor and then from
+# a verified extension. Repeat the file checks at each whole-million stop.
+READBACKS = (MILLION + 2 * NATIVE, MILLION + 4 * NATIVE, 2 * MILLION, 3 * MILLION, FULL)
 STAGED = HERE.parent / "runs/overnight/million-build.json"
 STAGED_HASH = "e2b9477574da862f825549bbaa9d0edadbeef2e8aa7e0a99d0981786124b6b84"
 INPUT_HASH = "f8c0e3c30ca59f01842b5d29d7a7d90386a273dbfb0fc036955416a7d276220a"
@@ -208,6 +210,26 @@ def boundaries(cfg, segment, anchored, through):
     return range(4 * NATIVE, stop + 1, 2 * NATIVE)
 
 
+def check_anchored_builder(native):
+    """Catch a different producer before spending hours rebuilding the anchor."""
+    from attention_evidence import RUNS, anchor
+
+    published, _ = anchor(RUNS / "research", STAGED, native)
+    expected = published["producer"]["implementation"]
+    for name, fingerprint in expected["sources"].items():
+        if digest(HERE / name) != fingerprint:
+            raise ValueError(f"Builder differs from the published anchor in {name}")
+    # Match segmented_dense.implementation without loading MLX in the launcher.
+    overrides = {
+        k: sha256(v.encode()).hexdigest()
+        for k, v in os.environ.items()
+        if k.startswith("MLX_SDPA_")
+        or k in ("MLX_METAL_GPU_ARCH", "MLX_METAL_RUNTIME_COMPILE")
+    }
+    if overrides != expected["overrides"]:
+        raise ValueError("MLX overrides differ from the published anchor")
+
+
 def check_anchor(report, pairs, stock):
     """Pin all three prompt checks before using the staged million-token root."""
     rows = report["prefixes"]
@@ -229,6 +251,55 @@ def check_anchor(report, pairs, stock):
         raise ValueError("Incomplete million-token anchor comparison")
 
 
+def audit_extension(root, n, native):
+    """Check the entire chain before advancing past this archived prefix."""
+    # The standalone checker reuses this module's constants and score accounting.
+    from attention_evidence import verify
+
+    report = verify(root, n, native=native)
+    dest = root / f"attention-{n}.json"
+    payload = json.dumps(report, indent=2, allow_nan=False).encode() + b"\n"
+    if dest.is_symlink() or dest.exists():
+        if dest.is_symlink() or dest.read_bytes() != payload:
+            raise ValueError(f"Evidence changed after publication at {n}")
+    else:
+        pending = root / f".attention-{n}.{uuid4().hex}.new"
+        with pending.open("xb") as stream:
+            stream.write(payload)
+            stream.flush()
+            os.fsync(stream.fileno())
+        pending.replace(dest)
+    return {
+        "report": dest.name,
+        "sha256": digest(dest),
+        "timing_files_complete": report["timing_files_complete"],
+        "reader_passed": report["reader_passed"],
+        "full_4m_reader_passed": report["full_4m_reader_passed"],
+        "build_measurement_conflicts": report["build_measurement_conflicts"],
+    }
+
+
+def check_measurements(result):
+    """Preserve progress after interrupted attempts but fail the publication check."""
+    if "through" not in result:
+        return  # Short, unanchored control run.
+    step = 2 * NATIVE
+    expected = list(range(MILLION + step, result["through"] + 1, step))
+    if [b["tokens"] for b in result["boundaries"]] != expected:
+        raise ValueError("Missing anchored boundary")
+    for boundary in result["boundaries"]:
+        item = boundary.get("evidence")
+        n = boundary["tokens"]
+        if not item or item["report"] != f"attention-{n}.json":
+            raise ValueError(f"Missing evidence for {n}")
+        if not item["timing_files_complete"] or not item["reader_passed"]:
+            raise ValueError(
+                f"Missing timings or reader peak at least 5 GB. See {item['report']}"
+            )
+        if item["full_4m_reader_passed"] is not (n == FULL):
+            raise ValueError(f"Incorrect 4M reader status at {n}")
+
+
 def locked(root, native, target, reserve, *, anchored=False, through=None):
     segment = read(native)["identity"]["tokens"]
     if (
@@ -244,6 +315,7 @@ def locked(root, native, target, reserve, *, anchored=False, through=None):
     cfg = {"root": digest(native), "target": target, "reserve_gb": reserve}
     stops = boundaries(cfg, segment, anchored, through)
     if anchored:
+        check_anchored_builder(native)
         cfg["staged_sha256"] = STAGED_HASH
     spec = root / "plan.json"
     if spec.exists():
@@ -391,6 +463,8 @@ def locked(root, native, target, reserve, *, anchored=False, through=None):
         results.append(
             summarize(read(build), read(probe), read(audit), data, n - stops.step, n)
         )
+        if anchored:
+            results[-1]["evidence"] = audit_extension(root, n, native)
         saved = state / "hidden-28.bf16"
         if saved.exists():
             if (
@@ -443,13 +517,16 @@ if __name__ == "__main__":
         help="Stop at an earlier anchored boundary. Raise this value to resume.",
     )
     a = p.parse_args()
-    print(
-        run(
-            a.directory.resolve(),
-            a.native.resolve(),
-            a.tokens,
-            a.reserve_gb,
-            anchored=a.anchored,
-            through=a.through,
-        )
+    summary = run(
+        a.directory.resolve(),
+        a.native.resolve(),
+        a.tokens,
+        a.reserve_gb,
+        anchored=a.anchored,
+        through=a.through,
     )
+    print(summary)
+    try:
+        check_measurements(summary)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc

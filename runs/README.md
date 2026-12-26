@@ -4,7 +4,7 @@ Start with the [benchmark tables](../docs/benchmarks.md) or [check the published
 
 | Experiment | Evidence |
 |---|---|
-| 1.31M full attention | [Verification](research/attention-1310720.json) · [Reader](research/probe-1310720-after.json) · [RAM](research/probe-1310720-after.time) |
+| 2M full attention | [Verification](research/attention-2097152.json) · [Reader](research/probe-2097152-after.json) · [RAM](research/probe-2097152-after.time) · [No replay](research/trace-2097152.json) |
 | 4M input and local attention | [Token check](research/inputs-4194304.json) · [Replay checks](continuous.json) · [RAM](continuous.time) |
 | Lookup and replay | [Exact ID](comparisons/lookups.json) · [Paraphrases](overnight/semantic-stream.json) · [Known blocks](comparisons/replay.json) |
 

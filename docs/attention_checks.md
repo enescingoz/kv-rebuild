@@ -4,6 +4,23 @@
 
 **A matching prediction can hide a numerical error.** Six of 26 short prompts produced the right token but different scores with an earlier reader. The [updated reader](../experiments/dense_heads.py) preserves the kernel shape for those widths. [All 26 score vectors matched on the rerun](../runs/research/attention-widths.json).
 
+## Queries without the token archive
+
+At **2,097,152 tokens**, we gave the reader only the manifest and packed KV files in a temporary directory. We checked every model projection and head read. Only the new prompt and continuation positions went through the model. All **12/12** predictions, hidden digests and logit digests matched the [two-head reference](../runs/research/audit-2097152.json).
+
+| Test | New positions per layer | Head reads | Packed reads | Decoded KV | Process peak |
+|---|---:|---:|---:|---:|---:|
+| [No tape at 2,097,152](../runs/research/trace-2097152.json) | 43 | 672 | 541.49 GB | 721.55 GB | [2.71 GB](../runs/research/trace-2097152.time) |
+
+This separate trace took [247.91 s](../runs/research/trace-2097152.time). Totals cover three prompts with four predictions each. Each prediction still read every layer’s KV.
+
+Repeat after the [checked 2M build](full_reference.md#run-a-checked-build-with-one-command).
+
+```bash
+CHECK_TRACE_CACHE=results/checked-4m/cache CHECK_TRACE_PREFIX=2097152 \
+  PYTHONPATH=experiments python -m unittest test_streamed_reference.DirectTests.test_all_prompts_without_input
+```
+
 ## What passed at 4M?
 
 Only the **first of 28 layers** has an independent 4M check on this branch. With the direct reader, the 56,832 hidden values for three prompts and three fixed newline steps matched the reference. Reading keys ahead exceeded the 5 GB target.

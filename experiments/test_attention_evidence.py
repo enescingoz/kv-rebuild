@@ -5,9 +5,11 @@ import tempfile
 import unittest
 from copy import deepcopy
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 
 import attention_evidence as gate
+import hidden_layers
 from attention_evidence import (
     BASE,
     FULL,
@@ -169,6 +171,77 @@ class EvidenceTests(unittest.TestCase):
         self.folder = Path(temp.name)
         self.probe = f"probe-{FIRST}-after"
 
+    def test_intermediate_bytes_and_private_tail(self):
+        size = hidden_layers.ROW_BYTES
+        first, second = b"a" * (513 * size), b"b" * (513 * size)
+        raw = first + second + b"p" * size
+        expected = [sha256(part).hexdigest() for part in (first, second)]
+
+        def measure(blob):
+            return hidden_layers.measure(BytesIO(blob), expected, rows=513, extra=1)
+
+        whole, parts = measure(raw)
+        self.assertEqual(whole, sha256(raw).hexdigest())
+        self.assertEqual(parts, expected)
+        other, unchanged = measure(raw[:-1] + b"x")
+        self.assertNotEqual(whole, other)
+        self.assertEqual(unchanged, parts)
+        for blob in (b"", raw[:-1], raw + b"x", second + first + b"p" * size):
+            with self.assertRaises(ValueError):
+                measure(blob)
+        for pos in (0, len(first) - 1, len(first), 2 * len(first) - 1):
+            with self.assertRaisesRegex(ValueError, "differ"):
+                measure(raw[:pos] + b"x" + raw[pos + 1 :])
+
+    def test_missing_intermediate_layer_cannot_be_replaced_by_a_later_one(self):
+        samples = self.folder / "samples"
+        (self.folder / "audit.json").write_text('{"hashes": [[], []]}')
+        with self.assertRaisesRegex(ValueError, "Missed layer 1"):
+            hidden_layers.collect(self.folder, FIRST, self.folder, samples)
+        self.assertEqual(list(samples.iterdir()), [])
+
+    def test_intermediate_journals_follow_the_final_reference(self):
+        # Retain the real journal at layer 11. Other checkpoints here simulate
+        # the same format without storing hundreds of megabytes per layer.
+        base = RUNS / "research"
+        saved = base / "journal-1310720-layer-11.json"
+        state = read(saved)
+        audit = read(base / f"audit-{FIRST}.json")
+        build = read(base / f"seg-{FIRST}.json")
+        samples = []
+        for depth in range(1, 28):
+            checkpoint = dict(
+                state,
+                hashes=audit["layer_sha256"][:depth],
+                times=audit["layer_seconds"][:depth],
+                sha256=state["sha256"] if depth == 11 else f"{depth:064x}",
+            )
+            key = sha256(json.dumps(checkpoint, indent=2).encode()).hexdigest()
+            if depth == 11:
+                self.assertEqual(key, digest(saved))
+            parts = [
+                s["layers"][depth - 1]["hidden_sha256"] for s in build["segments"][-2:]
+            ]
+            samples.append(
+                {
+                    "layer": depth,
+                    "journal_sha256": key,
+                    "checkpoint_sha256": checkpoint["sha256"],
+                    "segments_sha256": parts,
+                }
+            )
+        result = hidden_layers.report(base, FIRST, samples)
+        self.assertEqual(result["intermediate_rows"], STEP * 27)
+        self.assertEqual(result["final_rows"], STEP)
+        for bad in (samples[:-1], samples[::-1]):
+            with self.assertRaises(ValueError):
+                hidden_layers.compare(build, audit, bad)
+        for field in ("journal_sha256", "checkpoint_sha256", "segments_sha256"):
+            bad = deepcopy(samples)
+            bad[10][field] = bad[9][field]
+            with self.assertRaisesRegex(ValueError, "layer 11"):
+                hidden_layers.compare(build, audit, bad)
+
     def test_all_links_and_prior_attempts(self):
         fixture(self.folder, FULL)
         extra = self.folder / (self.probe + ".123.time")
@@ -293,6 +366,14 @@ class EvidenceTests(unittest.TestCase):
         for name, edit in [
             (f"readback-{FIRST}", lambda r: r.update(cumulative_digests=559)),
             (f"readback-{FIRST}", lambda r: r["sha256"].update(manifest="0" * 64)),
+            (f"readback-{FIRST + STEP}", lambda r: r.update(cumulative_digests=560)),
+            (f"readback-{FIRST + STEP}", lambda r: r.update(seconds=451.0)),
+            (
+                f"readback-{FIRST + STEP}",
+                lambda r: r["sha256"].update(
+                    build=digest(self.folder / f"seg-{FIRST}.json")
+                ),
+            ),
             (
                 f"seg-{FIRST}",
                 lambda r: r["segments"][-2]["layers"][0].update(
