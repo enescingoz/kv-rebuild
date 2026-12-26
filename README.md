@@ -10,6 +10,7 @@
 
 > [!NOTE]
 > - **Full attention (up to 2M)** · Run inference over the entire history with much less RAM by loading the KV cache from disk one layer at a time.
+> - **[Compact reader (2M)](docs/compact_reader.md)** · Save every token ID to disk and reopen the archive later. For each question, the reader selects passages before Qwen starts answering.
 > - **Local attention (4M)** · Use the archive as searchable long-term memory and rebuild past local KV states on demand.
 
 | Tokens · attention | Full attention in RAM (est.) | KV Rebuild peak RAM | Context storage |
@@ -28,6 +29,7 @@
 | Feature | Evidence | Status | Proof |
 |---|---|---|---|
 | **Full attention** | • **28/28** layers matched at 2M<br>• **12/12** predictions and **1,823,232** logits matched<br>• [**27.65 s**](runs/research/probe-2097152-after.json) median to first prediction after setup<br>• [**0.072 tok/s**](docs/full_reference.md#measured-reader-costs) median generation speed for tokens 2–4<br>• **45.12 GB** of packed KV read per prediction | 🟢 2M verified<br>🔴 Too slow for interactive use<br>🟡 [4M pending](docs/status-attention.md) | [Results](docs/full_reference.md#dense-extensions-beyond-the-1m-anchor) · [No replay](docs/attention_checks.md#queries-without-the-token-archive) · [Run](docs/full_reference.md#run-a-checked-build-with-one-command) |
+| **4-bit archive reader** | • Restored all **2,097,152 token IDs** from a **1.62 MB** file<br>• **71.87 tokens/s** median generation with selected text at **1.96 GB peak RAM**<br>• **96/96** synthetic ID lookups correct | 🟢 Save, reopen and query<br>🟡 In progress · Fetch historical KV in real time during generation | [Results](runs/compact/compact-2097152.json) · [Run](docs/compact_reader.md#run-it-locally) |
 | **Lossless storage** | • **4,194,304/4,194,304** IDs restored in order<br>• Checked against **961** Python files | 🟢 Verified | [Results](runs/research/inputs-4194304.json) · [Run](docs/full_reference.md#verify-the-4m-input-without-a-model-forward-pass) |
 | **Local KV replay** | • **71/71** sampled states matched bit for bit<br>• At most **1,920** positions replayed per block | 🟢 Verified | [Results](docs/method.md#full-run-on-python-source) · [Run](docs/method.md#continuous-audit-and-restart) |
 | **Search across 4M** | • **32/32** synthetic job-ID questions answered correctly<br>• [**552 ms**](docs/replay.md#time-from-question-to-answer) median to answer with Qwen loaded and archive ready<br>• [**61/64**](runs/overnight/semantic-stream.json) passages found by paraphrase (**95.3%**) | 🟢 Tested | [IDs](docs/replay.md) · [Paraphrases](docs/semantic_rewind.md) |
@@ -38,7 +40,6 @@
 - **Full attention** · We extrapolated beyond Qwen’s 131,072 positions. The test measures numerical agreement. At 2M, [one of three prompts](docs/full_reference.md#what-did-qwen-generate-after-2097152-tokens) produced an immediate end-of-text token.
 - **[Fast reader at 65K and 130K](docs/fast_reader.md)** · At 130K, selecting pages and rereading source lines reached **19.06 tokens/s** at **3.83 GB peak**. It answered **96/96** synthetic ID lookups and guessed on **8/8** missing IDs. Outputs differ from full attention.
 - **[Lossless KV in RAM](docs/fast_reader.md#can-we-keep-full-attention)** · At 65K, **11.42 tokens/s** at **4.91 GB peak**. At 130K, **5.26 tokens/s** at **6.72 GB**. All **720** tested predictions and logit digests matched stock Qwen.
-- **[4-bit archive reader](docs/compact_reader.md)** · Search **2,097,152 stored tokens** at **1.96 GB peak**. Qwen generated **71.87 tokens/s** with short prompts and answered **96/96** synthetic ID lookups. The model attends to selected text.
 
 ## Citation
 

@@ -2,11 +2,13 @@
 
 import json
 import os
+import tempfile
 import unittest
+from hashlib import sha256
 from pathlib import Path
 
 from compact_reader import EVIDENCE, LIMIT, RECENT, Bindings, Reader, tokenizer
-from compact_trial import LENGTHS, checks
+from compact_trial import LENGTHS, checks, corpus
 from cone import Tape
 from experiment import encode
 
@@ -48,6 +50,23 @@ class CompactTests(unittest.TestCase):
         self.assertLessEqual(stats["positions"], LIMIT)
         self.assertTrue(out)
         self.assertEqual(reader.ids.tolist(), ids)
+
+    @unittest.skipUnless(os.getenv("CHECK_COMPACT") == "1", "Needs local 4-bit weights")
+    def test_reopen_two_million_ids(self):
+        import numpy as np
+
+        report = json.loads((ROOT / "compact-2097152.json").read_bytes())
+        ids, cases = corpus(tokenizer(), report["n"])
+        self.assertEqual(sha256(ids.tobytes()).hexdigest(), report["input_sha256"])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "history.qbc"
+            path.write_bytes(Tape.build([ids]).data)
+            self.assertEqual(path.stat().st_size, report["archive_bytes"])
+            reader = Reader(Tape(path.read_bytes()))
+            np.testing.assert_array_equal(reader.ids, ids)
+            for _, question, expected in (cases[0], cases[-1]):
+                tokens, _ = reader.query(question, 1)
+                self.assertEqual(tokens, [expected])
 
     def test_archive_ladder(self):
         weights = set()
