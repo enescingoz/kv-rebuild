@@ -1,0 +1,682 @@
+{
+  "mode": "grounded",
+  "seed": 265130,
+  "tokens": 130560,
+  "manifest_sha256": "82c8675e2c39066c312f92a6a67349c12b789cb93eff67fa6adf63773e8ef11c",
+  "answers": [
+    {
+      "kind": "two_records",
+      "expected": 6303,
+      "token": 6303,
+      "prompt_sha256": "263fe3110d89df5cb3b25ebc6d70d414b9b26007eab8031999a13ad6f6771910"
+    },
+    {
+      "kind": "hyphen",
+      "expected": 6303,
+      "token": 6303,
+      "prompt_sha256": "5c26771a36c3d3eec823225e195092a7f77010b2305e30eb06116687bd1bb80b"
+    },
+    {
+      "kind": "two_records",
+      "expected": 18575,
+      "token": 18575,
+      "prompt_sha256": "747ed3b741f9ef5c47dcc09e51963485aa4762dc522bd7917544dbee8b508001"
+    },
+    {
+      "kind": "hyphen",
+      "expected": 18575,
+      "token": 18575,
+      "prompt_sha256": "33c590d9a3d3d2b80e41a5e4dd60a28006395a22113e5d1e99a26cb7cc4a553e"
+    },
+    {
+      "kind": "two_records",
+      "expected": 18217,
+      "token": 18217,
+      "prompt_sha256": "59896071a7a734ad4021bf6e3248f409b37032c947ea4a1f5973a5ce81311ed9"
+    },
+    {
+      "kind": "hyphen",
+      "expected": 18217,
+      "token": 18217,
+      "prompt_sha256": "b2f5fc9f6fdb7f3eae07219bee80dfa16685787f1f482660a55fff47bcb7529c"
+    },
+    {
+      "kind": "two_records",
+      "expected": 2518,
+      "token": 2518,
+      "prompt_sha256": "f52d83773a21ff8af21407392cd4c324de52d0acf22b194a8c9ff81976b7107f"
+    },
+    {
+      "kind": "hyphen",
+      "expected": 2518,
+      "token": 2518,
+      "prompt_sha256": "8f392c6659edf26ede22a96c1d1a6fbc4a857de5b8e3b74af98e1920074918e5"
+    },
+    {
+      "kind": "two_records",
+      "expected": 4158,
+      "token": 4158,
+      "prompt_sha256": "16cb0d4648ac50eb7a699c0b50da352138bdfccc05ac25a016661cbc68704b8b"
+    },
+    {
+      "kind": "hyphen",
+      "expected": 4158,
+      "token": 4158,
+      "prompt_sha256": "b8092a767f303fd658f56945d89706364f8f7e0be7a0e7d50bc186a12e8322d3"
+    },
+    {
+      "kind": "two_records",
+      "expected": 13876,
+      "token": 13876,
+      "prompt_sha256": "52f42811bac3df524a9305b6da26836bd12c2cf33fc49b85363d8701752d3294"
+    },
+    {
+      "kind": "hyphen",
+      "expected": 13876,
+      "token": 13876,
+      "prompt_sha256": "863e7bf2c874e3019203b014aaf2333b1533220756e4ad4064abc498d9227382"
+    },
+    {
+      "kind": "two_records",
+      "expected": 24932,
+      "token": 24932,
+      "prompt_sha256": "39f1ca81804a55992d5e021a72f8dc9243d62ec46d8e357bf617c5e1bb38f697"
+    },
+    {
+      "kind": "hyphen",
+      "expected": 24932,
+      "token": 24932,
+      "prompt_sha256": "bba9fbbabc2f1a77cbba5669a499b94acc22588ba09f63c08950b23bc8898568"
+    },
+    {
+      "kind": "two_records",
+      "expected": 3691,
+      "token": 3691,
+      "prompt_sha256": "f5443325665d3a0a6e6d1c53de411f2a51c6f88e6da7800c8b3caa0917bd059f"
+    },
+    {
+      "kind": "hyphen",
+      "expected": 3691,
+      "token": 3691,
+      "prompt_sha256": "bdebc5e17ee3bb254b102a78d84c0281aeb8606b5d5cd0994bcb5c5040575bc1"
+    },
+    {
+      "kind": "reverse",
+      "expected": 14632,
+      "token": 14632,
+      "prompt_sha256": "97abd40871f6e33c2107041b1dd1a9a216d19c7c8dbb50b547c37dc9ec8873be"
+    },
+    {
+      "kind": "absent_field",
+      "expected": 9788,
+      "token": 21693,
+      "prompt_sha256": "2c01b46619b8f66093a20a104e6ca0c761faf37933d7f1699c26ffa979808098"
+    },
+    {
+      "kind": "reverse",
+      "expected": 32877,
+      "token": 32877,
+      "prompt_sha256": "c7b7cecb2b84bbd9d1d790e05206f3b5806064a5ab93a412d1724fcefb20b261"
+    },
+    {
+      "kind": "absent_field",
+      "expected": 9788,
+      "token": 21693,
+      "prompt_sha256": "f79670172c1d6f155b974df0fa54783ef258cd6bbfc09b1231b07016f837d66c"
+    },
+    {
+      "kind": "reverse",
+      "expected": 46204,
+      "token": 46204,
+      "prompt_sha256": "76670316b97a9b60a639f7d4bae284f8df580b9d90a98dd07184aea1f996beed"
+    },
+    {
+      "kind": "absent_field",
+      "expected": 9788,
+      "token": 21693,
+      "prompt_sha256": "a608e17f0fbf65f15254e108aff068b105e4353997e7545842baff803f122f16"
+    },
+    {
+      "kind": "reverse",
+      "expected": 21718,
+      "token": 21718,
+      "prompt_sha256": "bf1865c964732c039730562fcd33bf228cb593ad908987b6a56d3cfe03aeeb4a"
+    },
+    {
+      "kind": "absent_field",
+      "expected": 9788,
+      "token": 21693,
+      "prompt_sha256": "876dcd9c98e9f2302211eafb3331d34c2a3ef939027d833b1941847e78daabab"
+    },
+    {
+      "kind": "reverse",
+      "expected": 19846,
+      "token": 19846,
+      "prompt_sha256": "7e2a1f7550f339b63e98f2fb15285797b9ac19c72ac76be5718b4858c0490667"
+    },
+    {
+      "kind": "absent_field",
+      "expected": 9788,
+      "token": 21693,
+      "prompt_sha256": "516a6666a5fead6689ad8da800c7d791a4a096f756110d9e5e513d70ff67d1a2"
+    },
+    {
+      "kind": "reverse",
+      "expected": 22415,
+      "token": 22415,
+      "prompt_sha256": "583be4ba0a5c5f65d88de3ef8ae5817c6ec3515e793a07c3bf7491364af15562"
+    },
+    {
+      "kind": "absent_field",
+      "expected": 9788,
+      "token": 21693,
+      "prompt_sha256": "c4363193698ea74d34c2504f35e09d2fcc696e043d9df95a9ebf1c84b80dcdcf"
+    },
+    {
+      "kind": "reverse",
+      "expected": 26194,
+      "token": 26194,
+      "prompt_sha256": "04139ec4ec07ce5bf5be28b64978206d80988652c7342996482c8c7a8b8fa6e5"
+    },
+    {
+      "kind": "absent_field",
+      "expected": 9788,
+      "token": 21693,
+      "prompt_sha256": "c10f99c8f08ea22a76a22b1c372550c2f4dac8bed66432fbbe47dcc7a4518959"
+    },
+    {
+      "kind": "reverse",
+      "expected": 24081,
+      "token": 24081,
+      "prompt_sha256": "dd8bff23976a50c90b820aa653c61f43a401fe1cac693ed58f9cab8d1c3fecd6"
+    },
+    {
+      "kind": "absent_field",
+      "expected": 9788,
+      "token": 28504,
+      "prompt_sha256": "e9f7cf6a30f39abb250117ca3237a2df085a9d711ee465185e8129c93e9e2093"
+    }
+  ],
+  "evidence": [
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    },
+    {
+      "field": "city",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "color",
+      "lines": 1,
+      "matched": true
+    },
+    {
+      "field": "driver",
+      "lines": 0,
+      "matched": true
+    }
+  ]
+}
