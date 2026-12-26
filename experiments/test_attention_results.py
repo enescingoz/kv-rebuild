@@ -53,6 +53,7 @@ class DenseResults(unittest.TestCase):
             f"{row['matched_predictions']}/12",
             f"{row['matched_logits']:,} logits",
             f"{row['median_first_s']:.2f} s",
+            f"{row['median_following_tok_s']:.3f} tok/s",
             gb(row["packed_bytes_per_prediction"]),
         ):
             with self.subTest(result=result):
