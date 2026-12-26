@@ -9,6 +9,7 @@
 | Independent check | [56/56 cumulative K/V digests](../runs/research/audit-2097152.json) matched. We checked [all 28 layers’ hidden rows](full_reference.md#dense-extensions-beyond-the-1m-anchor) for the last 262,144 positions. The [reference](../runs/research/audit-2097152.time) took 23,795.92 s and peaked at 3.60 GB. |
 | Prompts after 2M | [12/12 greedy IDs, 66,048 hidden values and 1,823,232 logits](../runs/research/attention-2097152.json) matched across three prompts. [All 12 matched again without the token archive](attention_checks.md#queries-without-the-token-archive). |
 | Reader after 2M | [2.48 GB peak](../runs/research/probe-2097152-after.time) · [27.65 s median](../runs/research/probe-2097152-after.json) to the first prediction after setup · 275.86 s total · 45.12 GB of logical KV reads per prediction. |
+| [Dynamic KV at 2M](dynamic_kv.md) | Reused the checked 2M prefix. All 12 greedy IDs, logit and hidden digests matched. Staging eight layers reduced peak RAM from 5.025 to 4.22 GB. Generation reached 0.084 tokens/s median. The 70 tokens/s target remains open. |
 | Full attention at 4M | [Layer 1 checked](attention_checks.md#what-passed-at-4m). Whole-model predictions and peak reader memory remain unverified. |
 
 ## What still needs to pass?
