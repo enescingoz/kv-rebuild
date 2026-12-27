@@ -15,6 +15,8 @@
 
 ## Verified decoding at 2M
 
+The [segmented verifier](dynamic_kv.md#verifying-one-segment-at-a-time) matched all **160/160** greedy IDs and BF16 hidden and logit digests on the same five prompts. The code test used **4.88 GB**, reached **0.569 tokens/s** and averaged **7.05 GB of KV reads per prediction**. The four other prompts reached **0.414 tokens/s median** at **5.26 GB** peak. All still stopped early. Work continues on verified generation at 2M.
+
 The [priority reader](dynamic_kv.md#checking-longer-paths-per-disk-read) matched all **160** generated IDs, hidden states and logit digests on five 32-token tests. On the code prompt, 8 full scans replaced 17 and reduced logical KV reads to **11.28 GB per prediction**. The pilot and repeat reached 0.497 and 0.329 tokens/s. On the four additional prompts, the median was **0.287 tokens/s** at **6.62 GB** peak. All five emitted early stop tokens. Interactive full-attention generation remains open. The earlier low-memory reader and its 2.48 GB measurement are unchanged.
 
 The [fused resident reader](dynamic_kv.md#decoding-directly-from-packed-kv) matched 512 generated predictions and 208 prompt controls at 65K and 130K. Median speeds with proposals were 23.02 and 15.89 tokens/s. It requires resident KV. The live work targets verified 2M generation. The longer build is paused.

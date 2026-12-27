@@ -1,0 +1,168 @@
+"""Segment boundaries, private tails, dictionary checks and streamed hand-off."""
+
+import os
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from types import SimpleNamespace
+
+import mlx.core as mx
+import numpy as np
+
+from dense_reference import raw
+from dictionary_attention import FirstLayerTable
+from experiment import encode
+from fused_metal import pair_attention
+from grouped_metal import check_backend
+from kv_rebuild import Session
+from native import DEFAULT_MODEL
+from segment_metal import feed
+from segment_verify import SegmentReader, SegmentRing
+from staged_dense import decoder, head
+
+
+class RingTests(unittest.TestCase):
+    def test_truncated_file_and_wrong_order(self):
+        with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(2) as pool:
+            root = Path(folder)
+            for name in ("k", "v"):
+                (root / f"00.{name}.bf16").write_bytes(bytes(1024))
+            archive = SimpleNamespace(size=4096, root=root, bytes_read=0)
+            ring = SegmentRing(archive, pool, SimpleNamespace(attend=None), 2)
+            try:
+                ring.prime(archive, 4096)
+                with self.assertRaises(RuntimeError):
+                    ring.prime(archive, 4096)
+                with self.assertRaises(ValueError):
+                    ring._borrow(0, 1, 0)
+                with self.assertRaises(ValueError):
+                    ring._borrow(0, 0, 0)
+            finally:
+                ring.close()
+            self.assertEqual(archive.bytes_read, 0)
+            self.assertFalse(ring.pending)
+
+    def test_bad_segment_geometry(self):
+        for sizes in ((201, 201), (65536, 32768)):
+            data = SimpleNamespace(
+                size=sum(sizes), segments=[{"rows": n} for n in sizes]
+            )
+            with self.assertRaises(ValueError):
+                SegmentRing(data, None, None, 2)
+
+
+class SegmentArithmetic(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            check_backend()
+        except RuntimeError as exc:
+            raise unittest.SkipTest(str(exc)) from exc
+
+    def test_exact_carry_to_unaligned_final_piece(self):
+        rng = np.random.default_rng(21127)
+
+        def samples(*shape):
+            return mx.array(rng.normal(size=shape).astype(np.float32)).astype(
+                mx.bfloat16
+            )
+
+        n = 16391
+        lengths = [1, 7, 64, 65, 13, 17, 86, 3]
+        w = len(lengths)
+        q = samples(w, 6, 128) * 1.8
+        k, v = samples(n, 128), samples(n, 128)
+        tk, tv = samples(w, 86, 128), samples(w, 86, 128)
+        reference = []
+        for i, end in enumerate(lengths):
+            pair = [
+                mx.concatenate([a, b[i, :end]], axis=0)[None, None]
+                for a, b in ((k, tk), (v, tv))
+            ]
+            y = mx.fast.scaled_dot_product_attention(
+                q[i][None, :, None], *pair, scale=128**-0.5
+            )
+            reference.append(y[0, :, 0])
+        truth = raw(mx.stack(reference))
+        lens = mx.array(lengths, mx.int32)
+        for ends in ((n,), (8192, n), (64, 128, 16384, n)):
+            start, state = 0, None
+            for end in ends:
+                state = feed(
+                    q, k[start:end], v[start:end], tk, tv, lens, state, end == n
+                )
+                start = end
+            np.testing.assert_array_equal(raw(state), truth)
+        with self.assertRaises(ValueError):
+            feed(q, k[:65], v[:65], tk, tv, lens, None, False)
+        with self.assertRaises(ValueError):
+            feed(q, k, v, tk, tv, lens, [q] * 3, True)
+
+    @unittest.skipUnless(os.getenv("CHECK_MODEL") == "1", "Needs local Qwen")
+    def test_rotary_table_exact_and_refuse_poison(self):
+        from first_layer import projected
+
+        m = head(DEFAULT_MODEL)
+        m.layers = [decoder(DEFAULT_MODEL, 0)]
+        n = 65543
+        rng = np.random.default_rng(9462)
+        token_ids = rng.integers(0, 8000, n, dtype=np.uint32)
+        table = FirstLayerTable(m, token_ids)
+        self.assertLess(table.nbytes, n * 1024)
+        self.assertEqual(len(np.unique(token_ids)), table.distinct)
+        chunks = np.pad(token_ids, (0, -n % 512)).reshape(-1, 512)
+        rows = [projected(m, row) for row in chunks]
+        k, v = [
+            mx.concatenate(values, axis=2)[:, :, :n]
+            for values in zip(*rows, strict=True)
+        ]
+        k = m.layers[0].self_attn.rope(k, offset=0)
+        q = (
+            mx.array(rng.normal(size=(1, 12, 128)).astype(np.float32)).astype(
+                mx.bfloat16
+            )
+            * 4
+        )
+        tail = (k[:, :, :4], v[:, :, :4])
+        with self.assertRaises(ValueError):
+            table.attend(q, tail)
+        for h in (0, 1):
+            table.check(h, (k[0, h], v[0, h]))
+        actual = table.attend(q, tail)
+        np.testing.assert_array_equal(raw(actual), raw(pair_attention(q, (k, v), tail)))
+        with self.assertRaises(ValueError):
+            table.check(1, (k[0, 1], -v[0, 1]))
+        with self.assertRaises(ValueError):
+            table.attend(q, tail)
+
+    @unittest.skipUnless(os.getenv("CHECK_MODEL") == "1", "Needs local Qwen")
+    def test_real_streaming_rollback_and_reopen(self):
+        with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(2) as pool:
+            s = Session(mode="stock")
+            s.ingest_ids(
+                encode(
+                    s.tok, "After the meeting, add tea to the shopping list. " * 2000
+                )[:16501]
+            )
+            s.save_session(Path(folder) / "data")
+            prompt = encode(s.tok, "Then what?")
+            ids = s.generate(prompt, 9, False)[0]
+            z = s.start(prompt, 9)
+            control = [s.forward(z, seq) for seq in (prompt, *([v] for v in ids[:-1]))]
+            from dense_reference import fingerprint
+
+            values = [fingerprint(x) for x in control]
+            store = s.archive
+            reader = SegmentReader(store, pool, s.ids, 2)
+            del z, s, control
+            emitted = []
+            r = reader.generate(prompt, 9, 6, 2, 0.1, on_tokens=emitted.extend)
+            self.assertEqual(ids, emitted)
+            self.assertEqual(values, [x["logits_sha256"] for x in r["scores"]])
+            self.assertEqual(r["first_layer_words"], 16501 * 512)
+            self.assertEqual(r["decoded_bytes"], (len(r["rounds"]) + 1) * 16501 * 28672)
+            self.assertEqual(r["kv_bytes_read"], r["decoded_bytes"])
+            stopped = reader.generate(prompt, 9, stop_ids={ids[0]})
+            self.assertEqual(stopped["scores"], r["scores"][:1])
+            self.assertIsNone(reader.output)

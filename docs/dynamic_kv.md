@@ -235,3 +235,46 @@ CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_priority_verify tes
 ```
 
 </details>
+
+## Verifying one segment at a time
+
+The [segmented reader](../experiments/segment_verify.py) matched **160/160 greedy IDs** and every BF16 hidden and logit digest on the same five 2M prompts. This is a timing study on known prompts. All five produced early stop tokens. We continued to 32 positions to check the arithmetic.
+
+| 2M prompt | Full scans including prompt | Logical GB per prediction | First token | Verified tokens/s |
+|---|---:|---:|---:|---:|
+| [Code](../runs/dynamic/segments-2097152.json) | 5 | 7.05 | 30.27 s | 0.569 |
+| [Summarize the function](../runs/dynamic/segments-boundary-2097152.json) | 7 | 9.87 | 33.79 s | 0.331 |
+| Name the import | 8 | 11.28 | 33.57 s | 0.307 |
+| Continue the program | 4 | 5.64 | 33.94 s | 0.658 |
+| Continue a sequence of months | 5 | 7.05 | 33.08 s | 0.497 |
+
+- **Code** · 4.88 GB peak process footprint. Setup took 20.47 s and the request took 84.81 s. The four verification rounds released 10, 13, 6 and 2 tokens after the first prediction.
+- **Four more prompts** · 5.26 GB peak in one process, above the 5 GB target. Shared setup took 20.81 s. Median generation rose from 0.287 to 0.414 tokens/s. The longest pause between releases was 16.71 s.
+- **Accounting** · Each request generated its own candidates before opening the reference answers. First token excludes setup. Speed includes all work after token one. The OS file cache is outside the process measurement. Each scan still reads 45.12 GB of packed KV on disk.
+- **Controls** · All 32 IDs and logit digests matched at [65K](../runs/dynamic/segments-65536.json) and [130K](../runs/dynamic/segments-130560.json). The [resident reader](#decoding-directly-from-packed-kv) is faster there.
+
+### What changed
+
+- A [30.06 MB table](../experiments/dictionary_attention.py) stores first-layer projections and a row index per input position. During the prompt pass, the reader checks all 1,073,741,824 reconstructed BF16 words against the 2M cache. Only the draft uses the table. Deeper layers still need historical states.
+- Three reusable buffers stream 131,072 positions per head at a time. A [Metal kernel](../experiments/segment_metal.py) carries 64 independent FP32 reductions across segments and rounds the final result once. This preserves the tested reduction order.
+- We tuned the proposal tree on the code prompt. It now spends up to 16 nodes on two alternatives per step at temperature 0.1. The full verifier still chooses greedily. Both proposal settings and execution changed, so these timings measure their combined effect.
+
+<details>
+<summary>Repeat the segmented verification</summary>
+
+Use the same checked cache and references as above. The default controls are the saved independent reports.
+
+```bash
+cache=results/checked-4m/cache
+out=results/dynamic/segments
+python experiments/priority_trial.py "$cache" 2097152 "$out/code.json" --segments --width 16 --fan 2 --temperature 0.1
+python experiments/priority_trial.py "$cache" 2097152 "$out/boundary.json" --segments --width 16 --fan 2 --temperature 0.1 --boundary
+for n in 65536 130560; do
+  python experiments/priority_trial.py "results/kv-rebuild/$n-265130/session" "$n" "$out/$n.json" --segments --width 16 --fan 2 --temperature 0.1
+done
+CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_segment_verify test_priority_verify test_priority_results
+```
+
+For intermediate checkpoints, pass the same length to `decode_reference.py --tokens` and `priority_trial.py`. Supply the resulting reference with `--control`.
+
+</details>

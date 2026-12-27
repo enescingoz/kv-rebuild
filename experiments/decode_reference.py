@@ -1,4 +1,4 @@
-"""A fixed, longer greedy control using stock two-head decoder calls after 2M."""
+"""A fixed, longer greedy control using stock two-head decoder calls through 2M."""
 
 import argparse
 import json
@@ -53,12 +53,39 @@ def open_checked(root, pool):
     )
 
 
-def record(root, out):
+def open_prefix(root, n, pool):
+    """Use a previously sealed prefix of the same immutable archive."""
+    from tokenizers import Tokenizer
+
+    from prefix_trial import CheckedPrefix
+
+    t = perf_counter()
+    archive = CheckedPrefix(root, n, pool)
+    tok = Tokenizer.from_file(str(DEFAULT_MODEL / "tokenizer.json"))
+    ids = encode(tok, SPEED)
+    return (
+        ids,
+        archive,
+        {
+            "identity": archive.identity,
+            "build_sha256": archive.build_sha256,
+            "manifest_sha256": archive.manifest_sha256,
+            "prompt_sha256": sha256(np.asarray(ids, dtype="<u4").tobytes()).hexdigest(),
+            "prompt_tokens": len(ids),
+            "open_s": perf_counter() - t,
+            "packed_bytes": archive.packed_bytes,
+        },
+    )
+
+
+def record(root, out, n=TOKENS):
     if out.exists():
         raise FileExistsError(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(4) as pool:
-        ids, archive, result = open_checked(root, pool)
+        ids, archive, result = (
+            open_checked(root, pool) if n == TOKENS else open_prefix(root, n, pool)
+        )
         print("validated", archive.size, round(result["open_s"], 2), flush=True)
         scores, times = [], []
         caches = [FullWidth(archive.size) for _ in range(LAYERS)]
@@ -70,7 +97,7 @@ def record(root, out):
             ids = [score["token"]]
             print(i + 1, round(times[-1], 2), peak_bytes(), flush=True)
         if (
-            archive.bytes_read != STEPS * TOKENS * BYTES_PER_POSITION
+            archive.bytes_read != STEPS * n * BYTES_PER_POSITION
             or archive.packed_read != STEPS * archive.packed_bytes
         ):
             raise ValueError("Unexpected reference scan count")
@@ -91,5 +118,11 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("directory", type=Path)
     p.add_argument("output", type=Path)
+    p.add_argument(
+        "--tokens",
+        type=int,
+        default=TOKENS,
+        choices=[262144, 524288, 1048576, 1572864, TOKENS],
+    )
     args = p.parse_args()
-    record(args.directory, args.output)
+    record(args.directory, args.output, args.tokens)

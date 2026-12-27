@@ -69,7 +69,9 @@ def validate(report, control):
             raise ValueError("Stock continuation mismatch")
 
 
-def trial(directory, n, suite, pool, width, fan, temperature):
+def trial(
+    directory, n, suite, pool, width, fan, temperature, *, segments=False, buffers=3
+):
     mx.set_cache_limit(8 << 20)
     t = perf_counter()
     if n in (FIRST, LAST):
@@ -90,8 +92,18 @@ def trial(directory, n, suite, pool, width, fan, temperature):
         }
     if archive.size != n:
         raise ValueError("Invalid session length")
-    model, tokenizer = load_qwen(DEFAULT_MODEL)
-    reader = PriorityReader(archive, model)
+    if segments:
+        from tokenizers import Tokenizer
+
+        from segment_verify import SegmentReader
+
+        if n not in (FIRST, LAST):
+            tape = Tape((directory / "history.qbc").read_bytes())
+        tokenizer = Tokenizer.from_file(str(DEFAULT_MODEL / "tokenizer.json"))
+        reader = SegmentReader(archive, pool, tape.read(0, n), buffers)
+    else:
+        model, tokenizer = load_qwen(DEFAULT_MODEL)
+        reader = PriorityReader(archive, model)
     setup = perf_counter() - t
     print("opened", n, round(setup, 2), peak_bytes(), flush=True)
     cases = []
@@ -138,6 +150,12 @@ if __name__ == "__main__":
     p.add_argument("--width", type=int, default=12)
     p.add_argument("--fan", type=int, default=3)
     p.add_argument("--temperature", type=float, default=0.6)
+    p.add_argument(
+        "--segments",
+        action="store_true",
+        help="Verify with bounded disk buffers and a first-layer table",
+    )
+    p.add_argument("--buffers", type=int, choices=range(2, 9), default=3)
     p.add_argument("--boundary", action="store_true")
     p.add_argument("--control", type=Path)
     args = p.parse_args()
@@ -164,6 +182,8 @@ if __name__ == "__main__":
             args.width,
             args.fan,
             args.temperature,
+            segments=args.segments,
+            buffers=args.buffers,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)

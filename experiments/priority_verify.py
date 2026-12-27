@@ -68,6 +68,8 @@ def forecast(model, bank, first_heads, tail, n, token, fan, temperature):
         extra.append(pair)
         if i:
             y = weighted_draft(q, bank[i][:2], pair, bank[i][2])
+        elif callable(first_heads):
+            y = first_heads(q, pair)
         else:
             pieces = []
             for head in (0, 1):
@@ -116,6 +118,16 @@ class PriorityReader(GroupedReader):
     def __init__(self, archive, model):
         super().__init__(archive, model, layers=model.layers)
 
+    def _prepare(self, ids):
+        return prepare(self.archive, self.output, ids)
+
+    def _workspace(self, capacity):
+        return PrimedHeads(capacity)
+
+    def _verify(self, work, cache, nodes):
+        scores, new, _, _, selected = self.scan(work, cache, nodes, 0)
+        return scores, new, selected
+
     def generate(
         self,
         ids,
@@ -144,7 +156,7 @@ class PriorityReader(GroupedReader):
         start = perf_counter()
         before = self.archive.bytes_read
         prior = getattr(self.archive, "packed_read", 0)
-        first, cache, bank, sig = prepare(self.archive, self.output, ids)
+        first, cache, bank, sig = self._prepare(ids)
         scores = [first]
         if on_tokens:
             on_tokens((first["token"],))
@@ -152,7 +164,7 @@ class PriorityReader(GroupedReader):
         rounds = []
         stops = set(stop_ids)
         if steps > 1 and first["token"] not in stops:
-            with PrimedHeads(n + len(ids) + steps - 1) as work:
+            with self._workspace(n + len(ids) + steps - 1) as work:
                 while len(scores) < steps:
                     t0 = perf_counter()
                     heads = work.prime(self.archive, n)
@@ -174,7 +186,7 @@ class PriorityReader(GroupedReader):
                     mx.synchronize()
                     del predict, heads
                     t2 = perf_counter()
-                    out, cache, _, _, selected = self.scan(work, cache, nodes, 0)
+                    out, cache, selected = self._verify(work, cache, nodes)
                     if (
                         len(out) > remaining
                         or len(cache) != LAYERS

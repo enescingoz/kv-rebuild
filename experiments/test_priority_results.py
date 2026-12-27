@@ -4,6 +4,7 @@ import json
 import unittest
 from hashlib import sha256
 from pathlib import Path
+from statistics import median
 
 RUNS = Path(__file__).resolve().parents[1] / "runs"
 N = 2097152
@@ -45,11 +46,11 @@ class VerifiedPaths(unittest.TestCase):
                 for key in ("logits_sha256", "hidden_sha256"):
                     self.assertEqual(len(bytes.fromhex(s[key])), 32)
 
-    def check_path(self, case, packed):
+    def check_path(self, case, packed, method="priority_tree"):
         n = case["tokens"]
         scores = case["scores"]
         self.assertEqual(len(scores), STEPS)
-        self.assertEqual(case["method"], "priority_tree")
+        self.assertEqual(case["method"], method)
         self.assertEqual(len(bytes.fromhex(case["sample_sha256"])), 32)
         scans = len(case["rounds"]) + 1
         self.assertEqual(case["kv_bytes_read"], packed * scans)
@@ -146,3 +147,54 @@ class VerifiedPaths(unittest.TestCase):
             self.check_path(case, report["packed_bytes"])
             for key in ("scores", "prompt", "prompt_sha256", "prompt_tokens"):
                 self.assertEqual(case[key], target[key])
+
+    def test_segment_readers(self):
+        for suffix in ("65536", "130560", "2097152", "boundary-2097152"):
+            old, _ = load(f"dynamic/priority-{suffix}.json")
+            new, _ = load(f"dynamic/segments-{suffix}.json")
+            for key in ("identity", "manifest_sha256", "reference_sha256", "suite"):
+                self.assertEqual(old[key], new[key])
+            n = new["identity"]["tokens"]
+            if n == N:
+                self.assertEqual(old["packed_bytes"], new["packed_bytes"])
+                self.assertEqual(old["build_sha256"], new["build_sha256"])
+            for baseline, case in zip(old["cases"], new["cases"], strict=True):
+                self.check_path(
+                    case, new.get("packed_bytes", n * 28672), "segment_tree"
+                )
+                for key in (
+                    "scores",
+                    "prompt",
+                    "prompt_tokens",
+                    "prompt_sha256",
+                    "sample_sha256",
+                    "tokens",
+                ):
+                    self.assertEqual(baseline[key], case[key])
+                self.assertEqual(
+                    (case["width"], case["fan"], case["temperature"]), (16, 2, 0.1)
+                )
+                self.assertEqual(case["buffers"], 3)
+                self.assertTrue(0 <= case["read_wait_s"] <= case["total_s"])
+                self.assertEqual(case["first_layer_words"], n * 512)
+                self.assertEqual(
+                    case["table_bytes"], 4 * n + 1024 * case["dictionary_entries"] + 4
+                )
+                if n == N:
+                    self.assertEqual(case["dictionary_entries"], 21161)
+                    self.assertEqual(case["table_bytes"], 30057476)
+                    if new["suite"] == "code":
+                        self.assertEqual(len(case["rounds"]), 4)
+                        self.assertEqual(
+                            round(case["kv_bytes_read"] / 1e9 / STEPS, 2), 7.05
+                        )
+                        self.assertEqual(round(new["peak_bytes"] / 1e9, 2), 4.88)
+
+            if new["suite"] == "boundary":
+                cases = new["cases"]
+                self.assertEqual([1 + len(c["rounds"]) for c in cases], [7, 8, 4, 5])
+                self.assertEqual(round(new["peak_bytes"] / 1e9, 2), 5.26)
+                self.assertEqual(
+                    round(median(c["decode_tps"] for c in cases), 3), 0.414
+                )
+                self.assertEqual(round(median(c["first_s"] for c in cases), 2), 33.68)

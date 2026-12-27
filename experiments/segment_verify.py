@@ -1,0 +1,236 @@
+"""Verify a full candidate tree in small losslessly decoded disk segments."""
+
+import gc
+from collections import deque
+from concurrent.futures import wait
+from contextlib import contextmanager
+from time import perf_counter
+from types import SimpleNamespace
+
+import mlx.core as mx
+
+from branch_verify import choose
+from dense_archive import cache_file
+from dictionary_attention import FirstLayerTable
+from grouped_metal import finish_rows, qkv_rows
+from grouped_verify import make_tails, paths
+from native import DEFAULT_MODEL, LAYERS
+from packed_archive import HEAD_ROW, segment_path
+from priority_cache import prepare
+from priority_verify import PriorityReader
+from segment_metal import feed
+from staged_dense import decoder, head
+from unified_head import read_into
+
+
+def _raw_read(path, head, n, start, buf):
+    with path.open("rb", buffering=0) as stream:
+        stream.seek((head * n + start) * HEAD_ROW)
+        read_into(stream, buf)
+    return len(buf)
+
+
+class SegmentRing:
+    """Consume slots in strict layer/head/position order.
+
+    Only the caller touches MLX arrays. File workers fill disjoint, fixed
+    buffers and the caller synchronizes the GPU before reusing each slot.
+    """
+
+    def __init__(self, archive, pool, table, ahead=3):
+        self.archive = archive
+        self.pool = pool
+        self.table = table
+        self.n = archive.size
+        self.packed = hasattr(archive, "segments")
+        if self.packed:
+            sizes = {s["rows"] for s in archive.segments}
+            if len(sizes) != 1 or self.n != len(archive.segments) * next(iter(sizes)):
+                raise ValueError("Expected uniform, complete segments")
+            self.size = next(iter(sizes))
+        else:
+            self.size = 16384
+        if self.size % 64 or not 64 <= self.size <= 131072 or not 2 <= ahead <= 8:
+            raise ValueError("Bad segment or buffer count")
+        self.buffers = [
+            [mx.zeros((self.size, 128), mx.uint16) for _ in range(2)]
+            for _ in range(ahead)
+        ]
+        mx.eval(self.buffers)
+        self.views = [[memoryview(v).cast("B") for v in pair] for pair in self.buffers]
+        if any(x.readonly for row in self.views for x in row):
+            raise RuntimeError("This MLX runtime lacks writable unified buffers")
+        self.pending = deque()
+        self.parts = tuple(
+            (l, h, j)
+            for l in range(LAYERS)
+            for h in (0, 1)
+            for j in range(0, self.n, self.size)
+        )
+        self.index = len(self.parts)
+        self.wait_s = 0.0
+
+    def _fill(self, slot):
+        if self.index == len(self.parts):
+            return
+        part = self.parts[self.index]
+        layer, h, start = part
+        self.index += 1
+        tasks = []
+        self.pending.append((part, slot, tasks))
+        size = min(self.n - start, self.size) * HEAD_ROW
+        for j, key in enumerate("kv"):
+            buf = self.views[slot][j][:size]
+            if self.packed:
+                path = segment_path(self.archive.root, start, layer, h, key)
+                task = self.pool.submit(self.archive.read_file, path, size, buf)
+            else:
+                path = cache_file(self.archive.root, layer, key)
+                task = self.pool.submit(_raw_read, path, h, self.n, start, buf)
+            tasks.append(task)
+
+    def prime(self, archive, n):
+        if (
+            self.pending
+            or self.index != len(self.parts)
+            or archive is not self.archive
+            or n != self.n
+        ):
+            raise RuntimeError("Incomplete or mismatched scan")
+        self.index = 0
+        for i in range(len(self.buffers)):
+            self._fill(i)
+        return self.table.attend
+
+    def close(self):
+        for _, _, tasks in self.pending:
+            wait(tasks)
+        self.pending.clear()
+        mx.synchronize()
+
+    def _borrow(self, layer, h, start):
+        part, slot, tasks = self.pending[0]
+        if part != (layer, h, start) or len(tasks) != 2:
+            raise ValueError("Incorrect segment order")
+        t = perf_counter()
+        count = min(self.size, self.n - start)
+        read = sum(task.result() for task in tasks)
+        self.wait_s += perf_counter() - t
+        self.archive.bytes_read += count * HEAD_ROW * 2
+        if self.packed:
+            self.archive.packed_read += read
+        return tuple(v[:count].view(mx.bfloat16) for v in self.buffers[slot])
+
+    def attend(self, layer, h, q, tk, tv, lengths):
+        if len(lengths) != q.shape[0] or not all(
+            1 <= x <= tk.shape[1] for x in lengths
+        ):
+            raise ValueError("Invalid causal path length")
+        lens = mx.array(lengths, mx.int32)
+        state = None
+        for start in range(0, self.n, self.size):
+            k, v = self._borrow(layer, h, start)
+            state = feed(q, k, v, tk, tv, lens, state, start + self.size >= self.n)
+            mx.eval(state)
+            mx.synchronize()
+            _, slot, _ = self.pending.popleft()
+            self._fill(slot)
+        return state
+
+    def verify(self, model, cache, nodes):
+        path, lens = paths(nodes)
+        base = cache[0].offset - self.n
+        sizes = [base + size for size in lens]
+        offsets = mx.array(sizes, mx.int32) + self.n - 1
+        x = model.embed_tokens(mx.array([t[0] for _, t in nodes], mx.int32))
+        tails = []
+        for l, (b, c) in enumerate(zip(model.layers, cache, strict=True)):
+            q, k, v = qkv_rows(x, b, offsets)
+            pair = make_tails(c.tail, (k, v), path)
+            tails.append(pair)
+            pieces = []
+            for h in range(2):
+                qh = q[:, h * 6 : (h + 1) * 6]
+                pieces.append(
+                    self.attend(l, h, qh, pair[0][:, h], pair[1][:, h], sizes)
+                )
+            x = finish_rows(x, mx.concatenate(pieces, axis=1), b)
+            mx.eval(x, pair)
+        if self.index != len(self.parts) or self.pending:
+            raise RuntimeError("Did not consume every segment")
+        scores, chosen = choose(
+            model, [x[i][None, None] for i in range(len(nodes))], nodes
+        )
+        keep = sizes[chosen]
+        updated = [
+            SimpleNamespace(
+                offset=self.n + keep,
+                tail=tuple(
+                    mx.contiguous(a[chosen : chosen + 1, :, :keep]) for a in pair
+                ),
+            )
+            for pair in tails
+        ]
+        mx.eval([e.tail for e in updated])
+        return scores, updated, chosen
+
+
+class SegmentReader(PriorityReader):
+    """Stage prompt weights, then verify with the complete model resident."""
+
+    def __init__(self, archive, pool, ids, ahead=3):
+        if len(ids) != archive.size or not 2 <= ahead <= 8:
+            raise ValueError("Expected the complete archived prefix")
+        self.archive = archive
+        self.pool = pool
+        self.ahead = ahead
+        model = head(DEFAULT_MODEL)
+        model.layers = [decoder(DEFAULT_MODEL, 0)]
+        self.table = FirstLayerTable(model, ids)
+        self.output = None
+
+    def _prepare(self, ids):
+        model = head(DEFAULT_MODEL)
+        model.layers = (decoder(DEFAULT_MODEL, i) for i in range(LAYERS))
+        self.wait_s = 0.0
+        return prepare(self.archive, model, ids, first_table=self.table)
+
+    @contextmanager
+    def _workspace(self, capacity):
+        # Release the prompt workspace before loading all 28 blocks. Loading
+        # weights here counts against decode throughput, including at step 2.
+        mx.synchronize()
+        gc.collect()
+        mx.clear_cache()
+        self.output = head(DEFAULT_MODEL)
+        self.output.layers = []
+        ring = None
+        try:
+            for i in range(LAYERS):
+                self.output.layers.append(decoder(DEFAULT_MODEL, i))
+                if i % 4 == 3:
+                    mx.synchronize()
+                    mx.clear_cache()
+            ring = SegmentRing(self.archive, self.pool, self.table, self.ahead)
+            yield ring
+        finally:
+            if ring is not None:
+                ring.close()
+                self.wait_s = ring.wait_s
+            self.output = None
+            mx.clear_cache()
+
+    def _verify(self, work, cache, nodes):
+        return work.verify(self.output, cache, nodes)
+
+    def generate(self, *args, **kwargs):
+        result = super().generate(*args, **kwargs)
+        result.update(
+            method="segment_tree",
+            buffers=self.ahead,
+            table_bytes=self.table.nbytes,
+            dictionary_entries=self.table.distinct,
+            first_layer_words=len(self.table.checked) * 2 * 128 * self.archive.size,
+            read_wait_s=self.wait_s,
+        )
+        return result
