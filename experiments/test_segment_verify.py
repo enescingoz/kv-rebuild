@@ -11,7 +11,7 @@ import mlx.core as mx
 import numpy as np
 
 from dense_reference import raw
-from dictionary_attention import FirstLayerTable
+from dictionary_attention import FirstLayerRound, FirstLayerTable
 from experiment import encode
 from fused_metal import pair_attention
 from grouped_metal import check_backend
@@ -20,6 +20,69 @@ from native import DEFAULT_MODEL
 from segment_metal import TILE, feed, feed_tiles
 from segment_verify import SegmentReader, SegmentRing
 from staged_dense import decoder, head
+
+
+class RoundTests(unittest.TestCase):
+    def test_require_identical_query_and_both_private_suffixes(self):
+        checked = SimpleNamespace(checked={0, 1})
+        calls = []
+
+        def compute(q, kv):
+            calls.append(kv[0].shape[2])
+            return mx.full(q.shape, len(calls), dtype=mx.bfloat16)
+
+        checked.attend = compute
+        q = mx.ones((1, 12, 128), mx.bfloat16)
+        k = mx.ones((1, 2, 3, 128), mx.bfloat16)
+        v = -k
+        round_ = FirstLayerRound(checked)
+        round_.draft(q, (k, v))
+        queries = mx.concatenate([q, -q, q, q, q])
+        keys = mx.concatenate([k, k, -k, k, k])
+        values = mx.concatenate([v, v, v, -v, v])
+        y = round_.verify(queries, (keys, values), [3, 3, 3, 3, 2])
+        self.assertEqual(y[:, 0, 0].tolist(), [1, 2, 3, 4, 5])
+        self.assertEqual(round_.hits, 1)
+        self.assertEqual(calls, [3, 3, 3, 3, 2])
+        with self.assertRaises(RuntimeError):
+            round_.verify(q, (k, v), [3])
+        with self.assertRaises(RuntimeError):
+            round_.draft(q, (k, v))
+
+    def test_reject_invalidated_table_and_padding(self):
+        table = SimpleNamespace(checked={0}, attend=lambda q, tail: q)
+        with self.assertRaises(ValueError):
+            FirstLayerRound(table)
+        table.checked.add(1)
+        round_ = FirstLayerRound(table)
+        q = mx.ones((1, 12, 128), mx.bfloat16)
+        k = mx.zeros((1, 2, 3, 128), mx.bfloat16)
+        round_.draft(q, (k, k))
+        with self.assertRaises(ValueError):
+            round_.verify(q, (k, k), [4])
+        table.checked.clear()
+        with self.assertRaises(RuntimeError):
+            round_.verify(q, (k, k), [3])
+
+    def test_count_only_disk_layers_actually_streamed(self):
+        # Real packed layer lengths vary. Never infer their size from a ratio.
+        meta = {
+            key: {"bytes": length}
+            for key, length in zip(
+                ("0k", "0v", "1k", "1v"), (11, 13, 17, 19), strict=True
+            )
+        }
+        reader = object.__new__(SegmentReader)
+        reader.archive = SimpleNamespace(
+            size=8192, packed_bytes=10001, segments=[{"layers": [meta]}] * 2
+        )
+        reader.table_verify = True
+        self.assertEqual(reader._expected_reads(0), (8192 * 28672, 10001))
+        self.assertEqual(
+            reader._expected_reads(3), (8192 * (4 * 28672 - 3 * 1024), 40004 - 3 * 120)
+        )
+        reader.table_verify = False
+        self.assertEqual(reader._expected_reads(3), (4 * 8192 * 28672, 40004))
 
 
 class RingTests(unittest.TestCase):
@@ -190,3 +253,21 @@ class SegmentArithmetic(unittest.TestCase):
             stopped = reader.generate(prompt, 9, stop_ids={ids[0]})
             self.assertEqual(stopped["scores"], r["scores"][:1])
             self.assertIsNone(reader.output)
+            checked = SegmentReader(
+                store, pool, reader_ids, 2, tiled=True, table_verify=True
+            )
+            for width in (6, 1):
+                result = checked.generate(prompt, 9, width, 2, 0.1)
+                self.assertEqual(result["scores"], r["scores"])
+                counts = result["table_verification"]
+                rounds = len(result["rounds"])
+                self.assertEqual(len(counts["reused_per_round"]), rounds)
+                self.assertEqual(sum(counts["reused_per_round"]) > 0, width > 1)
+                self.assertEqual(counts["bytes_per_round_saved"], 16501 * 1024)
+                self.assertEqual(
+                    result["kv_bytes_read"], 16501 * 1024 * (28 + 27 * rounds)
+                )
+            stopped = checked.generate(prompt, 9, stop_ids={ids[0]})
+            self.assertEqual(stopped["scores"], r["scores"][:1])
+            self.assertEqual(stopped["table_verification"]["reused_per_round"], [])
+            self.assertEqual(stopped["kv_bytes_read"], 16501 * 28672)

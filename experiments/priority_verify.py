@@ -130,6 +130,13 @@ class PriorityReader(GroupedReader):
         scores, new, _, _, selected = self.scan(work, cache, nodes, 0)
         return scores, new, selected
 
+    def _expected_reads(self, rounds):
+        """One complete read for the prompt and each verification pass."""
+        raw = self.archive.size * BYTES_PER_POSITION
+        return raw * (1 + rounds), getattr(self.archive, "packed_bytes", raw) * (
+            1 + rounds
+        )
+
     def generate(
         self,
         ids,
@@ -226,12 +233,7 @@ class PriorityReader(GroupedReader):
             if hasattr(self.archive, "packed_read")
             else decoded
         )
-        scans = 1 + len(rounds)
-        if (
-            decoded != n * BYTES_PER_POSITION * scans
-            or read
-            != getattr(self.archive, "packed_bytes", n * BYTES_PER_POSITION) * scans
-        ):
+        if (decoded, read) != self._expected_reads(len(rounds)):
             raise RuntimeError("Unexpected prefix reads")
         return {
             "method": "priority_tree",

@@ -19,6 +19,51 @@ from priority_cache import priority_sample
 from priority_verify import PrimedHeads, PriorityReader, propose_tree
 
 
+class ControlRejection(unittest.TestCase):
+    def test_extended_anchor_fails_on_mismatched_inputs_or_values(self):
+        from copy import deepcopy
+
+        from continuation_reference import (
+            EXTENDED_PROMPTS,
+            EXTENDED_STEPS,
+            audit_extended,
+        )
+        from decode_reference import STEPS
+
+        metadata = {
+            "identity": 1,
+            "build_sha256": "a",
+            "manifest_sha256": "b",
+            "packed_bytes": 19,
+        }
+        first = {"prompt_sha256": "c", "prompt_tokens": 1}
+        scores = [
+            {"token": j, "hidden_sha256": "x", "logits_sha256": "y"}
+            for j in range(EXTENDED_STEPS)
+        ]
+        reference = {**metadata, **first, "scores": deepcopy(scores[:STEPS])}
+        report = {
+            **metadata,
+            "cases": [
+                {**first, "prompt": i, "scores": deepcopy(scores)}
+                for i in range(len(EXTENDED_PROMPTS))
+            ],
+        }
+        audit_extended(report, reference)
+        for field in ("token", "hidden_sha256", "logits_sha256"):
+            changed = deepcopy(report)
+            changed["cases"][0]["scores"][STEPS - 1][field] = None
+            with self.assertRaises(ValueError):
+                audit_extended(changed, reference)
+        for field in metadata:
+            with self.assertRaises(ValueError):
+                audit_extended({**report, field: None}, reference)
+        changed = deepcopy(report)
+        changed["cases"][1]["scores"].pop()
+        with self.assertRaises(ValueError):
+            audit_extended(changed, reference)
+
+
 class Search(unittest.TestCase):
     def test_heap_is_causal(self):
         seen = []

@@ -1,4 +1,4 @@
-"""Independent 32-step controls after a checked 2M prefix.
+"""Independent 32- and 64-step controls after a checked 2M prefix.
 
 Only the immutable history read is shared. Each prompt has a separate stock
 Qwen decoder invocation and a private suffix at every layer and position.
@@ -20,6 +20,7 @@ from decode_reference import RUNS, STEPS, TOKENS, open_checked
 from dense_reference import QUESTIONS, digest, measure, raw
 from experiment import encode
 from footprint import peak_bytes
+from kv_benchmark import SPEED
 from native import BYTES_PER_POSITION, DEFAULT_MODEL, LAYERS
 from staged_dense import decoder, head
 
@@ -27,6 +28,15 @@ PROMPTS = (
     *QUESTIONS,
     "\n# Complete the sequence of months. October, November, December, January,",
 )
+
+
+EXTENDED_PROMPTS = (
+    SPEED,
+    "\n# Return the nearest endpoint if x lies outside [low, high]. Otherwise return x.\ndef clamp(x, low, high):\n    ",
+    "\n# The release archive is named willow-472.tar.\n# Copy the release archive name exactly.\n# The release archive is named",
+    "\n# Write the next integers in order.\nvalues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10,",
+)
+EXTENDED_STEPS = 64
 
 
 class PrivateTail:
@@ -102,7 +112,30 @@ def audit(result, source):
             raise ValueError(f"Prior control mismatch at prompt {i}")
 
 
-def record(directory, out):
+def audit_extended(report, anchor):
+    if any(
+        report[k] != anchor[k]
+        for k in ("identity", "build_sha256", "manifest_sha256", "packed_bytes")
+    ):
+        raise ValueError("Mismatched immutable prefix")
+    cases = report["cases"]
+    if (
+        len(cases) != len(EXTENDED_PROMPTS)
+        or [c["prompt"] for c in cases] != list(range(len(EXTENDED_PROMPTS)))
+        or any(len(c["scores"]) != EXTENDED_STEPS for c in cases)
+    ):
+        raise ValueError("Missing continuations")
+    first = cases[0]
+    if (
+        any(first[k] != anchor[k] for k in ("prompt_sha256", "prompt_tokens"))
+        or first["scores"][:STEPS] != anchor["scores"]
+    ):
+        raise ValueError("Mismatch with independent two-head anchor")
+
+
+def record(directory, out, *, extended=False):
+    steps = EXTENDED_STEPS if extended else STEPS
+    prompts = EXTENDED_PROMPTS if extended else PROMPTS
     if out.exists():
         raise FileExistsError(out)
     out.parent.mkdir(exist_ok=True, parents=True)
@@ -111,7 +144,9 @@ def record(directory, out):
         _, a, r = open_checked(directory, pool)
         del r["prompt_tokens"], r["prompt_sha256"]
         tok = Tokenizer.from_file(str(DEFAULT_MODEL / "tokenizer.json"))
-        queries = [encode(tok, p) for p in PROMPTS]
+        queries = [encode(tok, p) for p in prompts]
+        if any(not ids or len(ids) + steps - 1 > 512 for ids in queries):
+            raise ValueError("Empty or oversized prompt")
         cases = [
             {
                 "prompt": i,
@@ -124,10 +159,12 @@ def record(directory, out):
             for i, q in enumerate(queries)
         ]
         r.update(method="stock_independent_suffixes", cases=cases, elapsed_s=[])
+        if extended:
+            r["steps"] = steps
         caches = [[PrivateTail(a.size) for _ in range(LAYERS)] for __ in queries]
         print("opened", round(r["open_s"], 2), flush=True)
         t = perf_counter()
-        for j in range(STEPS):
+        for j in range(steps):
             row = advance(a, caches, queries)
             queries = [[s["token"]] for s in row]
             for case, score in zip(cases, row, strict=True):
@@ -135,8 +172,8 @@ def record(directory, out):
             r["elapsed_s"].append(perf_counter() - t)
             print(j + 1, round(r["elapsed_s"][-1], 3), peak_bytes(), flush=True)
         if (
-            a.packed_read != a.packed_bytes * STEPS
-            or a.bytes_read != TOKENS * STEPS * BYTES_PER_POSITION
+            a.packed_read != a.packed_bytes * steps
+            or a.bytes_read != TOKENS * steps * BYTES_PER_POSITION
         ):
             raise ValueError("Reference scan volume mismatch")
         r.update(
@@ -144,9 +181,14 @@ def record(directory, out):
             decoded_bytes=a.bytes_read,
             peak_bytes=peak_bytes(),
         )
-        src = RUNS / f"research/audit-{TOKENS}.json"
-        audit(r, json.loads(src.read_bytes()))
-        r["audit_sha256"] = digest(src)
+        if extended:
+            src = RUNS / f"dynamic/reference-{TOKENS}.json"
+            audit_extended(r, json.loads(src.read_bytes()))
+            r["anchor_sha256"] = digest(src)
+        else:
+            src = RUNS / f"research/audit-{TOKENS}.json"
+            audit(r, json.loads(src.read_bytes()))
+            r["audit_sha256"] = digest(src)
     with out.open("x") as f:
         json.dump(r, f, indent=2, allow_nan=False)
         f.write("\n")
@@ -156,5 +198,10 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("directory", type=Path)
     p.add_argument("output", type=Path)
+    p.add_argument(
+        "--extended",
+        action="store_true",
+        help="64 positions on one existing prompt and three new ones",
+    )
     args = p.parse_args()
-    record(args.directory, args.output)
+    record(args.directory, args.output, extended=args.extended)

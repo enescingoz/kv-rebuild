@@ -2,7 +2,8 @@
 
 Only the first layer has context-independent projected rows before RoPE.
 Store each such row once. Historical positions still use their original
-rotation. The separate full verifier reads all 28 layers from the archive.
+rotation. After a complete word-by-word check, the verifier can use the same table
+for layer zero and read the other 27 layers from the immutable archive.
 """
 
 from functools import lru_cache
@@ -196,3 +197,62 @@ class FirstLayerTable:
             output_dtypes=[q.dtype],
             template=[("STRIPES", 64)],
         )[0]
+
+
+class FirstLayerRound:
+    """Use exact first-layer work once, scoped to one tree and one checked table.
+
+    Only the unrotated K and V projections depend solely on the input ID.
+    Attention also depends on position and the entire causal suffix. A hit
+    therefore requires equality of all BF16 query, key and value bytes.
+    No output of a sampled layer enters this cache.
+    """
+
+    def __init__(self, table):
+        if table.checked != {0, 1}:
+            raise ValueError("Check both historical heads before reusing attention")
+        self.table = table
+        self._saved = {}
+        self.hits = 0
+
+    @staticmethod
+    def _key(q, tail):
+        return tuple(np.asarray(a.view(mx.uint16)).tobytes() for a in (q, *tail))
+
+    def draft(self, q, tail):
+        if self._saved is None or len(self._saved) >= 32:
+            raise RuntimeError("First-layer proposal round is closed or full")
+        out = self.table.attend(q, tail)
+        self._saved[self._key(q, tail)] = out
+        return out
+
+    def verify(self, q, tails, lengths):
+        """Recompute uncached nodes, including leaves the draft never visited."""
+        if self._saved is None or self.table.checked != {0, 1}:
+            raise RuntimeError("Closed round or invalidated first layer")
+        w = len(lengths)
+        if not (
+            1 <= w <= 32
+            and q.shape == (w, 12, 128)
+            and q.dtype == mx.bfloat16
+            and len(tails) == 2
+            and all(
+                a.shape == (w, 2, max(lengths), 128) and a.dtype == q.dtype
+                for a in tails
+            )
+            and all(1 <= length <= 512 for length in lengths)
+        ):
+            raise ValueError("Invalid first-layer query or private KV path")
+        saved, self._saved = self._saved, None
+        mx.eval(q, tails)
+        outputs = []
+        for j, length in enumerate(lengths):
+            query = q[j : j + 1]
+            path = tuple(a[j : j + 1, :, :length] for a in tails)
+            y = saved.get(self._key(query, path))
+            if y is None:
+                y = self.table.attend(query, path)
+            else:
+                self.hits += 1
+            outputs.append(y)
+        return mx.concatenate(outputs, axis=0)

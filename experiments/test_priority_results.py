@@ -46,19 +46,37 @@ class VerifiedPaths(unittest.TestCase):
                 for key in ("logits_sha256", "hidden_sha256"):
                     self.assertEqual(len(bytes.fromhex(s[key])), 32)
 
-    def check_path(self, case, packed, method="priority_tree"):
+    def check_path(
+        self, case, packed, method="priority_tree", *, steps=STEPS, table_bytes=0
+    ):
         n = case["tokens"]
         scores = case["scores"]
-        self.assertEqual(len(scores), STEPS)
+        self.assertEqual(len(scores), steps)
         self.assertEqual(case["method"], method)
         self.assertEqual(len(bytes.fromhex(case["sample_sha256"])), 32)
         scans = len(case["rounds"]) + 1
-        self.assertEqual(case["kv_bytes_read"], packed * scans)
-        self.assertEqual(case["decoded_bytes"], 28672 * n * scans)
-        self.assertAlmostEqual(
-            case["decode_tps"], 31 / (case["total_s"] - case["first_s"])
+        saved = 0
+        if table_bytes:
+            first = case["table_verification"]
+            self.assertEqual(first["bytes_per_round_saved"], table_bytes)
+            self.assertEqual(case["first_layer_words"], n * 512)
+            counts = first["reused_per_round"]
+            self.assertEqual(len(counts), scans - 1)
+            for row, hits in zip(case["rounds"], counts, strict=True):
+                self.assertLess(hits, len(row["nodes"]))
+                self.assertGreaterEqual(hits, 0)
+            self.assertGreater(sum(counts), 0)
+            saved = n * 1024 * (scans - 1)
+        else:
+            self.assertNotIn("table_verification", case)
+        self.assertEqual(
+            case["kv_bytes_read"], packed * scans - table_bytes * (scans - 1)
         )
-        self.assertAlmostEqual(case["end_to_end_tps"], 32 / case["total_s"])
+        self.assertEqual(case["decoded_bytes"], 28672 * n * scans - saved)
+        self.assertAlmostEqual(
+            case["decode_tps"], (steps - 1) / (case["total_s"] - case["first_s"])
+        )
+        self.assertAlmostEqual(case["end_to_end_tps"], steps / case["total_s"])
         self.assertGreater(case["first_s"], 0)
         t = case["first_s"]
         offset = 1
@@ -84,7 +102,7 @@ class VerifiedPaths(unittest.TestCase):
             duration = sum(row[key] for key in ("prime_s", "draft_s", "verify_s"))
             self.assertTrue(0 < duration <= row["emitted_s"] - t + 1e-6)
             t = row["emitted_s"]
-        self.assertEqual(offset, STEPS)
+        self.assertEqual(offset, steps)
         self.assertLessEqual(t, case["total_s"])
 
     def test_code_matches(self):
@@ -351,8 +369,24 @@ class VerifiedPaths(unittest.TestCase):
                     )
                     self.assertEqual(round(case["decode_tps"], 3), 0.642)
 
-    def check_live(self, case, baseline, packed, band=4096, rows=65536):
-        self.check_path(case, packed, "live_tree" if band else "large_tree")
+    def check_live(
+        self,
+        case,
+        baseline,
+        packed,
+        band=4096,
+        rows=65536,
+        *,
+        steps=STEPS,
+        table_bytes=0,
+    ):
+        self.check_path(
+            case,
+            packed,
+            "live_tree" if band else "large_tree",
+            steps=steps,
+            table_bytes=table_bytes,
+        )
         for key in ("prompt_sha256", "prompt_tokens", "tokens", "scores"):
             self.assertEqual(case[key], baseline[key])
         self.assertEqual(case["tile_rows"], 16384)
@@ -533,3 +567,111 @@ class VerifiedPaths(unittest.TestCase):
             self.assertEqual(case["width"], 16)
             self.assertTrue(case["fused_rank"])
             self.check_live(case, ref, d["packed_bytes"], rows=32768)
+
+    def test_long_control(self):
+        r, digest = load(f"dynamic/extended-{N}.json")
+        short, anchor = load(f"dynamic/reference-{N}.json")
+        self.assertEqual(
+            digest, "197e24976bc3ab26f87a67170fcb6589d4710f106957a0f08c596eec17c5b1a9"
+        )
+        self.assertEqual(r["steps"], 64)
+        self.assertEqual(r["anchor_sha256"], anchor)
+        self.assertEqual(r["method"], "stock_independent_suffixes")
+        for k in ("identity", "build_sha256", "manifest_sha256", "packed_bytes"):
+            self.assertEqual(r[k], short[k])
+        self.assertEqual(r["packed_read"], 64 * r["packed_bytes"])
+        self.assertEqual(r["decoded_bytes"], 64 * N * 28672)
+        self.assertEqual(len(r["elapsed_s"]), 64)
+        self.assertEqual(r["elapsed_s"], sorted(set(r["elapsed_s"])))
+        self.assertEqual(r["cases"][0]["scores"][:32], short["scores"])
+        self.assertEqual(r["cases"][0]["prompt_sha256"], short["prompt_sha256"])
+        self.assertEqual([c["prompt_tokens"] for c in r["cases"]], [19, 28, 29, 42])
+        self.assertEqual(len({c["prompt_sha256"] for c in r["cases"]}), 4)
+        for i, c in enumerate(r["cases"]):
+            self.assertEqual(c["prompt"], i)
+            self.assertEqual(len(c["scores"]), 64)
+            for j, score in enumerate(c["scores"]):
+                self.assertTrue(0 <= score["token"] < 151936)
+                self.assertEqual(score["logits_elements"], 151936)
+                self.assertEqual(
+                    score["hidden_elements"],
+                    1536 * (c["prompt_tokens"] if j == 0 else 1),
+                )
+                for field in ("hidden_sha256", "logits_sha256"):
+                    self.assertEqual(len(bytes.fromhex(score[field])), 32)
+
+    def test_first_layer_table_removes_only_first_layer_reads(self):
+        for n in (65536, 130560, N):
+            report, _ = load(f"dynamic/table-{n}.json")
+            ref, _ = load(f"dynamic/rank-{n}.json")
+            for k in ("suite", "manifest_sha256", "reference_sha256", "identity"):
+                self.assertEqual(report[k], ref[k])
+            c = report["cases"][0]
+            base = ref["cases"][0]
+            self.assertEqual(c["sample_sha256"], base["sample_sha256"])
+            self.assertEqual(c["refresh"], base["refresh"])
+            self.assertEqual(c["width"], base["width"])
+            self.assertEqual(
+                [r["nodes"] for r in c["rounds"]], [r["nodes"] for r in base["rounds"]]
+            )
+            self.check_live(
+                c,
+                base,
+                report.get("packed_bytes", n * 28672),
+                rows=32768,
+                table_bytes=1_618_679_108 if n == N else n * 1024,
+            )
+            if n == N:
+                self.assertEqual(report["checked_during_prompt"], 1792)
+                self.assertEqual(report["checked_bytes"], 45_124_044_308)
+                self.assertEqual(c["table_bytes"], base["table_bytes"])
+                self.assertLess(c["table_bytes"], 31_000_000)
+                self.assertEqual(
+                    base["kv_bytes_read"] - c["kv_bytes_read"],
+                    len(c["rounds"]) * 1_618_679_108,
+                )
+
+    def test_checked_table_across_longer_prompts(self):
+        report, _ = load(f"dynamic/table-extended-{N}.json")
+        reference, ref_hash = load(f"dynamic/extended-{N}.json")
+        self.assertEqual(report["suite"], "extended")
+        self.assertEqual(report["reference_sha256"], ref_hash)
+        for field in ("identity", "build_sha256", "manifest_sha256", "packed_bytes"):
+            self.assertEqual(report[field], reference[field])
+        self.assertEqual(report["identity"]["tokens"], N)
+        self.assertEqual(report["checked_during_prompt"], 1792)
+        self.assertEqual(report["checked_bytes"], 45_124_044_308)
+        self.assertEqual(len(report["cases"]), 4)
+        for index, (case, baseline) in enumerate(
+            zip(report["cases"], reference["cases"], strict=True)
+        ):
+            self.assertEqual(case["prompt"], index)
+            self.assertEqual(
+                (case["width"], case["fan"], case["temperature"]), (16, 2, 0.1)
+            )
+            self.assertTrue(case["fused_rank"])
+            self.check_live(
+                case,
+                {**baseline, "tokens": reference["identity"]["tokens"]},
+                report["packed_bytes"],
+                band=16384,
+                steps=64,
+                table_bytes=1_618_679_108,
+            )
+            self.assertEqual(case["dictionary_entries"], 21161)
+            self.assertEqual(case["table_bytes"], 30_057_476)
+        self.assertEqual(sum(len(c["scores"]) for c in report["cases"]), 256)
+        self.assertLess(report["peak_bytes"], 7_000_000_000)
+        fresh = report["cases"][1:]
+        self.assertEqual(round(median(c["decode_tps"] for c in fresh), 3), 0.345)
+        self.assertEqual(round(report["peak_bytes"] / 1e9, 2), 6.14)
+        self.assertEqual(
+            [
+                next(
+                    (i + 1 for i, s in enumerate(c["scores"]) if s["token"] == 151643),
+                    None,
+                )
+                for c in report["cases"]
+            ],
+            [7, 3, 9, 7],
+        )

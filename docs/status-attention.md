@@ -15,6 +15,8 @@
 
 ## Verified decoding at 2M
 
+[Longer continuations](live_verification.md#a-longer-check-on-four-prompts) matched **256/256** greedy IDs, hidden-state and logit digests on four prompts. The anchor overlaps the earlier code check. The three new prompts reached **0.345 verified tokens/s median** at **6.14 GB peak** and stopped at positions 3, 9 and 7. All three answers were unusable. The checked layer-zero table saves 1.62 GB of logical reads per decode round. Each remaining pass still reads 43.51 GB.
+
 [Live retrieval with a smaller sample](live_verification.md) matched all **160/160** predictions, hidden states and logit digests with a **4.88 GB** process peak. On the code prompt, startup plus first prediction took 18.26 s. The other four prompts reached **0.399 tokens/s median**. Every prompt hit an early stop token. The original cache and compact reader remain unchanged.
 
 [Live KV retrieval](dynamic_kv.md#refreshing-historical-rows-while-generating) and full verification matched **160/160** positions. The four additional prompts reached **0.427 tokens/s median** at **6.14 GB** peak. On the 32-position code check the fixed larger sample used three scans, the live sample four. Live updates changed which branches Qwen tried. Interactive speed and answer quality remain open.

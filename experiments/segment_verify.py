@@ -12,7 +12,7 @@ import mlx.core as mx
 
 from branch_verify import choose
 from dense_archive import cache_file
-from dictionary_attention import FirstLayerTable
+from dictionary_attention import FirstLayerRound, FirstLayerTable
 from grouped_metal import finish_rows, qkv_rows
 from grouped_verify import make_tails, paths
 from live_kv import LiveRows, used_rows
@@ -69,6 +69,7 @@ class SegmentRing:
         large=False,
         tracker=None,
         bank=None,
+        table_verify=False,
     ):
         self.feed = feed_tiles if tiled else feed
         if large:
@@ -77,6 +78,9 @@ class SegmentRing:
         self.archive = archive
         self.pool = pool
         self.table = table
+        self.table_verify = table_verify
+        self.first = None
+        self.reused = []
         self.n = archive.size
         self.packed = hasattr(archive, "segments")
         if self.packed:
@@ -99,7 +103,7 @@ class SegmentRing:
         self.pending = deque()
         self.parts = tuple(
             (l, h, j)
-            for l in range(LAYERS)
+            for l in range(1 if table_verify else 0, LAYERS)
             for h in (0, 1)
             for j in range(0, self.n, self.size)
         )
@@ -133,15 +137,20 @@ class SegmentRing:
             or n != self.n
         ):
             raise RuntimeError("Incomplete or mismatched scan")
+        if self.table_verify:
+            if self.first is not None:
+                raise RuntimeError("Previous first-layer round was not verified")
+            self.first = FirstLayerRound(self.table)
         self.index = 0
         for i in range(len(self.buffers)):
             self._fill(i)
-        return self.table.attend
+        return self.first.draft if self.table_verify else self.table.attend
 
     def close(self):
         for _, _, tasks in self.pending:
             wait(tasks)
         self.pending.clear()
+        self.first = None
         mx.synchronize()
 
     def _borrow(self, layer, h, start):
@@ -188,6 +197,15 @@ class SegmentRing:
             q, k, v = _project(x, b, offsets)
             pair = make_tails(c.tail, (k, v), path)
             tails.append(pair)
+            if l == 0 and self.table_verify:
+                if self.first is None:
+                    raise RuntimeError("Missing first-layer round")
+                y = self.first.verify(q, pair, sizes)
+                self.reused.append(self.first.hits)
+                self.first = None
+                x = _finish(x, y, b)
+                mx.eval(x, pair)
+                continue
             pieces = []
             for h in range(2):
                 qh = q[:, h * 6 : (h + 1) * 6]
@@ -255,9 +273,11 @@ class SegmentReader(PriorityReader):
         large=False,
         band=0,
         rank_rows=0,
+        table_verify=False,
     ):
         if rank_rows not in (0, 32768, 65536):
             raise ValueError("Unsupported fused proposal size")
+        self.table_verify = table_verify
         self.fused_rank = bool(rank_rows)
         large = large or self.fused_rank
         self.sample_rows = rank_rows or (65536 if large else 32768)
@@ -284,6 +304,7 @@ class SegmentReader(PriorityReader):
         model = head(DEFAULT_MODEL)
         model.layers = (decoder(DEFAULT_MODEL, i) for i in range(LAYERS))
         self.wait_s = 0.0
+        self.reused = []
         self.tracker = LiveRows(self.archive.size, self.band) if self.band else None
         if self.pipeline:
             with PrefetchHead(self.archive.size + len(ids)) as scratch:
@@ -333,17 +354,38 @@ class SegmentReader(PriorityReader):
                 large=self.large,
                 tracker=self.tracker,
                 bank=bank,
+                table_verify=self.table_verify,
             )
             yield ring
         finally:
             if ring is not None:
                 ring.close()
                 self.wait_s = ring.wait_s
+                self.reused = ring.reused
             self.output = None
             mx.clear_cache()
 
     def _verify(self, work, cache, nodes):
         return work.verify(self.output, cache, nodes)
+
+    def _layer_zero_bytes(self):
+        raw = self.archive.size * 4 * HEAD_ROW
+        if not hasattr(self.archive, "segments"):
+            return raw, raw
+        stored = sum(
+            seg["layers"][0][key]["bytes"]
+            for seg in self.archive.segments
+            for key in ("0k", "0v", "1k", "1v")
+        )
+        return raw, stored
+
+    def _expected_reads(self, rounds):
+        raw, stored = super()._expected_reads(rounds)
+        if self.table_verify:
+            per_raw, per_stored = self._layer_zero_bytes()
+            raw -= rounds * per_raw
+            stored -= rounds * per_stored
+        return raw, stored
 
     def generate(self, *args, **kwargs):
         try:
@@ -371,6 +413,13 @@ class SegmentReader(PriorityReader):
                 fresh_rows_used=used_rows(refresh, result["rounds"]),
                 draft_rows_per_head=[2 * self.sample_rows, self.sample_rows],
             )
+        if self.table_verify:
+            if len(self.reused) != len(result["rounds"]):
+                raise RuntimeError("Missing first-layer accounting")
+            result["table_verification"] = {
+                "bytes_per_round_saved": self._layer_zero_bytes()[1],
+                "reused_per_round": self.reused,
+            }
         if self.fused_rank:
             result["fused_rank"] = True
         return result

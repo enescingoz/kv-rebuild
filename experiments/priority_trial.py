@@ -11,7 +11,13 @@ import mlx.core as mx
 import numpy as np
 
 from cone import Tape
-from continuation_reference import PROMPTS, audit
+from continuation_reference import (
+    EXTENDED_PROMPTS,
+    EXTENDED_STEPS,
+    PROMPTS,
+    audit,
+    audit_extended,
+)
 from decode_reference import RUNS, STEPS, TOKENS
 from dense_archive import DenseArchive
 from dense_reference import digest
@@ -28,6 +34,7 @@ from resident_kv import load_qwen
 def validate(report, control):
     n = report["identity"]["tokens"]
     cases = report["cases"]
+    steps = EXTENDED_STEPS if report["suite"] == "extended" else STEPS
     if control["manifest_sha256"] != report["manifest_sha256"]:
         raise ValueError("Different KV archive")
     if n in (FIRST, LAST):
@@ -51,7 +58,17 @@ def validate(report, control):
         or control["build_sha256"] != report["build_sha256"]
     ):
         raise ValueError("Different verified prefix")
-    if report["suite"] == "boundary":
+    if report["suite"] == "extended":
+        source = RUNS / f"dynamic/reference-{n}.json"
+        if (
+            n != TOKENS
+            or control["steps"] != steps
+            or digest(source) != control["anchor_sha256"]
+        ):
+            raise ValueError("Invalid 64-step anchor")
+        audit_extended(control, json.loads(source.read_bytes()))
+        baselines = control["cases"]
+    elif report["suite"] == "boundary":
         if n != TOKENS:
             raise ValueError("Only the full prefix has the boundary controls")
         source = RUNS / f"research/audit-{n}.json"
@@ -62,7 +79,7 @@ def validate(report, control):
     else:
         baselines = [control]
     for trial, reference in zip(cases, baselines, strict=True):
-        if len(trial["scores"]) != STEPS or any(
+        if len(trial["scores"]) != steps or any(
             trial[k] != reference[k]
             for k in ("prompt_sha256", "prompt_tokens", "scores")
         ):
@@ -85,6 +102,7 @@ def trial(
     large=False,
     band=0,
     rank_rows=0,
+    table_verify=False,
 ):
     pipeline = pipeline or large or bool(rank_rows)
     mx.set_cache_limit(8 << 20)
@@ -112,7 +130,7 @@ def trial(
         }
     if archive.size != n:
         raise ValueError("Invalid session length")
-    if segments or tiled or pipeline:
+    if segments or tiled or pipeline or table_verify:
         from tokenizers import Tokenizer
 
         from segment_verify import SegmentReader
@@ -130,6 +148,7 @@ def trial(
             large=large,
             band=band,
             rank_rows=rank_rows,
+            table_verify=table_verify,
         )
     else:
         model, tokenizer = load_qwen(DEFAULT_MODEL)
@@ -137,7 +156,11 @@ def trial(
     setup = perf_counter() - t
     print("opened", n, round(setup, 2), peak_bytes(), flush=True)
     cases = []
-    for i, q in enumerate(PROMPTS if suite == "boundary" else (SPEED,)):
+    prompts = {"code": (SPEED,), "boundary": PROMPTS, "extended": EXTENDED_PROMPTS}[
+        suite
+    ]
+    steps = EXTENDED_STEPS if suite == "extended" else STEPS
+    for i, q in enumerate(prompts):
         prompt = encode(tokenizer, q)
         emitted = []
         start = perf_counter()
@@ -153,9 +176,9 @@ def trial(
             )
 
         case = reader.generate(
-            prompt, STEPS, width, fan, temperature, on_tokens=progress
+            prompt, steps, width, fan, temperature, on_tokens=progress
         )
-        if len(emitted) != STEPS or emitted != [s["token"] for s in case["scores"]]:
+        if len(emitted) != steps or emitted != [s["token"] for s in case["scores"]]:
             raise ValueError("Incorrect streamed tokens")
         case.update(
             prompt=i,
@@ -221,17 +244,30 @@ if __name__ == "__main__":
         metavar="ROWS",
         help="Batch draft selection. Retain 32768 or 65536 rows per head, double in layers 1–7. Enables wide trees",
     )
+    p.add_argument(
+        "--verify-table",
+        action="store_true",
+        help="Verify layer zero with its checked projection table on each decode round",
+    )
     p.add_argument("--buffers", type=int, choices=range(2, 9), default=3)
-    p.add_argument("--boundary", action="store_true")
+    suite = p.add_mutually_exclusive_group()
+    suite.add_argument("--boundary", action="store_true")
+    suite.add_argument(
+        "--extended",
+        action="store_true",
+        help="Run the 64-position test on four prompts",
+    )
     p.add_argument("--control", type=Path)
     args = p.parse_args()
     if args.output.exists():
         p.error("Use a new report filename")
     n = args.tokens
-    if args.boundary and n != TOKENS:
-        p.error("Boundary suite requires the verified 2M prefix")
+    if (args.boundary or args.extended) and n != TOKENS:
+        p.error("Multi-prompt suites require the verified 2M prefix")
     if n in (FIRST, LAST):
         ref = RUNS / f"reader/parity-stock-{n}.json"
+    elif args.extended:
+        ref = RUNS / f"dynamic/extended-{n}.json"
     elif args.boundary:
         ref = RUNS / f"dynamic/continuations-{n}.json"
     else:
@@ -243,7 +279,7 @@ if __name__ == "__main__":
         report = trial(
             args.directory,
             n,
-            "boundary" if args.boundary else "code",
+            "extended" if args.extended else "boundary" if args.boundary else "code",
             pool,
             args.width,
             args.fan,
@@ -255,6 +291,7 @@ if __name__ == "__main__":
             large=args.large or args.refresh_band is not None,
             band=args.refresh_band or 0,
             rank_rows=args.fused_rank,
+            table_verify=args.verify_table,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)
