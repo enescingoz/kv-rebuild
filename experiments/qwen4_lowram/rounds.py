@@ -13,7 +13,7 @@ def accepted(token, proposal):
     return 2 if proposal == token and token not in STOP else 1
 
 
-def verify_rounds(result, limit, slots):
+def verify_rounds(result, limit, slots, *, joint=False):
     steps = result["steps"]
     cursor = 1  # The first prediction is ordinary question prefill.
     for r in result["rounds"]:
@@ -36,6 +36,16 @@ def verify_rounds(result, limit, slots):
             type(n) is int and 0 < n <= MAX_KV and n % BLOCK_BYTES == 0 for n in kv
         ):
             raise ValueError("Invalid verification KV reads")
+        if ("kv_union_bytes" in r) != joint:
+            raise ValueError("Missing or unexpected KV union")
+        if joint:
+            union = r["kv_union_bytes"]
+            if (
+                type(union) is not int
+                or union % BLOCK_BYTES
+                or not max(kv) <= union <= sum(kv)
+            ):
+                raise ValueError("Invalid shared KV bytes")
         for j in range(count):
             step = steps[cursor + j]
             if (

@@ -210,6 +210,8 @@ def compare_predictions(candidate, reference):
     )
     paired = candidate.get("mtp", False)
     require(isinstance(paired, bool) and (not paired or session), "Invalid MTP session")
+    joint = candidate.get("joint_kv", False)
+    require(type(joint) is bool and (not joint or paired), "Invalid KV union mode")
     start = candidate["prefix"]
     predictions = 0
     visible = 0
@@ -272,7 +274,7 @@ def compare_predictions(candidate, reference):
             predictions += 1
             visible += int(not a["stop"])
         if paired:
-            verify_rounds(c, candidate["limit"], candidate["expert_slots"])
+            verify_rounds(c, candidate["limit"], candidate["expert_slots"], joint=joint)
         if session:
             start = c["steps"][-1]["offset"]
         require(

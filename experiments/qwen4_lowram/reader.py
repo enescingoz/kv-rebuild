@@ -9,7 +9,7 @@ import numpy as np
 
 from .build import get_recurrent, recurrent
 from .history import BLOCK_BYTES, KV_SHAPE, LAYERS, path_for, read_report, unpack
-from .pack import compact_mask
+from .pack import compact_mask, paired_mask
 from .prefill import array_from_file
 from .weights import lang, raw
 
@@ -78,6 +78,7 @@ class SelectedCache(lang.QSAKVCache):
         self.index_block_ratio = 4
         self.compact = compact
         self.bytes = 0
+        self.union_bytes = 0
         self.calls = 0
         self.max_span = 0
 
@@ -116,7 +117,36 @@ class SelectedCache(lang.QSAKVCache):
         data[1, :, :, count:] = raw(v)
         return data
 
-    def attend(self, native, q, k, v, selected, ends, options, *, panel=0):
+    def attend_pair(self, q, k, v, selected, scale, traffic):
+        """Read a shared historical block once even if both queries need it."""
+        if (
+            q.shape != (1, 16, 2, 256)
+            or selected.shape != (1, 2, 512)
+            or not self.compact
+            or self.history.io is None
+        ):
+            raise ValueError("Unexpected paired QSA configuration")
+        mx.eval(selected, k, v)
+        ids = raw(selected)[0]
+        order, positions, mask = paired_mask(ids, self.offset)
+        prefix = self.base // 4
+        self.history.pool[self.layer] = self.index_block_keys[:, :, :prefix]
+        historical = order[order < prefix]
+        buf = self.history.io.singleton(
+            self.source, prefix, historical, k, v, order, positions, mask.shape[1]
+        )
+        for j in range(2):
+            demand = int(np.count_nonzero(ids[j] < prefix)) * BLOCK_BYTES
+            traffic[j] += demand
+            self.bytes += demand
+        self.union_bytes += len(historical) * BLOCK_BYTES
+        self.calls += 2
+        self.max_span = max(self.max_span, mask.shape[1])
+        return mx.fast.scaled_dot_product_attention(
+            q, buf[0], buf[1], scale=scale, mask=mx.array(mask)[None, None]
+        )
+
+    def attend(self, native, q, k, v, selected, ends, options):
         if not options["causal"] or options["block_size"] != 4 or q.shape[0] != 1:
             raise ValueError("Only unpadded causal text input is supported")
         mx.eval(k, v, selected)
@@ -173,7 +203,6 @@ class SelectedCache(lang.QSAKVCache):
                 ordered,
                 positions,
                 len(mask),
-                panel=panel,
             )
         else:
             data = self._rows(historical, k, v)

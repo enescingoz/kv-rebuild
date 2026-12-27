@@ -57,7 +57,7 @@ def native_head(store, target):
 
 
 def _attention(vf, layer, x, cache, positions, traffic):
-    """One synchronization for both selections, two distinct causal panels."""
+    """Two chronological selections with separate masks over a shared KV panel."""
     if (
         not isinstance(cache, SelectedCache)
         or not cache.compact
@@ -86,26 +86,8 @@ def _attention(vf, layer, x, cache, positions, traffic):
     )
     if mask is not None or cache.offset != start + 2:
         raise ValueError("Unexpected paired QSA layout")
-    mx.eval(selected, k, v)
-    outputs = []
-    for j in range(2):
-        ids = selected[:, j : j + 1]
-        cache.offset = start + j + 1
-        n = cache.offset - cache.base
-        before = cache.bytes
-        output = cache.attend(
-            None,
-            q[:, :, j : j + 1],
-            k[:, :, :n],
-            v[:, :, :n],
-            ids,
-            None,
-            {"causal": True, "block_size": 4, "scale": layer.scale, "mask": None},
-            panel=j,
-        )
-        traffic[j] += cache.bytes - before
-        outputs.append(output)
-    rows = mx.concatenate(outputs, axis=2).transpose(0, 2, 1, 3).reshape(1, 2, -1)
+    output = cache.attend_pair(q, k, v, selected, layer.scale, traffic)
+    rows = output.transpose(0, 2, 1, 3).reshape(1, 2, -1)
     return vf._linear(layer.o_proj, rows * mx.sigmoid(gate))
 
 

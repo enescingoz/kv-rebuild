@@ -160,6 +160,7 @@ def main():
             "workers": args.workers,
             "index": args.index,
             "mtp": args.mtp,
+            "joint_kv": args.mtp,
             "mtp_head": args.mtp_head,
             "expert_slots": args.expert_slots,
             "warm_prompts": args.warm_prompts,

@@ -97,11 +97,12 @@ def summarize(chat, reference):
     fetched = sum(x.get("expert_file_bytes", x["expert_bytes"]) for x in decode)
     kv = sum(x["kv_bytes"] for x in decode)
     block_stats = {}
+    unique = kv
     if chat.get("mtp"):
         # Include every pass needed to emit the long reply. Even a rejected
         # second row incurs real work. Omit a separate stop-only pass.
         consumed = verified = accepted = passes = 0
-        expert = fetched = kv = 0
+        expert = fetched = kv = unique = 0
         for block in long["rounds"]:
             if consumed >= len(decode):
                 break
@@ -110,6 +111,7 @@ def summarize(chat, reference):
             verified += len(block["kv_bytes"])
             accepted += block["kept"] - 1
             kv += sum(block["kv_bytes"])
+            unique += block.get("kv_union_bytes", sum(block["kv_bytes"]))
             expert += block["expert_union_bytes"]
             fetched += block["expert_file_bytes"]
         block_stats = {
@@ -141,6 +143,7 @@ def summarize(chat, reference):
         "reply_device_busy_pct": mean(samples) if samples else None,
         "reply_disk_read_gb": file_reads / 1e9 if file_reads is not None else None,
         "decode_requested_kv_mb": kv / len(decode) / 1e6,
+        "decode_read_kv_mb": unique / len(decode) / 1e6,
         "decode_requested_experts_mb": expert / len(decode) / 1e6,
         "decode_read_experts_mb": fetched / len(decode) / 1e6,
         "expert_hit_fraction": 1 - fetched / expert,

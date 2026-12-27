@@ -3,13 +3,45 @@
 from copy import deepcopy
 from unittest import TestCase
 
+import numpy as np
+
 from .chat_report import summarize
 from .corpus import STOP
+from .pack import paired_mask
 from .rounds import DEMAND, MAX_KV, accepted
 from .test_chat_report import saved
 
 
 class VerificationTest(TestCase):
+    def test_joint_panel_preserves_order_and_exact_visibility(self):
+        rng = np.random.default_rng(1944)
+        for base in (4096, 65536, 524288):
+            for off in range(4):
+                end = base + 2 + off
+                ids = np.stack(
+                    [rng.choice(n // 4, 512, replace=False) for n in (end - 1, end)]
+                )
+                order, positions, masks = paired_mask(ids, end)
+                original = (order[:, None] * 4 + np.arange(4)).ravel()[: len(positions)]
+                np.testing.assert_array_equal(positions % 64, original % 64)
+                for j, n in enumerate((end - 1, end)):
+                    seen = np.zeros(n, dtype=bool)
+                    seen[(ids[j, :, None] * 4 + np.arange(4)).ravel()] = True
+                    seen[n // 4 * 4 :] = True
+                    np.testing.assert_array_equal(
+                        original[masks[j, positions]], np.flatnonzero(seen)
+                    )
+                    self.assertEqual(masks[j].sum(), seen.sum())
+                    for lane in range(64):
+                        dst = positions[(positions % 64 == lane) & masks[j, positions]]
+                        self.assertTrue(np.all(np.diff(dst) > 0))
+        with self.assertRaises(ValueError):
+            paired_mask(np.zeros((2, 512), dtype=int), 4098)
+        ids = np.tile(np.arange(512), (2, 1))
+        ids[0, 1] = 1024
+        with self.assertRaises(ValueError):
+            paired_mask(ids, 4100)
+
     def test_reject_wrong_inputs_and_stop(self):
         self.assertEqual(accepted(42, 42), 2)
         self.assertEqual(accepted(0, 0), 2)
@@ -38,6 +70,38 @@ class VerificationTest(TestCase):
                 sum(step["kv_bytes"] for step in long["steps"][1:]),
             )
             self.assertLess(result["process_gb"], 10)
+
+    def test_joint_sessions_and_corrupt_union_counts(self):
+        total = 0
+        for name, control, count, length, rate, requested, read in (
+            ("handover", "reference", 176, 160, 11.38, 44.16, 31.69),
+            ("coding", "paired/coding-reference", 166, 127, 10.71, 39.54, 29.75),
+            ("correction", "correction/reference", 429, 268, 10.04, 38.92, 29.45),
+        ):
+            with self.subTest(name=name):
+                q = saved("joint/" + name)
+                ref = saved(control)
+                stats = summarize(q, ref)
+                total += stats["matched_predictions"]
+                self.assertEqual(q["prefix"], 524288)
+                self.assertIs(q["joint_kv"], True)
+                self.assertEqual(q["mtp_head"], "dual")
+                self.assertEqual(q["expert_slots"], 32)
+                self.assertEqual(stats["matched_predictions"], count)
+                self.assertEqual(stats["reply_tokens"], length)
+                self.assertEqual(round(stats["reply_decode_tok_s"], 2), rate)
+                self.assertEqual(round(stats["process_gb"], 2), 7.14)
+                self.assertEqual(round(stats["decode_requested_kv_mb"], 2), requested)
+                self.assertEqual(round(stats["decode_read_kv_mb"], 2), read)
+        self.assertEqual(total, 771)
+        r = q["results"][0]["rounds"][0]
+        for bad in (0, r["kv_union_bytes"] + 1, sum(r["kv_bytes"]) + 8192):
+            r["kv_union_bytes"] = bad
+            with self.assertRaisesRegex(ValueError, "Invalid shared KV"):
+                summarize(q, ref)
+        del r["kv_union_bytes"]
+        with self.assertRaisesRegex(ValueError, "Missing or unexpected KV"):
+            summarize(q, ref)
 
     def test_six_turn_correction(self):
         reference = saved("correction/reference")

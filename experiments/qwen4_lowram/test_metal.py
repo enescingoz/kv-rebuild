@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from .pack import compact_mask
+from .pack import compact_mask, paired_mask
 
 try:
     import mlx.core as mx
@@ -206,6 +206,52 @@ class SelectionTest(unittest.TestCase):
                 selected,
                 state,
                 SimpleNamespace(index_block_keys=(x + 1).astype(mx.bfloat16)),
+            )
+
+    def test_joint_attention_matches_two_separate_causal_masks(self):
+        if mx.device_info()["architecture"] != "applegpu_g17g":
+            self.skipTest("lane count is specific to this M5")
+        rng = np.random.default_rng(3925)
+        mx.random.seed(1778)
+        for n in (4098, 16385, 65539, 65540):
+            ids = np.stack(
+                [rng.choice(width // 4, 512, replace=False) for width in (n - 1, n)]
+            )
+            # Completing a block must not expose the second input to row one.
+            if n % 4 == 0 and n // 4 - 1 not in ids[1]:
+                ids[1, -1] = n // 4 - 1
+            order, pos, mask = paired_mask(ids, n)
+            q = mx.random.normal((1, 16, 2, 256), dtype=mx.bfloat16)
+            kv = mx.random.normal((2, 1, 2, len(pos), 256), dtype=mx.bfloat16)
+
+            def attend(query, data, dst, flags):
+                buf = mx.zeros((2, 1, 2, flags.shape[-1], 256), dtype=mx.uint16)
+                mx.eval(buf, data)
+                np.asarray(buf)[:, :, :, dst] = np.asarray(data.view(mx.uint16))
+                buf = buf.view(mx.bfloat16)
+                return mx.fast.scaled_dot_product_attention(
+                    query,
+                    buf[0],
+                    buf[1],
+                    scale=1 / 16,
+                    mask=mx.array(flags)[None, None],
+                )
+
+            expected = []
+            for j, end in enumerate((n - 1, n)):
+                blocks = np.sort(ids[j])
+                if end % 4:
+                    blocks = np.append(blocks, end // 4)
+                dest, flags = compact_mask(blocks, end)
+                indices = (
+                    np.searchsorted(order, blocks)[:, None] * 4 + np.arange(4)
+                ).ravel()
+                data = mx.take(kv, mx.array(indices[: len(dest)]), axis=3)
+                expected.append(attend(q[:, :, j : j + 1], data, dest, flags[None]))
+            reference = mx.concatenate(expected, axis=2)
+            result = attend(q, kv, pos, mask)
+            self.assertTrue(
+                mx.array_equal(reference.view(mx.uint16), result.view(mx.uint16)).item()
             )
 
     def test_masked_sdpa(self):

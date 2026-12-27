@@ -14,6 +14,21 @@ python -m qwen4_lowram.chat --model "$M" --root "$R" --at 524288
 - **Limits.** One conversation per process. Greedy decoding with thinking off. Each reply has a default limit of 256 predictions, including the stop. A reply cut off by the limit still becomes part of the conversation. The model accepts at most 1,048,576 total positions.
 - **Timing.** Setup opens the checkpoint. The CLI measures time to the first token from submission, including input tokenization. Decode speed covers visible tokens after the first and excludes the stop. The terminal prints the lifetime peak process footprint in decimal GB. System file cache is separate.
 
+## Three chats at 512K
+
+**771/771 predictions** matched the full-cache control, including the hidden and logit digests. Each run started at 524,288 positions in a new process and peaked at **7.14 GB**. All three reused the same saved railway log. Its KV and related checkpoint data occupy [12.48 GB on disk](qwen4.md).
+
+| Conversation | Matching steps | Long reply | Decode | Whole session | Median first token | KV per output token¹ |
+|---|---:|---:|---:|---:|---:|---:|
+| [Handover](../runs/qwen4/524288/chat/joint/handover.json) | 176/176 | 160 tokens | 11.38 tok/s | 7.73 tok/s | 1.82 s | 44.16 → 31.69 MB |
+| [Python](../runs/qwen4/524288/chat/joint/coding.json) | 166/166 | 127 tokens | 10.71 tok/s | 7.48 tok/s | 1.61 s | 39.54 → 29.75 MB |
+| [Correction](../runs/qwen4/524288/chat/joint/correction.json) | 429/429 | 268 tokens | 10.04 tok/s | 8.45 tok/s | 1.42 s | 38.92 → 29.45 MB |
+
+- **Decode** measures the longest visible reply after the first token. **Whole session** includes every question and reply, excluding setup and user think time. These are three observations on one Mac. Predictions include stops. The handover reached its reply limit.
+- ¹ The model can check two candidate positions together. It reads a block once if both positions request it. The table compares the sum of both requests with their union, including rejected drafts. These counts exclude weights and OS caching.
+- **Repeat** with `--mtp --mtp-head dual --expert-slots 32 --scratch-mib 384 --workers 4 --measure --output "$R/session.json"`. Pass each report’s `prompt` fields in order with `--prompt`. The reply limits are 160, 192 and 320, respectively.
+- **Audit** the saved results without a model using `PYTHONPATH=experiments python -m unittest qwen4_lowram.test_rounds`. The results cover three conversations. The model can still miss facts or ignore an instruction.
+
 ## Chat with a local text file
 
 Use the [same model and Python setup](qwen4.md#repeat-on-apple-silicon). Pick an empty, private directory for each document. The saved token IDs can reproduce the original text.

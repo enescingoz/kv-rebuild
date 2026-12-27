@@ -26,6 +26,7 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
         calls = sum(cc[j].calls for j in LAYERS)
         paired = proposal is not None
         if paired:
+            base_bytes = sum(cc[j].union_bytes for j in LAYERS)
             scores, hidden, traffic = evaluate(
                 net, cc, steps[-1]["token"], proposal, head=head
             )
@@ -67,6 +68,11 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
                     "proposal": proposal,
                     "kept": keep,
                     "kv_bytes": traffic,
+                    "kv_union_bytes": (
+                        sum(cc[j].union_bytes for j in LAYERS) - base_bytes
+                        if paired
+                        else traffic[0]
+                    ),
                     "expert_file_bytes": fetched,
                     "expert_union_bytes": union,
                 }

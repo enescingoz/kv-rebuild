@@ -47,3 +47,40 @@ def compact_mask(blocks, total, *, compact=True):
     mask = np.zeros(length, dtype=bool)
     mask[pos] = True
     return pos, mask
+
+
+def paired_mask(numbers, end):
+    """Compact two selections jointly and give each query its own causal mask.
+
+    The order within a lane must stay chronological for *both* queries.
+    Either query can select a block the other omits. Both still need all
+    tokens in their own partial block, including when row two finishes it.
+    """
+    ids = np.asarray(numbers)
+    if (
+        ids.shape != (2, 512)
+        or ids.dtype.kind not in "iu"
+        or not 4098 <= end <= 1048576
+        or ids.min() < 0
+        or ids[0].max() >= (end - 1) // 4
+        or ids[1].max() >= end // 4
+    ):
+        raise ValueError("Expected two causal selections of 512 blocks")
+    a, b = ids.astype(np.int64, copy=False)
+    if (end - 1) % 4:
+        a = np.append(a, (end - 1) // 4)
+    if end % 4:
+        b = np.append(b, end // 4)
+    blocks, inverse = np.unique(np.concatenate([a, b]), return_inverse=True)
+    flags = np.zeros((2, len(blocks)), dtype=bool)
+    flags[0, inverse[: len(a)]] = True
+    flags[1, inverse[len(a) :]] = True
+    if flags[0].sum() != len(a) or flags[1].sum() != len(b):
+        raise ValueError("Duplicate QSA blocks in one row")
+    pos, panel = compact_mask(blocks, end)
+    mask = np.zeros((2, len(panel)), dtype=bool)
+    mask[:, pos] = np.repeat(flags, 4, axis=1)[:, : len(pos)]
+    # The final position is always in the union, either from the first
+    # row's three-token tail or the second row's partial block.
+    mask[0, pos[-1]] = False
+    return blocks, pos, mask
