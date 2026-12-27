@@ -453,3 +453,35 @@ class VerifiedPaths(unittest.TestCase):
             round(median(case["decode_tps"] for case in x["cases"]), 3), 0.427
         )
         self.assertEqual(round(x["peak_bytes"] / 1e9, 2), 6.14)
+
+    def test_live_width_and_prefix_controls(self):
+        for suffix, n, width, speed in (
+            ("1048576", 1_048_576, 20, 1.072),
+            ("24-2097152", N, 24, 0.568),
+        ):
+            d, _ = load(f"dynamic/live-{suffix}.json")
+            ref, _ = load(f"dynamic/pipeline-{n}.json")
+            for key in (
+                "manifest_sha256",
+                "build_sha256",
+                "identity",
+                "reference_sha256",
+                "packed_bytes",
+                "checked_bytes",
+                "checked_during_prompt",
+            ):
+                self.assertEqual(d[key], ref[key])
+            (case,) = d["cases"]
+            self.check_live(case, ref["cases"][0], d["packed_bytes"])
+            self.assertEqual(case["width"], width)
+            self.assertEqual(round(case["decode_tps"], 3), speed)
+            self.assertEqual(len(case["rounds"]), 3)
+            self.assertLess(d["peak_bytes"], 7_000_000_000)
+            if n == N:
+                base, _ = load(f"dynamic/live-{N}.json")
+                short = base["cases"][0]
+                self.assertEqual(case["sample_sha256"], short["sample_sha256"])
+                self.assertEqual(
+                    case["rounds"][0]["nodes"][:20], short["rounds"][0]["nodes"]
+                )
+                self.assertEqual(case["refresh"][0], short["refresh"][0])

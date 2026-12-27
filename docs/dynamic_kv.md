@@ -346,6 +346,8 @@ At 2M, the [live reader](../experiments/live_kv.py) adds newly relevant historic
 - **What helped** · Larger samples and wider trees reduced reads. Live refresh changed the second tree after each first round released the same 15 predictions. Two updates supplied 22,518 and 22,566 selections outside the prompt sample. They cost an additional verification pass on this question. Counts include repeats across heads, layers and rounds.
 - **What matched** · The code test and [four additional prompts](../runs/dynamic/live-boundary-2097152.json) matched **160/160** greedy IDs and every corresponding BF16 hidden and logit digest. The four additional prompts reached 0.427 tokens/s median at 6.14 GB peak, with a 29.73 s median first token after setup. All five still hit stop tokens early. We continued to 32 positions to test numerical parity.
 - **Smaller controls** · All 32 predictions and logit digests matched at [65K](../runs/dynamic/live-65536.json) and [130K](../runs/dynamic/live-130560.json). At 65K the draft already holds every row. The 130K run refreshed 20 sampled layers.
+- **1M check** · The [live reader](../runs/dynamic/live-1048576.json) matched 32/32 positions at **1.072 tokens/s** and **6.02 GB** peak. The first token took 15.20 s after 2.06 s of setup. Four scans averaged 2.82 GB per prediction. The first stop token was at position 15.
+- **Width check** · At 2M, [24 candidate nodes](../runs/dynamic/live-24-2097152.json) still required four scans and slowed to 0.568 tokens/s. Both widths selected the same initial set of historical rows from the committed query. Each trial measures one prompt.
 
 <details>
 <summary>Compare fixed and live proposals on the same 2M cache</summary>
@@ -358,6 +360,8 @@ python experiments/priority_trial.py "$cache" 2097152 "$out/live.json" --refresh
 python experiments/priority_trial.py "$cache" 2097152 "$out/four.json" --refresh-band 4096 --width 20 --fan 2 --temperature 0.1 --boundary
 PYTHONPATH=experiments python -m unittest test_live_kv test_priority_results
 ```
+
+For the 1M check use 1,048,576 positions with the same live settings. For the wider 2M trial use `--width 24`. Give each run its own output filename.
 
 The [tests](../experiments/test_live_kv.py) check that rejected children cannot choose rows, overlapping positions keep unit mass and refresh buffers stay bounded. They also compare the one-exponential softmax update against the original attention kernel at widths 1, 17, 20 and 32.
 
