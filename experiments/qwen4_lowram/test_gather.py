@@ -41,6 +41,34 @@ class GatherTest(unittest.TestCase):
             with self.assertRaises(OSError):
                 kv_blocks(f.fileno(), 153, [0], result)
 
+    def test_copied_rows_match_all_nine_parts(self):
+        rng = np.random.default_rng(7262)
+        values = [
+            rng.integers(
+                0, 65536, size=(11, 9, j + 2), dtype=np.uint16 if j % 3 else np.uint32
+            )
+            for j in range(9)
+        ]
+        source = Panel(values)
+        rows = [10, 6, 0, 1, 4]
+        slots = [2, 3, 6, 0, 4]
+        for workers in (1, 4, 16):
+            dest = Panel([np.zeros_like(x[:7]) for x in values])
+            dest.copy_from(source, rows, slots, workers)
+            for a, b in zip(values, dest.views, strict=True):
+                np.testing.assert_array_equal(a[rows], b[slots])
+                self.assertFalse(np.any(b[[1, 5]]))
+        with self.assertRaises(ValueError):
+            dest.copy_from(source, [2, 3], [1, 1])
+        with self.assertRaises(ValueError):
+            dest.copy_from(dest, rows, slots)
+        with self.assertRaises(OSError):
+            dest.copy_from(source, [11], [0])
+        with self.assertRaises(OSError):
+            dest.copy_from(source, [0], [7])
+        with self.assertRaises(ValueError):
+            dest.copy_from(Panel([x[:, :1].copy() for x in values]), [1], [0])
+
     def test_shard_parts_and_shared_slots(self):
         rng = np.random.default_rng(117)
         with TemporaryFile() as f:

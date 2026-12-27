@@ -59,6 +59,7 @@ class ParallelStore(Store):
         if expert_slots and not 8 <= expert_slots <= 256:
             raise ValueError("Use 0 or 8 to 256 expert slots")
         self.expert_slots = expert_slots
+        self.warm_prompts = False
         self.reused_bytes = 0
         library()
         super().__init__(model, root)
@@ -169,6 +170,40 @@ class ParallelExperts(SelectedExperts):
         local = mx.array(positions, dtype=indices.dtype).reshape(indices.shape)
         return self._switch(values, x, local, *args, **kwargs)
 
+    def _prompt(self, panel, ids, actual):
+        # A long prompt can exceed the permanent cache capacity. The shared
+        # scratch panel is big enough. Fill only missing rows from the shards.
+        workers = self.st.workers
+        cache = self.slots.resident
+        cold, source, target = [], [], []
+        for j, key in enumerate(ids.tolist()):
+            if key in cache:
+                source.append(cache[key])
+                target.append(j)
+            else:
+                cold.append(j)
+        if cold:
+            self.st.read += self.shards.read(panel, ids[cold], cold, workers)
+        if source:
+            panel.copy_from(self.panel[1], source, target, workers)
+            self.st.reused_bytes += len(source) * panel.row_size
+        free = self.slots.capacity - len(cache)
+        if not free:
+            return
+        if self.panel is None:
+            self.panel = allocate(self.shards.shapes, self.slots.capacity)
+        # On the first prompt, save its most frequent rows in empty slots.
+        # No look-ahead and no extra file reads. The decoder can evict them.
+        missing = ids[cold]
+        freq = np.bincount(actual.ravel(), minlength=256)
+        seed = missing[np.argsort(-freq[missing], kind="stable")[:free]]
+
+        def fill(keys, dest):
+            rows = np.searchsorted(ids, keys)
+            self.panel[1].copy_from(panel, rows, dest, workers)
+
+        self.slots.lookup(seed.tolist(), fill)
+
     def __call__(self, x, indices, *args, **kwargs):
         # Materializing the current routes completes the previous use of the
         # panel. Never overwrite an input of a pending Metal operation.
@@ -192,7 +227,10 @@ class ParallelExperts(SelectedExperts):
             capacity = max(8, 1 << (len(ids) - 1).bit_length())
             self.st.tensors[key] = allocate(self.shards.shapes, capacity)
         values, panel = self.st.tensors[key]
-        self.st.read += self.shards.read(panel, ids, workers=self.st.workers)
+        if self.slots and self.st.warm_prompts:
+            self._prompt(panel, ids, actual)
+        else:
+            self.st.read += self.shards.read(panel, ids, workers=self.st.workers)
         local = mx.array(inverse.reshape(indices.shape), dtype=indices.dtype)
         if len(ids) < panel.capacity:
             values = [data[: len(ids)] for data in values]

@@ -4,6 +4,7 @@
 #include <errno.h>
 #include <stdint.h>
 #include <stdatomic.h>
+#include <string.h>
 #include <sys/uio.h>
 #include <unistd.h>
 
@@ -16,6 +17,7 @@ typedef struct {
     const off_t *offsets;
     const size_t *widths;
     uint8_t *const *out;
+    uint8_t *const *cached;
     atomic_int error;
 } Job;
 
@@ -76,6 +78,10 @@ static void experts(void *context, size_t id) {
         for (size_t k = 0; k < PARTS; k++) {
             size_t width = j->widths[k];
             uint8_t *ptr = j->out[k] + slot * width;
+            if (j->cached) {
+                memcpy(ptr, j->cached[k] + width * j->ids[i], width);
+                continue;
+            }
             off_t offset = j->offsets[k] + (off_t)(j->ids[i] * width);
             ssize_t got;
             do { got = pread(j->fds[k], ptr, width, offset); } while (got < 0 && errno == EINTR);
@@ -101,5 +107,24 @@ int expert_rows(const int *fds, const off_t *starts, const uint32_t *ids,
     }
     Job j = {.count=count, .workers=workers, .ids=ids, .slots=slots,
              .fds=fds, .offsets=starts, .widths=widths, .out=out, .error=0};
+    return perform(&j, experts);
+}
+
+// Copy complete original expert rows between distinct, synchronized panels.
+// The caller checks layouts, disjoint backing memory and unique output slots.
+int copy_rows(uint8_t *const *from, uint8_t *const *to, const size_t *widths,
+              const uint32_t *ids, const uint32_t *slots, size_t count,
+              size_t available, size_t capacity, size_t workers) {
+    if (!from || !to || !widths || !ids || !slots || !count ||
+        count > available || count > capacity || available > 256 || capacity > 256)
+        return EINVAL;
+    for (size_t i = 0; i < count; i++) {
+        if (ids[i] >= available || slots[i] >= capacity) return ERANGE;
+    }
+    for (size_t k = 0; k < PARTS; k++) {
+        if (!from[k] || !to[k] || !widths[k] || widths[k] > 2097152) return EINVAL;
+    }
+    Job j = {.count=count, .workers=workers, .ids=ids, .slots=slots,
+             .cached=from, .widths=widths, .out=to, .error=0};
     return perform(&j, experts);
 }

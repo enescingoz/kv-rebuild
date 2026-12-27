@@ -67,6 +67,37 @@ class ChatReportTest(TestCase):
                 self.assertEqual(round(stats["reply_decode_tok_s"], 2), expected)
                 self.assertLess(stats["process_gb"], 6.55)
 
+    def test_warm_followups(self):
+        for name, warm in (
+            ("before", False),
+            ("on", True),
+            ("rerun", True),
+            ("after", False),
+        ):
+            trial = saved("prompts/" + name)
+            with self.subTest(name=name):
+                stats = summarize(trial, self.reference)
+                self.assertIs(trial["warm_prompts"], warm)
+                self.assertEqual(trial["expert_slots"], 64)
+                self.assertEqual(trial["scratch_mib"], 384)
+                self.assertEqual(stats["matched_predictions"], 176)
+                self.assertLess(stats["process_gb"], 10)
+                self.assertEqual(stats["prompt_requested_experts_gb"], 22.106013696)
+                self.assertEqual(
+                    stats["prompt_read_experts_gb"],
+                    13.831962624 if warm else 20.895694848,
+                )
+                prompt = trial["results"][2]["steps"][0]
+                self.assertEqual(
+                    prompt["expert_file_bytes"], 4110483456 if warm else 7456555008
+                )
+                self.assertEqual(prompt["expert_bytes"], 7456555008)
+        trial = saved("prompts/on")
+        # Each CLI run starts cold. It cannot claim a free first prompt.
+        trial["results"][0]["steps"][0]["expert_file_bytes"] = 0
+        with self.assertRaisesRegex(ValueError, "Invalid prompt reads"):
+            summarize(trial, self.reference)
+
     def test_negative_controls(self):
         original = saved("s80")
         for target, field, value in (

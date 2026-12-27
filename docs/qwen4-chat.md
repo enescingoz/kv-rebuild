@@ -87,6 +87,21 @@ Run `PYTHONPATH=experiments python -m unittest qwen4_lowram.test_chat_report` to
 - **Separate coding test** · [Ordinary chat](../runs/qwen4/524288/chat/paired/coding.json) matched all 166 steps in the [reference](../runs/qwen4/524288/chat/paired/coding-reference.json). The [paired attempt](../runs/qwen4/524288/chat/paired/coding-drift.json) changed the hidden and logit digests at prediction 25 of the third turn. The code text stayed the same, but the next answer changed. The [offline test](../experiments/qwen4_lowram/test_rounds.py) rejects this transcript.
 - **After the fix** · Computing the shared expert gate once per position restored [166/166 matches](../runs/qwen4/524288/chat/paired/coding-fixed.json), including every hidden and logit digest. One scalar in layer 32 had rounded differently in the paired projection. Rechecking the [handover](../runs/qwen4/524288/chat/paired/handover-fixed.json) gave 176/176 matches. That makes 342 matching steps across two conversations. Broader equivalence is still open.
 
+## Reusing weights between questions
+
+With 64 expert slots per layer, a question can call more experts than fit in the cache. `--warm-prompts` copies the rows already in memory, reads the rest and fills empty slots with the most frequently used rows. Qwen4 still selects the experts.
+
+| Four-turn run at 512K | Prompt weights requested from files | Median time to first token | Long reply |
+|---|---:|---:|---:|
+| [Off](../runs/qwen4/524288/chat/prompts/before.json) | 20.90 GB | 1.92 s | 6.80 tok/s |
+| [On](../runs/qwen4/524288/chat/prompts/on.json) | 13.83 GB | 2.02 s | 6.68 tok/s |
+| [On again](../runs/qwen4/524288/chat/prompts/rerun.json) | 13.83 GB | 1.86 s | 6.76 tok/s |
+| [Off again](../runs/qwen4/524288/chat/prompts/after.json) | 20.90 GB | 1.80 s | 7.85 tok/s |
+
+- **34% fewer requested bytes** across all four prompts. The OS may serve reads from its file cache. The extra copies cost time and the timings show no consistent speedup.
+- All four runs matched **176/176** predictions, hidden rows and logit digests. Peak process memory ranged from 8.82 to 8.85 GB.
+- Repeat the four prompts above in fresh processes with `--index fused --expert-slots 64 --scratch-mib 384`. Add `--warm-prompts` for the middle two runs.
+
 ## Memory options
 
 - **Default** · Keep the shared weights and block summaries in memory. Read the expert rows chosen by Qwen4 and fetch selected historical KV blocks from disk.

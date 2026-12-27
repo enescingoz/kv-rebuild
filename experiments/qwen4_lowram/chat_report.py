@@ -25,13 +25,28 @@ def summarize(chat, reference):
         and (not slots or 1 <= chat["workers"] <= 16),
         "Invalid expert cache",
     )
+    warm = chat.get("warm_prompts", False)
+    require(type(warm) is bool and (not warm or slots > 0), "Invalid prompt cache")
     require(
         math.isfinite(chat["setup_seconds"]) and chat["setup_seconds"] > 0,
         "Invalid setup time",
     )
     rows = chat["results"]
+    requested_prompts = 0
+    fetched_prompts = 0
     for result in rows:
         first, _, _ = timing(result)
+        prompt = result["steps"][0]
+        requested = prompt["expert_bytes"]
+        loaded = prompt.get("expert_file_bytes", requested)
+        require(
+            DEMAND <= requested <= 40 * min(256, 8 * result["input_count"]) * ROW
+            and 0 <= requested - loaded <= 40 * slots * ROW
+            and (requested_prompts or loaded == requested),
+            "Invalid prompt reads",
+        )
+        requested_prompts += requested
+        fetched_prompts += loaded
         if "submit_to_first_s" in result or "submit_to_finish_s" in result:
             require(
                 "submit_to_first_s" in result and "submit_to_finish_s" in result,
@@ -124,6 +139,8 @@ def summarize(chat, reference):
         "decode_requested_experts_mb": expert / len(decode) / 1e6,
         "decode_read_experts_mb": fetched / len(decode) / 1e6,
         "expert_hit_fraction": 1 - fetched / expert,
+        "prompt_requested_experts_gb": requested_prompts / 1e9,
+        "prompt_read_experts_gb": fetched_prompts / 1e9,
         **block_stats,
     }
 

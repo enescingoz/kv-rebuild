@@ -84,6 +84,11 @@ def main():
         action="store_true",
         help="Experimental paired verification. Output can differ from ordinary decoding",
     )
+    p.add_argument(
+        "--warm-prompts",
+        action="store_true",
+        help="Reuse original cached expert rows even when a prompt exceeds the slot count",
+    )
     add_reader_options(p)
     p.set_defaults(index=None)
     args = p.parse_args()
@@ -92,6 +97,8 @@ def main():
         args.index = "fused" if args.mtp else "native"
     if args.mtp and (args.index != "fused" or not args.workers):
         p.error("--mtp needs the fused index and parallel reader")
+    if args.warm_prompts and not (args.expert_slots and args.workers):
+        p.error("--warm-prompts requires --expert-slots and --workers")
     if not 0 <= args.scratch_mib <= 2048:
         p.error("Use 0 to 2048 MiB for scratch")
     if args.limit < 1:
@@ -118,6 +125,8 @@ def main():
         expert_slots=args.expert_slots,
     )
     try:
+        if args.warm_prompts:
+            store.warm_prompts = True
         generate = run
         extra = {}
         if args.mtp:
@@ -143,6 +152,7 @@ def main():
             "index": args.index,
             "mtp": args.mtp,
             "expert_slots": args.expert_slots,
+            "warm_prompts": args.warm_prompts,
             "scratch_mib": args.scratch_mib,
             "limit": args.limit,
             "architecture": mx.device_info()["architecture"],

@@ -35,7 +35,8 @@ def library():
     ptr, size = ct.c_void_p, ct.c_size_t
     lib.kv_rows.argtypes = [ct.c_int, size, ptr, ptr, size, ptr, size, size]
     lib.expert_rows.argtypes = [ptr, ptr, ptr, ptr, size, ptr, ptr, size, size]
-    for method in (lib.kv_rows, lib.expert_rows):
+    lib.copy_rows.argtypes = [ptr, ptr, ptr, ptr, ptr, size, size, size, size]
+    for method in (lib.kv_rows, lib.expert_rows, lib.copy_rows):
         method.restype = ct.c_int
     return lib
 
@@ -151,3 +152,25 @@ class Panel:
         self.widths = np.array([v.nbytes // cap for v in self.views], dtype=np.uintp)
         self.row_size = int(self.widths.sum())
         self.shapes = tuple((v.shape[1:], dtypes[v.dtype]) for v in self.views)
+
+    def copy_from(self, source, ids, dest, workers=4):
+        """Copy nine components for each expert, without changing any bits."""
+        rows = _ids(ids)
+        slots = _slots(dest, len(rows))
+        if slots is None or not len(rows) or source.shapes != self.shapes:
+            raise ValueError("Invalid expert copy layout")
+        if any(np.shares_memory(a, b) for a in self.views for b in source.views):
+            raise ValueError("The prompt and the cache must use separate storage")
+        _check(
+            library().copy_rows(
+                source.pointers.ctypes.data,
+                self.pointers.ctypes.data,
+                self.widths.ctypes.data,
+                rows.ctypes.data,
+                slots.ctypes.data,
+                len(rows),
+                source.capacity,
+                self.capacity,
+                workers,
+            )
+        )
