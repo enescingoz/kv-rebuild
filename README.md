@@ -12,6 +12,8 @@ Run long-context models on Apple Silicon with less RAM. KV Rebuild saves model s
 |---|---:|---:|---|
 | [524,288 · Native sparse](docs/qwen4-chat.md#three-chats-at-512k) | 🔴 [**34.02 GB**](docs/qwen4-readers.md#memory-at-512k) | 🟢 [**7.14 GB**](runs/qwen4/524288/chat/joint) | [**12.48 GB**](runs/qwen4/524288/chat/audit.json) on disk |
 
+- ⬇️ **RAM at 512K** · **34.02 GB** estimated for resident weights and cache → **7.14 GB** measured peak for the chat process.
+- ⬆️ **Upfront cost** · Preparing the saved context took **about 1 hour for 300K** and **83 minutes for 512K**. Reopening the 300K context took **2.62 seconds** median inside the reader.
 - **300K document recall** · Qwen4 answered **46/50 questions correctly (92%)** at **6.70 GB peak process memory**. We reopened the same private document in a fresh chat for each question.
 - **How it works** · Qwen4 picks which past blocks and experts to use as it generates. We load those from disk without processing the entire history again.
 - **Memory** · The estimate counts the oQ4e text weights, prediction head and native cache. Both setups leave the 12.80 GB lookup table on disk. Process peaks exclude the OS file cache.
