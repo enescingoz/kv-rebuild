@@ -243,6 +243,16 @@ def compare_predictions(candidate, reference):
                 "Invalid logical KV count",
             )
             require(a["expert_bytes"] > 0, "No expert traffic recorded")
+            if candidate.get("expert_slots", 0):
+                require(
+                    0 <= a["expert_file_bytes"] <= a["expert_bytes"],
+                    "Invalid expert traffic",
+                )
+                require(a["expert_file_bytes"] % 1769472 == 0, "Partial expert fetch")
+                if j:
+                    require(
+                        a["expert_bytes"] == 40 * 8 * 1769472, "Missing expert input"
+                    )
             predictions += 1
             visible += int(not a["stop"])
         if session:

@@ -13,6 +13,7 @@ import numpy as np
 
 from .experts import SelectedExperts
 from .gather import Panel, Tables, kv_blocks, library
+from .slots import ExpertSlots
 from .weights import TYPES, Store, raw
 
 
@@ -52,9 +53,13 @@ class Embeddings:
 
 
 class ParallelStore(Store):
-    def __init__(self, model, root, *, workers=4):
+    def __init__(self, model, root, *, workers=4, expert_slots=0):
         if not 1 <= workers <= 16:
             raise ValueError("Worker count must be between 1 and 16")
+        if expert_slots and not 8 <= expert_slots <= 256:
+            raise ValueError("Use 0 or 8 to 256 expert slots")
+        self.expert_slots = expert_slots
+        self.reused_bytes = 0
         library()
         super().__init__(model, root)
         self.workers = workers
@@ -132,9 +137,47 @@ class ParallelExperts(SelectedExperts):
     def __init__(self, st, base, switch):
         super().__init__(st, base, switch)
         self.shards = Tables(self.maps)
+        self.slots = ExpertSlots(st.expert_slots) if st.expert_slots else None
+        self.panel = None
+
+    def _fill(self, ids, dest):
+        self.st.read += self.shards.read(self.panel[1], ids, dest, self.st.workers)
+
+    def _switch(self, values, x, local, *args, **kwargs):
+        try:
+            for data, (module, field, *_) in zip(values, self.maps, strict=True):
+                module[field] = data
+            return self.switch(x, local, *args, **kwargs)
+        finally:
+            for module, field, *_ in self.maps:
+                module[field] = None
+
+    def _cached(self, x, indices, ids, inverse, *args, **kwargs):
+        if self.panel is None:
+            self.panel = allocate(self.shards.shapes, self.slots.capacity)
+        values, panel = self.panel
+        before = self.st.read
+        positions = self.slots.lookup(ids, self._fill)
+        self.st.reused_bytes += len(ids) * panel.row_size - (self.st.read - before)
+        if inverse is not None:
+            positions = np.array(positions, dtype=np.uint32)[inverse]
+        local = mx.array(positions, dtype=indices.dtype).reshape(indices.shape)
+        return self._switch(values, x, local, *args, **kwargs)
 
     def __call__(self, x, indices, *args, **kwargs):
-        ids, inverse = np.unique(np.asarray(indices), return_inverse=True)
+        # Materializing the current routes completes the previous use of the
+        # panel. Never overwrite an input of a pending Metal operation.
+        actual = np.asarray(indices)
+        self.requests += 1
+        if self.slots and actual.size == 8:
+            self.count += 8
+            return self._cached(
+                x, indices, actual.reshape(-1).tolist(), None, *args, **kwargs
+            )
+        ids, inverse = np.unique(actual, return_inverse=True)
+        self.count += len(ids)
+        if self.slots and len(ids) <= self.slots.capacity:
+            return self._cached(x, indices, ids.tolist(), inverse, *args, **kwargs)
         # This checkpoint selects eight experts per token. A multi-token
         # question can use any subset of the 256. Grow the scratch area
         # geometrically and drop the old one when a larger question arrives.
@@ -145,13 +188,7 @@ class ParallelExperts(SelectedExperts):
             self.st.tensors[key] = allocate(self.shards.shapes, capacity)
         values, panel = self.st.tensors[key]
         self.st.read += self.shards.read(panel, ids, workers=self.st.workers)
-        self.count += len(ids)
-        self.requests += 1
         local = mx.array(inverse.reshape(indices.shape), dtype=indices.dtype)
-        try:
-            for data, (module, field, *_) in zip(values, self.maps, strict=True):
-                module[field] = data if len(ids) == panel.capacity else data[: len(ids)]
-            return self.switch(x, local, *args, **kwargs)
-        finally:
-            for module, field, *_ in self.maps:
-                module[field] = None
+        if len(ids) < panel.capacity:
+            values = [data[: len(ids)] for data in values]
+        return self._switch(values, x, local, *args, **kwargs)

@@ -35,6 +35,7 @@ def run(
     started = time.perf_counter()
     for i in range(limit):
         before = st.read if paged else resident_meter()
+        reused = getattr(st, "reused_bytes", 0)
         if paged:
             prior = sum(cc[j].bytes for j in LAYERS)
             calls = sum(cc[j].calls for j in LAYERS)
@@ -68,6 +69,9 @@ def run(
             "forward_seconds": time.perf_counter() - t,
             "elapsed": time.perf_counter() - started,
         }
+        if getattr(st, "expert_slots", 0):
+            step["expert_file_bytes"] = step["expert_bytes"]
+            step["expert_bytes"] += st.reused_bytes - reused
         steps.append(step)
         if step["stop"]:
             break
@@ -95,11 +99,13 @@ def run(
     }
 
 
-def load_network(model, root, workers=0):
+def load_network(model, root, workers=0, *, expert_slots=0):
+    if expert_slots and not workers:
+        raise ValueError("Enable direct reads with --workers to cache experts")
     if workers:
         from .parallel import ParallelExperts, ParallelStore
 
-        st = ParallelStore(model, root, workers=workers)
+        st = ParallelStore(model, root, workers=workers, expert_slots=expert_slots)
         route = ParallelExperts
     else:
         st = Store(model, root)
@@ -111,7 +117,13 @@ def load_network(model, root, workers=0):
     return st, net
 
 
-def add_index_option(parser):
+def add_reader_options(parser):
+    parser.add_argument(
+        "--expert-slots",
+        type=int,
+        default=0,
+        help="Original expert rows cached per layer, 0 disables caching (requires --workers)",
+    )
     parser.add_argument(
         "--index",
         choices=("native", "fused", "audit"),
@@ -120,8 +132,8 @@ def add_index_option(parser):
     )
 
 
-def reader(model, root, n, workers=0, *, index="native"):
-    st, net = load_network(model, root, workers)
+def reader(model, root, n, workers=0, *, index="native", expert_slots=0):
+    st, net = load_network(model, root, workers, expert_slots=expert_slots)
     if index != "native":
         from .decode_index import install
 
@@ -151,7 +163,7 @@ def main():
         default=0,
         help="1–16 for direct parallel reads, 0 for plain Python",
     )
-    add_index_option(p)
+    add_reader_options(p)
     args = p.parse_args()
     if args.question_file:
         from .history import read_report
@@ -171,7 +183,12 @@ def main():
     mx.set_cache_limit(16 << 20)
     enc = encoder(args.model)
     st, net, source = reader(
-        args.model, args.root, args.at, args.workers, index=args.index
+        args.model,
+        args.root,
+        args.at,
+        args.workers,
+        index=args.index,
+        expert_slots=args.expert_slots,
     )
     results = []
     report = {
@@ -183,6 +200,7 @@ def main():
         "compact": not args.wide,
         "workers": args.workers,
         "index": args.index,
+        "expert_slots": args.expert_slots,
         "limit": args.limit,
         "core_bytes": st.read,
         "setup_seconds": time.perf_counter() - start,

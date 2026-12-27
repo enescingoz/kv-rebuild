@@ -4,6 +4,7 @@ import argparse
 import resource
 import sys
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 import mlx.core as mx
@@ -12,7 +13,8 @@ from footprint import peak_bytes
 
 from .corpus import LIMIT, encoder
 from .history import LAYERS, report_path, save_json, sha
-from .query import add_index_option, reader, run
+from .metrics import DeviceSamples, disk_read_bytes
+from .query import add_reader_options, reader, run
 from .reader import selected_attention
 from .turns import Stream, input_hash, turn_input
 from .weights import MODEL, REVISION
@@ -62,17 +64,29 @@ def main():
         type=Path,
         help="Opt in to saving the entire plaintext transcript and step digests",
     )
-    add_index_option(p)
+    p.add_argument(
+        "--measure",
+        action="store_true",
+        help="Record device-wide GPU activity and process disk traffic in the transcript",
+    )
+    add_reader_options(p)
     args = p.parse_args()
     if args.limit < 1:
         p.error("Use a positive token limit")
+    if args.measure and not args.output:
+        p.error("--measure requires --output")
     if args.output and args.output.exists():
         p.error("Choose a new transcript file")
     tic = time.perf_counter()
     mx.set_cache_limit(16 << 20)
     enc = encoder(args.model)
     store, network, source = reader(
-        args.model, args.root, args.at, args.workers, index=args.index
+        args.model,
+        args.root,
+        args.at,
+        args.workers,
+        index=args.index,
+        expert_slots=args.expert_slots,
     )
     try:
         cache = source.new()
@@ -86,6 +100,7 @@ def main():
             "checkpoint_sha256": sha(report_path(args.root, args.at).read_bytes()),
             "workers": args.workers,
             "index": args.index,
+            "expert_slots": args.expert_slots,
             "limit": args.limit,
             "architecture": mx.device_info()["architecture"],
             "setup_seconds": time.perf_counter() - tic,
@@ -98,6 +113,7 @@ def main():
         )
         with selected_attention():
             for message in questions(args.prompt):
+                submitted = time.perf_counter()
                 ids = turn_input(enc, message, previous)
                 start = cache[3].offset
                 if start + len(ids) + args.limit - 1 > LIMIT:
@@ -112,17 +128,29 @@ def main():
                     write(f"\nYou › {message}\n")
                 write("Qwen4 › ")
                 stream = Stream(enc, write)
-                row = run(
-                    network,
-                    store,
-                    cache,
-                    enc,
-                    message,
-                    args.limit,
-                    inputs=ids,
-                    emit=stream,
-                )
-                stream.finish()
+                before = disk_read_bytes() if args.measure else None
+                with DeviceSamples() if args.measure else nullcontext() as gpu:
+                    before_forward = time.perf_counter() - submitted
+                    row = run(
+                        network,
+                        store,
+                        cache,
+                        enc,
+                        message,
+                        args.limit,
+                        inputs=ids,
+                        emit=stream,
+                    )
+                    stream.finish()
+                    row["submit_to_first_s"] = before_forward + row["first_seconds"]
+                    row["submit_to_finish_s"] = time.perf_counter() - submitted
+                if gpu is not None:
+                    row.update(
+                        disk_read_bytes=disk_read_bytes() - before,
+                        device_busy_percent=gpu.busy,
+                        device_interval_seconds=gpu.interval,
+                        unavailable_samples=gpu.failed,
+                    )
                 write("\n")
                 row.update(
                     start=start, input_count=len(ids), input_sha256=input_hash(ids)
@@ -145,7 +173,7 @@ def main():
                 reason = "stop" if final["stop"] else "limit"
                 print(
                     f"{final['offset']:,} positions · {row['visible_tokens']} output tokens ({reason}) · "
-                    f"{row['first_seconds']:.2f} s first · {speed} · "
+                    f"{row['submit_to_first_s']:.2f} s first · {speed} · "
                     f"{report['peak_process_bytes'] / 1e9:.2f} GB peak",
                     file=sys.stderr,
                     flush=True,

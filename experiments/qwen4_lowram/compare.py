@@ -20,7 +20,7 @@ from .corpus import ask, encoder
 from .history import LAYERS, path_for, read_report, report_path, save_json, sha
 from .metrics import DeviceSamples, disk_read_bytes
 from .prefill import array_from_file
-from .query import add_index_option, load_network, reader, run
+from .query import add_reader_options, load_network, reader, run
 from .reader import selected_attention
 from .reference import dense_cache, rewind
 from .weights import MODEL, REVISION, Store
@@ -111,9 +111,9 @@ def main():
     p.add_argument("--engine", choices=["omlx", "full", "rebuild"], required=True)
     p.add_argument("--rounds", type=int, default=2)
     p.add_argument("--workers", type=int, default=0)
-    add_index_option(p)
+    add_reader_options(p)
     args = p.parse_args()
-    if args.engine != "rebuild" and args.index != "native":
+    if args.engine != "rebuild" and (args.index != "native" or args.expert_slots):
         p.error("The resident controls use the stock index")
     if not 1 <= args.rounds <= 10 or args.output.resolve() == args.prompts.resolve():
         p.error("Use 1 to 10 passes and a separate output file")
@@ -148,7 +148,12 @@ def main():
         source = Resident(args.root, n, room)
     else:
         st, net, source = reader(
-            args.model, args.root, n, args.workers, index=args.index
+            args.model,
+            args.root,
+            n,
+            args.workers,
+            index=args.index,
+            expert_slots=args.expert_slots,
         )
         meter = None
     rounds = []
@@ -156,6 +161,7 @@ def main():
         "engine": args.engine,
         "workers": args.workers,
         "index": args.index,
+        "expert_slots": args.expert_slots,
         "expert_format": ["U32", "BF16", "BF16"],
         "prefix": n,
         "checkpoint_sha256": original["checkpoint_sha256"],
