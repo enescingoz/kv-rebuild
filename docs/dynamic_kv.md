@@ -4,6 +4,8 @@
 
 The reader uses real historical keys and values to propose tokens during generation. Qwen checks each proposal against the entire prefix before releasing any text. The [tiled verifier](#keeping-verification-under-5-gb) used five full scans for 32 predictions on the 2M code test. The other four prompts took four to eight scans. All five hit early stop tokens. **Interactive generation remains open.**
 
+[Live retrieval under 5 GB](live_verification.md) · The smaller live cache also matched 160/160 positions. It refreshed rows during generation at 4.88 GB peak.
+
 ## Original reader on an M5 MacBook Air
 
 | Prefix | Peak process RAM | Proposals accepted | Full scans | First prediction | Verified tokens/s | Control tokens/s |

@@ -84,8 +84,9 @@ def trial(
     pipeline=False,
     large=False,
     band=0,
+    rank_rows=0,
 ):
-    pipeline = pipeline or large
+    pipeline = pipeline or large or bool(rank_rows)
     mx.set_cache_limit(8 << 20)
     t = perf_counter()
     if n in (FIRST, LAST):
@@ -128,6 +129,7 @@ def trial(
             pipeline=pipeline,
             large=large,
             band=band,
+            rank_rows=rank_rows,
         )
     else:
         model, tokenizer = load_qwen(DEFAULT_MODEL)
@@ -209,7 +211,15 @@ if __name__ == "__main__":
         "--refresh-band",
         type=int,
         choices=(4096, 16384),
-        help="Update proposals from each band of historical rows using the verified root query. Implies --large",
+        help="Update proposals from each band of historical rows using the verified root query. Enables wide trees",
+    )
+    p.add_argument(
+        "--fused-rank",
+        type=int,
+        choices=(32768, 65536),
+        default=0,
+        metavar="ROWS",
+        help="Batch draft selection. Retain 32768 or 65536 rows per head, double in layers 1–7. Enables wide trees",
     )
     p.add_argument("--buffers", type=int, choices=range(2, 9), default=3)
     p.add_argument("--boundary", action="store_true")
@@ -244,6 +254,7 @@ if __name__ == "__main__":
             pipeline=args.pipeline,
             large=args.large or args.refresh_band is not None,
             band=args.refresh_band or 0,
+            rank_rows=args.fused_rank,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)

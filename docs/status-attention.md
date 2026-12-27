@@ -15,6 +15,8 @@
 
 ## Verified decoding at 2M
 
+[Live retrieval with a smaller sample](live_verification.md) matched all **160/160** predictions, hidden states and logit digests with a **4.88 GB** process peak. On the code prompt, startup plus first prediction took 18.26 s. The other four prompts reached **0.399 tokens/s median**. Every prompt hit an early stop token. The original cache and compact reader remain unchanged.
+
 [Live KV retrieval](dynamic_kv.md#refreshing-historical-rows-while-generating) and full verification matched **160/160** positions. The four additional prompts reached **0.427 tokens/s median** at **6.14 GB** peak. On the 32-position code check the fixed larger sample used three scans, the live sample four. Live updates changed which branches Qwen tried. Interactive speed and answer quality remain open.
 
 The [pipelined reader](dynamic_kv.md#checking-the-archive-during-the-prompt) checked 45.12 GB of packed KV while reading it for the prompt. Setup plus first prediction fell from 55.56 s to **29.28 s** and **34.63 s** in two code trials. Both matched all 32 positions at 4.85 GB peak. This saves a startup pass. Generation still checks the full history on every verification round.

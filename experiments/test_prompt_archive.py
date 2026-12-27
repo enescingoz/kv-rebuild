@@ -102,25 +102,21 @@ class FirstPass(unittest.TestCase):
 
 class BeforeRelease(unittest.TestCase):
     def test_failed_prompt_check_never_emits(self):
-        reader = object.__new__(SegmentReader)
-        reader.archive = Mock(size=65536, bytes_read=0, packed_read=0)
-        reader.archive.finish_prompt.side_effect = ValueError(
-            "Incomplete prompt checks"
-        )
-        reader.pipeline = True
-        reader.band = 0
-        reader.large = False
-        reader.table = Mock()
+        archive = Mock(size=65536, bytes_read=0, packed_read=0)
+        archive.finish_prompt.side_effect = ValueError("Incomplete prompt checks")
         emitted = []
         with (
             patch("priority_verify.check_backend"),
             patch("segment_verify.head"),
+            patch("segment_verify.decoder"),
+            patch("segment_verify.FirstLayerTable"),
             patch("segment_verify.PrefetchHead") as work,
             patch(
                 "segment_verify.prepare", return_value=({"token": 42}, None, None, None)
             ),
             self.assertRaisesRegex(ValueError, "Incomplete prompt checks"),
         ):
+            reader = SegmentReader(archive, Mock(), range(archive.size), pipeline=True)
             reader.generate([1], 1, on_tokens=emitted.extend)
         work.return_value.__exit__.assert_called_once()
         self.assertFalse(emitted)

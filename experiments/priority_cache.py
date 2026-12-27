@@ -12,6 +12,7 @@ import numpy as np
 
 from dense_heads import project
 from dense_reference import measure
+from priority_rank import fused_mass
 from unified_head import UnifiedHead
 
 
@@ -71,7 +72,7 @@ def priority_sample(weights, uniform, count):
     return ids, correction
 
 
-def retained_pair(values, query, rope, layer, head, *, factor=1):
+def retained_pair(values, query, rope, layer, head, *, factor=1, fused=False):
     k, v = values
     n = k.shape[0]
     budget = min(factor * (65536 if layer < 8 else 32768), n)
@@ -79,7 +80,8 @@ def retained_pair(values, query, rope, layer, head, *, factor=1):
         slots = mx.arange(n, dtype=mx.int32)
         bias = mx.zeros((n,), mx.float32)
     else:
-        w = projected_mass(k[64:-64], query, rope)
+        rank = fused_mass if fused and n % 4 == 0 else projected_mass
+        w = rank(k[64:-64], query, rope)
         rand = mx.random.uniform(
             shape=(n - 128,), key=mx.random.key(900 + 2 * layer + head)
         )
@@ -90,7 +92,15 @@ def retained_pair(values, query, rope, layer, head, *, factor=1):
 
 
 def prepare(
-    archive, model, ids, *, first_table=None, prefetch=None, factor=1, tracker=None
+    archive,
+    model,
+    ids,
+    *,
+    first_table=None,
+    prefetch=None,
+    factor=1,
+    tracker=None,
+    fused=False,
 ):
     """Compute the complete prompt once. Copy samples before scratch reuse."""
     n = archive.size
@@ -115,7 +125,13 @@ def prepare(
                 first_table.check(head, values)
             if layer:
                 pair, slots = retained_pair(
-                    values, live, b.self_attn.rope, layer, head, factor=factor
+                    values,
+                    live,
+                    b.self_attn.rope,
+                    layer,
+                    head,
+                    factor=factor,
+                    fused=fused,
                 )
                 if tracker is not None:
                     tracker.remember(layer, head, slots, pair[2])

@@ -254,11 +254,15 @@ class SegmentReader(PriorityReader):
         pipeline=False,
         large=False,
         band=0,
+        rank_rows=0,
     ):
+        if rank_rows not in (0, 32768, 65536):
+            raise ValueError("Unsupported fused proposal size")
+        self.fused_rank = bool(rank_rows)
+        large = large or self.fused_rank
+        self.sample_rows = rank_rows or (65536 if large else 32768)
         if band not in (0, 4096, 16384) or (band and not large):
-            raise ValueError(
-                "Expected a supported refresh band and a large proposal cache"
-            )
+            raise ValueError("Expected a supported refresh band and wide proposals")
         self.large = large
         self.max_width = 32 if large else 16
         self.band = band
@@ -289,7 +293,8 @@ class SegmentReader(PriorityReader):
                     ids,
                     first_table=self.table,
                     prefetch=scratch,
-                    factor=2 if self.large else 1,
+                    factor=self.sample_rows // 32768,
+                    fused=self.fused_rank,
                     tracker=self.tracker,
                 )
         else:
@@ -364,6 +369,8 @@ class SegmentReader(PriorityReader):
                 band=self.band,
                 refresh=refresh,
                 fresh_rows_used=used_rows(refresh, result["rounds"]),
-                draft_rows_per_head=[131072, 65536],
+                draft_rows_per_head=[2 * self.sample_rows, self.sample_rows],
             )
+        if self.fused_rank:
+            result["fused_rank"] = True
         return result

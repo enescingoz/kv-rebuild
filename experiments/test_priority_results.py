@@ -351,13 +351,13 @@ class VerifiedPaths(unittest.TestCase):
                     )
                     self.assertEqual(round(case["decode_tps"], 3), 0.642)
 
-    def check_live(self, case, baseline, packed, band=4096):
+    def check_live(self, case, baseline, packed, band=4096, rows=65536):
         self.check_path(case, packed, "live_tree" if band else "large_tree")
         for key in ("prompt_sha256", "prompt_tokens", "tokens", "scores"):
             self.assertEqual(case[key], baseline[key])
         self.assertEqual(case["tile_rows"], 16384)
         self.assertEqual(case["prompt_buffers"], 2)
-        self.assertEqual(case["draft_rows_per_head"], [131072, 65536])
+        self.assertEqual(case["draft_rows_per_head"], [2 * rows, rows])
         self.assertEqual(case["band"], band)
         n = case["tokens"]
         history = case["refresh"]
@@ -372,7 +372,7 @@ class VerifiedPaths(unittest.TestCase):
         )
         if not band:
             return
-        layers = 7 * int(n > 131072) + 20 * int(n > 65536)
+        layers = 7 * int(n > 2 * rows) + 20 * int(n > rows)
         for row in history:
             self.assertEqual(row["layers"], layers)
             self.assertEqual(row["selected"], 2 * layers * ((n + band - 1) // band))
@@ -485,3 +485,51 @@ class VerifiedPaths(unittest.TestCase):
                     case["rounds"][0]["nodes"][:20], short["rounds"][0]["nodes"]
                 )
                 self.assertEqual(case["refresh"][0], short["refresh"][0])
+
+    def test_batched_draft_ranking(self):
+        for size, width, prefix, rows in (
+            (65536, 16, "rank", 32768),
+            (130560, 16, "rank", 32768),
+            (N, 16, "rank", 32768),
+            (N, 20, "rank-wide", 65536),
+        ):
+            d, _ = load(f"dynamic/{prefix}-{size}.json")
+            ref, _ = load(f"dynamic/live-{size}.json")
+            for key in ("suite", "manifest_sha256", "reference_sha256", "identity"):
+                self.assertEqual(d[key], ref[key])
+            self.assertLess(
+                d["peak_bytes"], 5_000_000_000 if rows == 32768 else 7_000_000_000
+            )
+            (case,) = d["cases"]
+            self.check_live(
+                case, ref["cases"][0], d.get("packed_bytes", size * 28672), rows=rows
+            )
+            self.assertTrue(case["fused_rank"])
+            self.assertEqual(
+                (case["width"], case["fan"], case["temperature"]), (width, 2, 0.1)
+            )
+            if size == N:
+                self.assertEqual(d["checked_during_prompt"], 1792)
+                self.assertEqual(d["checked_bytes"], d["packed_bytes"])
+                self.assertEqual(d["build_sha256"], ref["build_sha256"])
+
+    def test_batched_rank_boundary(self):
+        d, _ = load(f"dynamic/rank-boundary-{N}.json")
+        baseline, _ = load(f"dynamic/live-boundary-{N}.json")
+        for k in (
+            "suite",
+            "identity",
+            "manifest_sha256",
+            "build_sha256",
+            "reference_sha256",
+            "packed_bytes",
+            "checked_bytes",
+            "checked_during_prompt",
+        ):
+            self.assertEqual(d[k], baseline[k])
+        self.assertEqual(len(d["cases"]), 4)
+        self.assertLess(d["peak_bytes"], 5_000_000_000)
+        for case, ref in zip(d["cases"], baseline["cases"], strict=True):
+            self.assertEqual(case["width"], 16)
+            self.assertTrue(case["fused_rank"])
+            self.check_live(case, ref, d["packed_bytes"], rows=32768)
