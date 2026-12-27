@@ -120,7 +120,18 @@ class EvidenceTest(unittest.TestCase):
         endpoint = read(last, "query")
         lengths = verify(report, direct, initial, endpoint)
         self.assertEqual(lengths[:2], [98304, 131072])
-        self.assertEqual(lengths[-1], last)
+        self.assertEqual(lengths, list(range(98304, 524289, 32768)))
+        self.assertEqual(
+            [r["tile"] for r in report["extensions"]],
+            [2048] * 2 + [512] * 4 + [256] * 8,
+        )
+        for row in report["extensions"]:
+            if row["end"] in (131072, 262144, 524288):
+                result = read(row["end"], "query")
+                self.assertEqual(row["checkpoint_sha256"], result["checkpoint_sha256"])
+                self.assertEqual(row["prefix_sha256"], result["prefix_sha256"])
+        with self.assertRaisesRegex(ValueError, "Unrelated endpoint"):
+            verify(report, direct, initial, read(262144, "query"))
         self.assertEqual(report["extensions"][0]["tile"], 2048)
         self.assertEqual(report["extensions"][1]["tile"], 2048)
         for key in (

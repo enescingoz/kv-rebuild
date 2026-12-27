@@ -4,6 +4,8 @@ Qwen4-35B-A3B answered seven questions about a 524,288-token railway log with **
 
 This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f). The checkpoint is already quantized. We apply no additional weight or KV quantization. We use greedy decoding with thinking off and no draft model.
 
+[Chat with the checkpoint](qwen4-chat.md) · [Recall on ordinary records](qwen4-questions.md) · [Reader comparison](qwen4-readers.md)
+
 ## Results on an M5
 
 | Prefix | Build peak | Query peak | History on disk | Stations | Matched predictions | First token | Decode |
@@ -21,8 +23,9 @@ This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggin
 ## What matched?
 
 - **65K from scratch** · The installed language model evaluated the same input in 2,048-token chunks with all experts and full caches, staging one layer at a time. All 65,536 input IDs, 112 cached tensors across 40 layers, and 536,870,912 final hidden values matched. One question also matched all five steps of this run. [Direct control](../runs/qwen4/65536/direct.json) · [Candidate prefix](../runs/qwen4/65536/prefix.json)
-- **262K prefix** · The control recomputed six 32,768-token segments from the checked 65K anchor. It used the standard cache and rebuilt the pooled index from raw keys at each boundary. The first two segments used all 2,048 query rows together. Later segments used 512 rows at a time. Each row scored every block. All 112 cache tensors matched at every boundary, along with the final hidden row at every position. [Recomputation record](../runs/qwen4/chain.json)
-- **Continuations through 524K** · A separate reader loaded full-width KV and all experts, rebuilt pooled keys from the raw index and checked the next token at every emitted prefix, including stops. It matched all greedy IDs, final hidden rows and logits. The 524K check covers 5,463,040 logits and 180,224 hidden values. It shares the saved prefix. Recomputing that prefix beyond 262K is still in progress.
+- **512K prefix** · The control recomputed 14 segments of 32,768 tokens after the checked 65K anchor. Each segment reused only its checked predecessor. The reference used standard caches, rebuilt pooled keys from raw keys and scored the entire index for each query row. Its first two segments used 2,048 rows at once, the next four used 512 and the last eight used 256. [Recomputation record](../runs/qwen4/chain.json)
+- **Matches** · All 112 state tensors matched at every boundary. The final hidden rows matched at all 524,288 positions, covering 4,294,967,296 values including the direct anchor. The separate recomputation process peaked at 5.05 GB.
+- **Continuations through 524K** · A separate reader loaded full-width KV and all experts, rebuilt pooled keys from the raw index and checked the next token at every emitted prefix, including stops. It matched all greedy IDs, final hidden rows and logits. The 524K check covers 5,463,040 logits and 180,224 hidden values. This test starts at the verified snapshot.
 - **Failure caught** · Starting the first question at position zero after reopening kept the station name correct while changing the hidden states and logits. The reader now passes absolute positions explicitly.
 
 ## How it works
@@ -53,7 +56,7 @@ D=runs/qwen4/65536
 python -m qwen4_lowram.audit --query "$D/query.json" --reference "$D/reference.json" \
   --direct "$D/direct.json" --prefix-evidence "$D/prefix.json"
 python -m qwen4_lowram.certificate --certificate runs/qwen4/chain.json \
-  --direct "$D/direct.json" --initial "$D/prefix.json" --query runs/qwen4/262144/query.json
+  --direct "$D/direct.json" --initial "$D/prefix.json" --query runs/qwen4/524288/query.json
 ```
 
 ## Repeat on Apple Silicon
@@ -97,11 +100,13 @@ build --through 262144 --grouped
 probe 262144 emerald coral indigo ivory crimson violet
 python -m qwen4_lowram.chain --model "$M" --root "$R" --direct "$R/direct.json" \
   --output "$R/chain.json" --through 262144 --tile 512
-python -m qwen4_lowram.certificate --root "$R" --source "$R/chain.json" \
-  --certificate "$R/certificate.json" --direct "$R/direct.json" \
-  --initial "$R/prefix.json" --query "$R/query-262144.json"
 build --through 524288 --grouped
 probe 524288 emerald coral indigo ivory crimson violet silver
+python -m qwen4_lowram.chain --model "$M" --root "$R" --direct "$R/direct.json" \
+  --output "$R/chain.json" --through 524288 --tile 256
+python -m qwen4_lowram.certificate --root "$R" --source "$R/chain.json" \
+  --certificate "$R/certificate.json" --direct "$R/direct.json" \
+  --initial "$R/prefix.json" --query "$R/query-524288.json"
 ```
 
 Use only trusted local checkpoints. Fresh runs write their own timing metadata and checkpoint hashes. Use the output digests when comparing runs. The direct control intentionally holds more memory. Disk contention and OS caching affect timings.
