@@ -4,15 +4,15 @@ At **131,072 tokens**, the parallel reader used **3.14 GB** of peak process memo
 
 ## Short answers on the same Mac
 
-| Prefix | Reader and results | Peak RAM | First token | Decode | GPU busy |
-| ---: | :--- | ---: | ---: | ---: | ---: |
-| 65,536 | [oMLX](../runs/qwen4/65536/omlx.json) | 9.64 GB | 0.56 s | 7.11 tok/s | 76% |
-| 65,536 | [KV Rebuild](../runs/qwen4/65536/rebuild.json) | 3.09 GB | 0.88 s | 3.42 tok/s | 65% |
-| 131,072 | [oMLX](../runs/qwen4/131072/omlx.json) | 11.35 GB | 0.61 s | 5.96 tok/s | 75% |
-| 131,072 | [KV Rebuild](../runs/qwen4/131072/rebuild.json) | 3.14 GB | 0.69 s | 4.94 tok/s | 54% |
-| 262,144 | [oMLX](../runs/qwen4/262144/omlx.json) | 14.77 GB | 1.09 s | 3.38 tok/s | 64% |
-| 262,144 | [KV Rebuild](../runs/qwen4/262144/rebuild.json) | 3.28 GB | 0.79 s | 4.41 tok/s | 55% |
-| 524,288 | [KV Rebuild](../runs/qwen4/524288/rebuild.json) | 3.55 GB | 0.95 s | 3.27 tok/s | 68% |
+| Prefix | Reader and results | Peak RAM | MLX peak | First token | Decode | GPU busy |
+| ---: | :--- | ---: | ---: | ---: | ---: | ---: |
+| 65,536 | [oMLX](../runs/qwen4/65536/omlx.json) | 9.64 GB | 9.39 GB | 0.56 s | 7.11 tok/s | 76% |
+| 65,536 | [KV Rebuild](../runs/qwen4/65536/rebuild.json) | 3.09 GB | 2.85 GB | 0.88 s | 3.42 tok/s | 65% |
+| 131,072 | [oMLX](../runs/qwen4/131072/omlx.json) | 11.35 GB | 11.12 GB | 0.61 s | 5.96 tok/s | 75% |
+| 131,072 | [KV Rebuild](../runs/qwen4/131072/rebuild.json) | 3.14 GB | 2.90 GB | 0.69 s | 4.94 tok/s | 54% |
+| 262,144 | [oMLX](../runs/qwen4/262144/omlx.json) | 14.77 GB | 14.59 GB | 1.09 s | 3.38 tok/s | 64% |
+| 262,144 | [KV Rebuild](../runs/qwen4/262144/rebuild.json) | 3.28 GB | 3.04 GB | 0.79 s | 4.41 tok/s | 55% |
+| 524,288 | [KV Rebuild](../runs/qwen4/524288/rebuild.json) | 3.55 GB | 3.33 GB | 0.95 s | 3.27 tok/s | 68% |
 
 - **Memory** fell by 68–78% across the three paired tests. Speed varied. At 131K, both readers finished at about 2.8 visible tokens/s including question processing and the stop.
 - **Parity** held for 19, 25 and 28 predictions per pass at 65K, 131K and 262K. These are repeated short, synthetic questions. Only KV Rebuild was timed at 524K, where it matched all 22 steps of the [independent continuation check](../runs/qwen4/524288/reference.json).
@@ -23,10 +23,10 @@ At **131,072 tokens**, the parallel reader used **3.14 GB** of peak process memo
 
 To isolate what changing the KV layout does, we kept the same parallel expert reader in both runs. Both matched the [model control](../runs/qwen4/131072/long/reference.json) on **80/80 predictions**, **19,865,600 logits** and **655,360 hidden values**.
 
-| Historical KV | Peak RAM | First token | Decode | Disk reads during the pass |
-| :--- | ---: | ---: | ---: | ---: |
-| [All resident](../runs/qwen4/131072/long/full.json) | 6.67 GB | 2.56 s | 3.21 tok/s | 5.87 GB |
-| [Selected from disk](../runs/qwen4/131072/long/rebuild.json) | 3.41 GB | 1.73 s | 4.77 tok/s | 0.00 GB |
+| Historical KV | Peak RAM | MLX peak | First token | Decode | Disk reads during the pass |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| [All resident](../runs/qwen4/131072/long/full.json) | 6.67 GB | 6.52 GB | 2.56 s | 3.21 tok/s | 5.87 GB |
+| [Selected from disk](../runs/qwen4/131072/long/rebuild.json) | 3.41 GB | 3.19 GB | 1.73 s | 4.77 tok/s | 0.00 GB |
 
 - The OS served the second selected pass from cache. The first read 6.18 GB and decoded at 4.01 tok/s. A [separate run](../runs/qwen4/131072/long/query.json) reached 3.01 tok/s. These measurements depend on file cache and disk activity.
 - The model started its training note with an irrelevant “Must call tool” line. Matching its output does not establish answer quality. Generation stopped at the 80-token limit.
@@ -36,7 +36,7 @@ To isolate what changing the KV layout does, we kept the same parallel expert re
 
 - Run each engine in a fresh process. Load the same prefix once. Ask the same questions twice, resetting the suffix for every request. Both passes are saved. The tables show the second.
 - First-token time includes the question after setup. Decode covers visible tokens after the first and excludes stops. One-token answers have no decode rate. The short-answer columns are medians.
-- Peak RAM is the lifetime process footprint in decimal GB, including setup and MLX. System file cache is separate. GPU busy is average **device-wide** utilization sampled about every 250 ms, including any other work.
+- Peak RAM is the lifetime process footprint in decimal GB, including setup and MLX. MLX peak measures active MLX allocations in the same unified memory. These two peaks can occur at different times. Do not add them. System file cache is separate. GPU busy is average **device-wide** utilization sampled about every 250 ms, including any other work.
 - The 131K resident **estimate** is 24.18 GB if all 18.12 GB of experts, 2.89 GB of shared text weights and 3.17 GB of history stay in RAM. It excludes the 12.80 GB n-gram table, model components unused by text generation and allocator overhead. The oMLX measurements use partial expert residency.
 
 ## Reproduce

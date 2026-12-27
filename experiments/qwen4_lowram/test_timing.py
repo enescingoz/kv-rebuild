@@ -102,7 +102,7 @@ class SavedComparisonTest(TestCase):
                     row = pair[1]
                     title = "oMLX" if mode == "omlx" else "KV Rebuild"
                     self.assertIn(
-                        f"| {n:,} | [{title}](../runs/qwen4/{n}/{mode}.json) | {data['peak_process_bytes'] / 1e9:.2f} GB | {row['first_s']:.2f} s | {row['decode_tok_s']:.2f} tok/s | {row['device_busy_percent']:.0f}% |",
+                        f"| {n:,} | [{title}](../runs/qwen4/{n}/{mode}.json) | {data['peak_process_bytes'] / 1e9:.2f} GB | {data['peak_mlx_bytes'] / 1e9:.2f} GB | {row['first_s']:.2f} s | {row['decode_tok_s']:.2f} tok/s | {row['device_busy_percent']:.0f}% |",
                         lines,
                     )
 
@@ -128,7 +128,7 @@ class SavedComparisonTest(TestCase):
             self.assertEqual([row["bit_exact"] for row in rows], [80, 80])
             row = rows[1]
             self.assertIn(
-                f"| [{title}](../runs/qwen4/131072/long/{mode}.json) | {sample['peak_process_bytes'] / 1e9:.2f} GB | {row['first_s']:.2f} s | {row['decode_tok_s']:.2f} tok/s | {row['disk_read_gb']:.2f} GB |",
+                f"| [{title}](../runs/qwen4/131072/long/{mode}.json) | {sample['peak_process_bytes'] / 1e9:.2f} GB | {sample['peak_mlx_bytes'] / 1e9:.2f} GB | {row['first_s']:.2f} s | {row['decode_tok_s']:.2f} tok/s | {row['disk_read_gb']:.2f} GB |",
                 lines,
             )
         with self.assertRaisesRegex(ValueError, "Answer changed"):
