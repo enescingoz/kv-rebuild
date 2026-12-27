@@ -34,6 +34,8 @@ This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggin
 
 ## Parallel reader
 
+[Compare memory, speed and GPU activity](qwen4-readers.md) · At 524K, the parallel reader reduced peak process memory to **3.55 GB** and matched all 22 steps.
+
 Add `--workers 4` to the query command to read selected KV blocks and routed expert rows directly into reusable MLX buffers. This also reads only the input embeddings needed for the question and reuses the evaluated index prefix. The model files and the saved prefix stay unchanged.
 
 - macOS and Command Line Tools for Xcode are required for this option. The reader compiles [the gather code](../experiments/qwen4_lowram/gather.c) in a private temporary directory.

@@ -1,0 +1,73 @@
+# Qwen4 reader comparison
+
+At **131,072 tokens**, the parallel reader used **3.14 GB** of peak process memory. The oMLX control used **11.35 GB**. Both produced the same 25 greedy predictions, hidden states and logits on five station questions.
+
+## Short answers on the same Mac
+
+| Prefix | Reader and results | Peak RAM | First token | Decode | GPU busy |
+| ---: | :--- | ---: | ---: | ---: | ---: |
+| 65,536 | [oMLX](../runs/qwen4/65536/omlx.json) | 9.64 GB | 0.56 s | 7.11 tok/s | 76% |
+| 65,536 | [KV Rebuild](../runs/qwen4/65536/rebuild.json) | 3.09 GB | 0.88 s | 3.42 tok/s | 65% |
+| 131,072 | [oMLX](../runs/qwen4/131072/omlx.json) | 11.35 GB | 0.61 s | 5.96 tok/s | 75% |
+| 131,072 | [KV Rebuild](../runs/qwen4/131072/rebuild.json) | 3.14 GB | 0.69 s | 4.94 tok/s | 54% |
+| 262,144 | [oMLX](../runs/qwen4/262144/omlx.json) | 14.77 GB | 1.09 s | 3.38 tok/s | 64% |
+| 262,144 | [KV Rebuild](../runs/qwen4/262144/rebuild.json) | 3.28 GB | 0.79 s | 4.41 tok/s | 55% |
+| 524,288 | [KV Rebuild](../runs/qwen4/524288/rebuild.json) | 3.55 GB | 0.95 s | 3.27 tok/s | 68% |
+
+- **Memory** fell by 68–78% across the three paired tests. Speed varied. At 131K, both readers finished at about 2.8 visible tokens/s including question processing and the stop.
+- **Parity** held for 19, 25 and 28 predictions per pass at 65K, 131K and 262K. These are repeated short, synthetic questions. Only KV Rebuild was timed at 524K, where it matched all 22 steps of the [independent continuation check](../runs/qwen4/524288/reference.json).
+- **oMLX control** uses the installed 0.8.5 expert offloader with 64 of 256 slots per layer and all historical KV in memory. This tests the text engine directly, with the server, vision and speculative decoding excluded.
+- **KV Rebuild** reads selected historical blocks and routed expert rows into reusable buffers. Both readers use the same quantized [checkpoint](../runs/qwen4/checkpoint.json), native sparse attention, disk-backed n-gram table and greedy decoding.
+
+## An 80-token answer at 131K
+
+To isolate what changing the KV layout does, we kept the same parallel expert reader in both runs. Both matched the [model control](../runs/qwen4/131072/long/reference.json) on **80/80 predictions**, **19,865,600 logits** and **655,360 hidden values**.
+
+| Historical KV | Peak RAM | First token | Decode | Disk reads during the pass |
+| :--- | ---: | ---: | ---: | ---: |
+| [All resident](../runs/qwen4/131072/long/full.json) | 6.67 GB | 2.56 s | 3.21 tok/s | 5.87 GB |
+| [Selected from disk](../runs/qwen4/131072/long/rebuild.json) | 3.41 GB | 1.73 s | 4.77 tok/s | 0.00 GB |
+
+- The OS served the second selected pass from cache. The first read 6.18 GB and decoded at 4.01 tok/s. A [separate run](../runs/qwen4/131072/long/query.json) reached 3.01 tok/s. These measurements depend on file cache and disk activity.
+- The model started its training note with an irrelevant “Must call tool” line. Matching its output does not establish answer quality. Generation stopped at the 80-token limit.
+- The [oMLX expert control](../runs/qwen4/131072/long/omlx.json) produced different wording on the longer prompt. We exclude it from the identical-output comparison. The [shorter prompts with all KV resident](../runs/qwen4/131072/full.json) also matched the reference when using KV Rebuild’s expert reader.
+
+## How to read the numbers
+
+- Run each engine in a fresh process. Load the same prefix once. Ask the same questions twice, resetting the suffix for every request. Both passes are saved. The tables show the second.
+- First-token time includes the question after setup. Decode covers visible tokens after the first and excludes stops. One-token answers have no decode rate. The short-answer columns are medians.
+- Peak RAM is the lifetime process footprint in decimal GB, including setup and MLX. System file cache is separate. GPU busy is average **device-wide** utilization sampled about every 250 ms, including any other work.
+- The 131K resident **estimate** is 24.18 GB if all 18.12 GB of experts, 2.89 GB of shared text weights and 3.17 GB of history stay in RAM. It excludes the 12.80 GB n-gram table, model components unused by text generation and allocator overhead. The oMLX measurements use partial expert residency.
+
+## Reproduce
+
+First [build the prefixes](qwen4.md#repeat-on-apple-silicon). Use the same runtime plus oMLX 0.8.5 for the oMLX control. Use your own saved query paths for rebuilt checkpoints. The comparison checks the checkpoint hash.
+
+```bash
+export PYTHONPATH=experiments
+python -m unittest qwen4_lowram.test_timing tests.test_qwen4_lowram
+D=runs/qwen4/131072
+python -m qwen4_lowram.timing "$D/query.json" "$D/omlx.json" "$D/rebuild.json"
+python -m qwen4_lowram.timing "$D/long/query.json" "$D/long/full.json" "$D/long/rebuild.json"
+python -m qwen4_lowram.timing --show-differences "$D/long/query.json" "$D/long/omlx.json"
+
+# Same M and R as the prefix build. Each call starts a fresh process.
+compare() {
+  python -m qwen4_lowram.compare --model "$M" --root "$R" --rounds 2 \
+    --prompts "$R/query-$1.json" --engine "$2" --workers "$3" \
+    --output "$R/$2-$1.json"
+}
+compare 131072 omlx 0
+compare 131072 rebuild 4
+compare 131072 full 4
+
+python -m qwen4_lowram.query --model "$M" --root "$R" --at 131072 --workers 4 \
+  --question "Write a 120-word training note for a new dispatcher. Explain how to read the timestamps, city pairs, platform numbers, and status notes in this log. Write in full sentences. Use plain English." \
+  --limit 80 --output "$R/query-long.json"
+compare long full 4
+compare long rebuild 4
+compare long omlx 0
+python -m qwen4_lowram.reference --model "$M" --root "$R" --verify "$R/query-long.json" \
+  --output "$R/ref-long.json"
+python -m qwen4_lowram.audit --root "$R" --query "$R/query-long.json" --reference "$R/ref-long.json"
+```
