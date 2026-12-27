@@ -1,6 +1,7 @@
 """Stream Qwen4 replies after a stored text prefix and carry KV across turns."""
 
 import argparse
+import os
 import resource
 import sys
 import time
@@ -12,7 +13,8 @@ import mlx.core as mx
 from footprint import peak_bytes
 
 from .corpus import LIMIT, encoder
-from .history import LAYERS, report_path, save_json, sha
+from .document import completed, decode_document
+from .history import LAYERS, read_tokens, report_path, save_json, sha
 from .metrics import DeviceSamples, disk_read_bytes
 from .query import add_reader_options, reader, run
 from .reader import selected_attention
@@ -46,7 +48,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", type=Path, required=True)
     p.add_argument("--root", type=Path, required=True)
-    p.add_argument("--at", type=int, default=524288)
+    p.add_argument(
+        "--at", type=int, help="Benchmark length, default 524288. Omit for a saved file"
+    )
     p.add_argument("--workers", type=int, default=4)
     p.add_argument(
         "--limit",
@@ -83,6 +87,7 @@ def main():
     add_reader_options(p)
     p.set_defaults(index=None)
     args = p.parse_args()
+    os.umask(0o077)
     if args.index is None:
         args.index = "fused" if args.mtp else "native"
     if args.mtp and (args.index != "fused" or not args.workers):
@@ -98,6 +103,12 @@ def main():
     tic = time.perf_counter()
     mx.set_cache_limit(args.scratch_mib << 20)
     enc = encoder(args.model)
+    record = completed(args.root, at=args.at)
+    if record is not None:
+        decode_document(enc, read_tokens(args.root, record), record["document"])
+        args.at = record["count"]
+    elif args.at is None:
+        args.at = 524288
     store, network, source = reader(
         args.model,
         args.root,

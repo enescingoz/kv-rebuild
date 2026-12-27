@@ -39,6 +39,12 @@ def check_chain(root, n):
     end = n
     latest = read_report(root, n)
     ids = read_tokens(root, latest["tokens"])
+    document = latest["tokens"].get("document")
+    if document is not None:
+        require(
+            document["positions"] == n and document["tape_sha256"] == sha(ids),
+            "Incomplete document",
+        )
     require(len(ids) == n, "Wrong archive length")
     hidden = {}
     segments = 0
@@ -54,7 +60,13 @@ def check_chain(root, n):
             "Mixed checkpoint revisions",
         )
         require(
-            not start % CHUNK and (not end % CHUNK or end == MAX_PREFIX),
+            not start % CHUNK
+            and (
+                not end % CHUNK
+                or end == MAX_PREFIX
+                or (document is not None and end == n and end % 4 == 0)
+            )
+            and manifest["tokens"].get("document") == document,
             "Bad checkpoint boundary",
         )
         require(

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import tempfile
 import zlib
 from pathlib import Path
 
@@ -24,19 +25,23 @@ def sha(data):
 
 def replace(path, data):
     path = Path(path)
-    temp = path.with_name(path.name + ".tmp")
-    with temp.open("wb") as f:
-        f.write(data)
-        f.flush()
-        os.fsync(f.fileno())
-    temp.replace(path)
+    # A predictable sidecar could overwrite an existing notes.txt.tmp.
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as f:
+        temp = Path(f.name)
+        try:
+            f.write(data)
+            f.flush()
+            os.fsync(f.fileno())
+            temp.replace(path)
+        finally:
+            temp.unlink(missing_ok=True)
 
 
 def save_json(path, item):
     replace(path, (json.dumps(item, indent=2, sort_keys=True) + "\n").encode())
 
 
-def tokens(root, ids):
+def tokens(root, ids, *, document=None):
     """Persist the actual prefix only. A digest covers the original uint32 bytes."""
     ids = np.ascontiguousarray(ids, dtype="<u4")
     if ids.ndim != 1 or not 0 < len(ids) <= MAX_PREFIX or int(ids.max()) >= 248320:
@@ -44,6 +49,9 @@ def tokens(root, ids):
     data = zlib.compress(ids.tobytes(), level=6)
     dest = Path(root) / f"ids-{len(ids)}.zlib"
     result = {"sha256": sha(ids), "count": len(ids), "bytes": len(data), "seed": SEED}
+    if document is not None:
+        result.pop("seed")
+        result["document"] = document
     if dest.exists():
         if dest.read_bytes() != data:
             raise ValueError("Conflicting history at same length")

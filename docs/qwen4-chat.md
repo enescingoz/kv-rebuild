@@ -14,6 +14,22 @@ python -m qwen4_lowram.chat --model "$M" --root "$R" --at 524288
 - **Limits.** One conversation per process. Greedy decoding with thinking off. Each reply has a default limit of 256 predictions, including the stop. A reply cut off by the limit still becomes part of the conversation. The model accepts at most 1,048,576 total positions.
 - **Timing.** Setup opens the checkpoint. The CLI measures time to the first token from submission, including input tokenization. Decode speed covers visible tokens after the first and excludes the stop. The terminal prints the lifetime peak process footprint in decimal GB. System file cache is separate.
 
+## Chat with a local text file
+
+Use the [same model and Python setup](qwen4.md#repeat-on-apple-silicon). Pick an empty, private directory for each document. The saved token IDs can reproduce the original text.
+
+```bash
+export PYTHONPATH=experiments
+R="$HOME/.cache/kv-rebuild/notes"
+python -m qwen4_lowram.build --model "$M" --root "$R" --file notes.txt --grouped
+python -m qwen4_lowram.chat --model "$M" --root "$R" --index fused --expert-slots 32 --scratch-mib 384
+```
+
+- **First run** · Read the entire UTF-8 file as ordinary text. The prefix includes 16 chat tokens and up to three separating line breaks so the last four-token block is complete. The builder accepts 4,096 to 1,000,000 framed positions and refuses to truncate. It reserves 50 GB of free disk by default.
+- **Later** · Run only the chat command to reopen the document. An interrupted build resumes at the last checkpoint with the same file. Changed input needs a new directory.
+- **Restore** · `python -m qwen4_lowram.document --model "$M" --root "$R" --output recovered.txt` verifies the original bytes and writes to a new path. Check with `cmp notes.txt recovered.txt`.
+- **Privacy** · The archive contains recoverable text. Keep it private. The chat process discards new turns on exit unless you ask for a transcript with `--output`.
+
 ## Four turns at 524,288 tokens
 
 The model found Portland in the log, repeated a new shift code, drafted a handover and remembered the code after the handover hit its 160-token limit. **All 176 predictions** in each run matched the [full-cache reference](../runs/qwen4/524288/chat/reference.json), including every hidden row and logit digest. The [audit](../runs/qwen4/524288/chat/audit.json) covers this conversation. The [harder recall test](qwen4.md) includes missed answers.

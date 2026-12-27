@@ -16,6 +16,7 @@ import numpy as np
 from footprint import peak_bytes
 
 from .corpus import MAX_PREFIX, encoder, history
+from .document import encode_document
 from .history import (
     CHUNK,
     previous,
@@ -64,7 +65,9 @@ def recurrent(i, snapshot):
     return cache
 
 
-def part(st, root, ids, start, end, tile, compare=False, grouped=False):
+def part(
+    st, root, ids, start, end, tile, compare=False, grouped=False, *, document=None
+):
     tic = time.perf_counter()
     before = st.read
     previous_report = read_report(root, start) if start else None
@@ -72,7 +75,7 @@ def part(st, root, ids, start, end, tile, compare=False, grouped=False):
         read_tokens(root, previous_report["tokens"]), ids[:start]
     ):
         raise ValueError("Prefix changed on resume")
-    tape = tokens(root, ids[:end])
+    tape = tokens(root, ids[:end], document=document)
     snapshot = get_recurrent(root, start)
     result = {}
     log("begin", start, end, "tile", tile)
@@ -169,15 +172,20 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", type=Path, required=True)
     p.add_argument("--root", type=Path, required=True)
-    p.add_argument("--through", type=int, required=True)
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--through", type=int, help="Railway log benchmark length")
+    source.add_argument(
+        "--file", type=Path, help="Entire UTF-8 document for local chat"
+    )
     p.add_argument("--segment", type=int, default=32768)
     p.add_argument("--grouped", action="store_true")
     p.add_argument("--tile", type=int, default=128)
     p.add_argument("--reserve-gb", type=int, default=50)
     p.add_argument("--state-digests", action="store_true")
     args = p.parse_args()
-    if not 0 < args.through <= MAX_PREFIX or (
-        args.through != MAX_PREFIX and args.through % CHUNK
+    if args.through is not None and (
+        not 0 < args.through <= MAX_PREFIX
+        or (args.through != MAX_PREFIX and args.through % CHUNK)
     ):
         p.error("Target must be 1M or a positive multiple of 2048 below 1M")
     if (
@@ -188,16 +196,35 @@ def main():
         or args.reserve_gb < 0
     ):
         p.error("Invalid segment, tile or reserve")
+    document = None
+    if args.file:
+        # Keep a personal archive private and reject oversized inputs before
+        # any checkpoint write. A raw path is never saved in its manifest.
+        os.umask(0o077)
+        ids, document = encode_document(encoder(args.model), args.file.read_bytes())
+        args.through = len(ids)
+        log("source tokens", document["tokens"], "framed length", args.through)
     root = args.root
-    root.mkdir(parents=True, exist_ok=True)
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
     mx.set_cache_limit(16 << 20)
     with exclusive(root):
         start = previous(root)
+        if start:
+            old = read_report(root, start)["tokens"]
+            if old.get("document") != document:
+                raise ValueError(
+                    "Different input. Use a separate --root for each document"
+                )
+            if document is not None and not np.array_equal(
+                read_tokens(root, old), ids[:start]
+            ):
+                raise ValueError("Saved document prefix changed")
         if start >= args.through:
             log("already at", start)
             return
-        ids, anchors = history(encoder(args.model), args.through)
-        log("anchors", anchors)
+        if document is None:
+            ids, anchors = history(encoder(args.model), args.through)
+            log("anchors", anchors)
         st = Store(args.model, root)
         try:
             while start < args.through:
@@ -218,6 +245,7 @@ def main():
                     args.tile,
                     args.state_digests,
                     args.grouped,
+                    document=document,
                 )
                 start = end
                 gc.collect()
