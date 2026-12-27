@@ -93,6 +93,60 @@ class LiveSelection(unittest.TestCase):
 
 
 class WideArithmetic(unittest.TestCase):
+    def test_processor_tiles_keep_fp32_carries(self):
+        try:
+            check_backend()
+        except RuntimeError as exc:
+            self.skipTest(str(exc))
+        rng = np.random.default_rng(894)
+
+        def arr(*shape):
+            return mx.array(rng.standard_normal(shape, dtype=np.float32)).astype(
+                mx.bfloat16
+            )
+
+        q = arr(12, 6, 128)
+        k, v = arr(131104, 128), arr(131104, 128)
+        tk, tv = arr(12, 48, 128), arr(12, 48, 128)
+        lengths = mx.array([1 + 3 * i for i in range(12)], mx.int32)
+
+        def calculate(size):
+            part = feed_tiles(
+                q,
+                k[:-32],
+                v[:-32],
+                tk,
+                tv,
+                lengths,
+                None,
+                False,
+                single_exp=True,
+                tile_rows=size,
+            )
+            out = feed_tiles(
+                q,
+                k[-32:],
+                v[-32:],
+                tk,
+                tv,
+                lengths,
+                part,
+                True,
+                single_exp=True,
+                tile_rows=size,
+            )
+            mx.eval(part, out)
+            return [np.asarray(y.view(mx.uint32)) for y in part], raw(out)
+
+        expected, y = calculate(16384)
+        for size in (65536, 131072):
+            states, z = calculate(size)
+            for a, b in zip(states, expected, strict=True):
+                np.testing.assert_array_equal(a, b)
+            np.testing.assert_array_equal(y, z)
+        with self.assertRaises(ValueError):
+            calculate(63)
+
     def test_single_exponential_preserves_each_candidate(self):
         try:
             check_backend()

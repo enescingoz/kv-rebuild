@@ -21,7 +21,7 @@ from packed_archive import HEAD_ROW, segment_path
 from prefetch_head import PrefetchHead
 from priority_cache import prepare
 from priority_verify import PriorityReader
-from segment_metal import TILE, feed, feed_tiles
+from segment_metal import TILE, TILE_CHOICES, feed, feed_tiles
 from staged_dense import decoder, head
 from unified_head import read_into
 
@@ -70,10 +70,10 @@ class SegmentRing:
         tracker=None,
         bank=None,
         table_verify=False,
+        tile_rows=TILE,
     ):
-        self.feed = feed_tiles if tiled else feed
-        if large:
-            self.feed = partial(feed_tiles, single_exp=True)
+        self.single_exp = large
+        self.feed = feed
         self.tracker, self.bank = tracker, bank
         self.archive = archive
         self.pool = pool
@@ -109,6 +109,16 @@ class SegmentRing:
         )
         self.index = len(self.parts)
         self.wait_s = 0.0
+        if tiled or large:
+            self.set_tile_rows(tile_rows)
+
+    def set_tile_rows(self, tile_rows):
+        """Select a tile length between complete scans, never during one."""
+        if self.pending or self.index != len(self.parts) or self.first is not None:
+            raise RuntimeError("Finish verification before changing tile size")
+        if tile_rows not in TILE_CHOICES:
+            raise ValueError("Unsupported Metal tile length")
+        self.feed = partial(feed_tiles, single_exp=self.single_exp, tile_rows=tile_rows)
 
     def _fill(self, slot):
         if self.index == len(self.parts):
@@ -274,7 +284,11 @@ class SegmentReader(PriorityReader):
         band=0,
         rank_rows=0,
         table_verify=False,
+        tile_rows=None,
     ):
+        if tile_rows is not None and tile_rows not in TILE_CHOICES:
+            raise ValueError("Unsupported Metal tile length")
+        self.tile_rows = TILE if tile_rows is None else tile_rows
         if rank_rows not in (0, 32768, 65536):
             raise ValueError("Unsupported fused proposal size")
         self.table_verify = table_verify
@@ -289,7 +303,7 @@ class SegmentReader(PriorityReader):
         self.tracker = None
         pipeline = pipeline or large
         self.pipeline = pipeline
-        self.tiled = tiled or pipeline
+        self.tiled = tiled or pipeline or tile_rows is not None
         if len(ids) != archive.size or not 2 <= ahead <= 8:
             raise ValueError("Expected the complete archived prefix")
         self.archive = archive
@@ -355,6 +369,7 @@ class SegmentReader(PriorityReader):
                 tracker=self.tracker,
                 bank=bank,
                 table_verify=self.table_verify,
+                tile_rows=self.tile_rows,
             )
             yield ring
         finally:
@@ -402,7 +417,9 @@ class SegmentReader(PriorityReader):
             read_wait_s=self.wait_s,
         )
         if self.tiled:
-            result.update(method="tiled_tree", tile_rows=TILE, lazy_weights=True)
+            result.update(
+                method="tiled_tree", tile_rows=self.tile_rows, lazy_weights=True
+            )
         if self.pipeline:
             result.update(method="pipeline_tree", prompt_buffers=2)
         if self.large:

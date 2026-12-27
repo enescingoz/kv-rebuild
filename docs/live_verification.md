@@ -84,3 +84,41 @@ python experiments/continuation_reference.py "$cache" "$out/stock.json" --extend
 python experiments/priority_trial.py "$cache" 2097152 "$out/table.json" --extended --control "$out/stock.json" \
   --verify-table --fused-rank 65536 --refresh-band 16384 --width 16 --fan 2 --temperature 0.1
 ```
+
+## How much time does verification take?
+
+The full verifier keeps the 64 attention sums for each query in FP32 between GPU calls. Increasing the number of positions per call reduces dispatches without changing the order of additions. A 131,072-row disk segment needs eight calls at 16K and two at 64K.
+
+**Diagnostic with known inputs.** We supplied the correct continuation from the [independent code run](../runs/dynamic/reference-2097152.json) to remove guessing and rejection costs. Each trial read all 28 layers (45.12 GB) once. The table gives the mean of two runs per setting in [alternating order](../runs/dynamic/verification-cost-2097152.json).
+
+| Known positions in one scan | 16,384 rows per call | 65,536 rows per call |
+|---:|---:|---:|
+| 12 | 8.07 s | 7.98 s |
+| 16 | 9.15 s | 7.75 s |
+| 31 | 18.48 s | 16.28 s |
+
+All 12 scans matched every expected ID and BF16 hidden and logit digest. The process peaked at **4.58 GB**. The 16-position check took almost eight seconds even with every input provided. Improving guesses alone would leave this cost in the current implementation.
+
+**Generation with the larger tiles.** We repeated the [same four requests](../runs/dynamic/tile-extended-2097152.json) without access to the control answers during generation.
+
+| Same four requests | 16K tiles | 64K tiles |
+|---|---:|---:|
+| Tokens/s after first prediction¹ | 0.345 | **0.434** |
+| First prediction after setup¹ | 16.65 s | 16.79 s |
+| Verification per round² | 15.15 s | 11.71 s |
+| Longest gap between releases | 18.16 s | 14.31 s |
+| Time for all four requests, excluding setup | 755.07 s | 605.97 s |
+| Process peak | 6.14 GB | 6.10 GB |
+
+¹ Median across the three newer prompts. ² Median across all 41 verification rounds. Each setting ran once. System load affects timings.
+
+Every branch, live selection and released score matched across both runs. Both read **7.67 GB per prediction** including the prompts. Faster checks left the early stops and poor answers unchanged.
+
+To reproduce, reuse the cache and control above. The cost diagnostic uses the repository's frozen 32-position reference. The generation run opens its 64-position control after finishing all four requests.
+
+```bash
+python experiments/verification_cost.py "$cache" "$out/verification-cost.json"
+python experiments/priority_trial.py "$cache" 2097152 "$out/tile.json" --extended --control "$out/stock.json" \
+  --verify-table --fused-rank 65536 --refresh-band 16384 --width 16 --fan 2 --temperature 0.1 --tile-rows 65536
+PYTHONPATH=experiments python -m unittest test_priority_results
+```

@@ -94,7 +94,12 @@ class RingTests(unittest.TestCase):
             archive = SimpleNamespace(size=4096, root=root, bytes_read=0)
             ring = SegmentRing(archive, pool, SimpleNamespace(attend=None), 2)
             try:
+                with self.assertRaises(ValueError):
+                    ring.set_tile_rows(65537)
+                ring.set_tile_rows(65536)
                 ring.prime(archive, 4096)
+                with self.assertRaises(RuntimeError):
+                    ring.set_tile_rows(16384)
                 with self.assertRaises(RuntimeError):
                     ring.prime(archive, 4096)
                 with self.assertRaises(ValueError):

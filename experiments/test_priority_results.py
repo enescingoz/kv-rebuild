@@ -3,6 +3,7 @@
 import json
 import unittest
 from hashlib import sha256
+from itertools import pairwise
 from pathlib import Path
 from statistics import median
 
@@ -379,6 +380,7 @@ class VerifiedPaths(unittest.TestCase):
         *,
         steps=STEPS,
         table_bytes=0,
+        tile_rows=16384,
     ):
         self.check_path(
             case,
@@ -389,7 +391,7 @@ class VerifiedPaths(unittest.TestCase):
         )
         for key in ("prompt_sha256", "prompt_tokens", "tokens", "scores"):
             self.assertEqual(case[key], baseline[key])
-        self.assertEqual(case["tile_rows"], 16384)
+        self.assertEqual(case["tile_rows"], tile_rows)
         self.assertEqual(case["prompt_buffers"], 2)
         self.assertEqual(case["draft_rows_per_head"], [2 * rows, rows])
         self.assertEqual(case["band"], band)
@@ -675,3 +677,110 @@ class VerifiedPaths(unittest.TestCase):
             ],
             [7, 3, 9, 7],
         )
+
+    def test_known_path_cost_cannot_be_mistaken_for_generation(self):
+        report, _ = load(f"dynamic/verification-cost-{N}.json")
+        ref, expected = load(f"dynamic/reference-{N}.json")
+        self.assertEqual(report["tokens"], N)
+        self.assertEqual(report["method"], "verification_only_known_inputs")
+        self.assertEqual(report["reference_sha256"], expected)
+        self.assertGreater(report["setup_s"], 0)
+        self.assertTrue(0 < report["process_peak_bytes"] < 7_000_000_000)
+        self.assertNotIn("decode_tps", report)
+        # Both tile sizes get an early and late trial. Each trial uses the
+        # same input chain. Each score predicts the following token.
+        a, b = 16384, 65536
+        schedule = [
+            (width, tile)
+            for width, tiles in ((16, (a, b)), (12, (b, a)), (31, (a, b)))
+            for tile in (*tiles, *reversed(tiles))
+        ]
+        for row, (w, tile) in zip(report["measurements"], schedule, strict=True):
+            self.assertEqual((row["known_inputs"], row["tile_rows"]), (w, tile))
+            self.assertEqual(row["packed_read"], ref["packed_bytes"])
+            self.assertTrue(0 <= row["wait_s"] < row["seconds"])
+            self.assertEqual(
+                row["scores_sha256"],
+                sha256(
+                    json.dumps(ref["scores"][1 : 1 + w], sort_keys=True).encode()
+                ).hexdigest(),
+            )
+            self.assertNotIn("decode_tps", row)
+
+        for width, expected_times in (
+            (12, [8.07, 7.98]),
+            (16, [9.15, 7.75]),
+            (31, [18.48, 16.28]),
+        ):
+            self.assertEqual(
+                [
+                    round(
+                        median(
+                            r["seconds"]
+                            for r in report["measurements"]
+                            if r["known_inputs"] == width and r["tile_rows"] == size
+                        ),
+                        2,
+                    )
+                    for size in (16384, 65536)
+                ],
+                expected_times,
+            )
+
+    def test_wider_tiles_preserve_256_scores_and_all_41_trees(self):
+        small, _ = load(f"dynamic/table-extended-{N}.json")
+        report, _ = load(f"dynamic/tile-extended-{N}.json")
+        for key in (
+            "identity",
+            "build_sha256",
+            "manifest_sha256",
+            "packed_bytes",
+            "suite",
+            "reference_sha256",
+            "checked_during_prompt",
+            "checked_bytes",
+        ):
+            self.assertEqual(report[key], small[key])
+        self.assertTrue(0 < report["peak_bytes"] < 7_000_000_000)
+        self.assertGreater(report["setup_s"], 0)
+        for case, old in zip(report["cases"], small["cases"], strict=True):
+            self.check_live(
+                case,
+                old,
+                report["packed_bytes"],
+                band=16384,
+                steps=64,
+                table_bytes=1_618_679_108,
+                tile_rows=65536,
+            )
+            for key in (
+                "prompt",
+                "width",
+                "fan",
+                "temperature",
+                "fused_rank",
+                "table_bytes",
+                "dictionary_entries",
+                "sample_sha256",
+                "table_verification",
+                "refresh",
+            ):
+                self.assertEqual(case[key], old[key])
+            for a, b in zip(case["rounds"], old["rounds"], strict=True):
+                for field in ("nodes", "chosen", "released"):
+                    self.assertEqual(a[field], b[field])
+        self.assertEqual(sum(len(c["rounds"]) for c in report["cases"]), 41)
+        fresh = report["cases"][1:]
+        self.assertEqual(round(median(c["decode_tps"] for c in fresh), 3), 0.434)
+        self.assertEqual(round(median(c["first_s"] for c in fresh), 2), 16.79)
+        self.assertEqual(round(report["peak_bytes"] / 1e9, 2), 6.10)
+        cases = report["cases"]
+        self.assertEqual(round(sum(c["total_s"] for c in cases), 2), 605.97)
+        self.assertEqual(
+            round(median(r["verify_s"] for c in cases for r in c["rounds"]), 2), 11.71
+        )
+        gaps = []
+        for c in cases:
+            times = [c["first_s"]] + [row["emitted_s"] for row in c["rounds"]]
+            gaps.extend(b - a for a, b in pairwise(times))
+        self.assertEqual(round(max(gaps), 2), 14.31)

@@ -177,9 +177,12 @@ def feed(q, k, v, tk, tv, lengths, state, final, *, coalesce=False, single_exp=F
 
 
 TILE = 16_384
+TILE_CHOICES = (TILE, 65_536, 131_072)
 
 
-def feed_tiles(q, k, v, tk, tv, lengths, state, final, *, single_exp=False):
+def feed_tiles(
+    q, k, v, tk, tv, lengths, state, final, *, single_exp=False, tile_rows=TILE
+):
     """Separate the disk read size from the GPU working set.
 
     Each tile is an independent launch. MLX evaluates the chain once per
@@ -188,8 +191,10 @@ def feed_tiles(q, k, v, tk, tv, lengths, state, final, *, single_exp=False):
     """
     if k.ndim != 2 or not 0 < k.shape[0] <= 2**21 or k.shape != v.shape:
         raise ValueError("Missing or mismatched KV tile")
-    for start in range(0, k.shape[0], TILE):
-        end = min(start + TILE, k.shape[0])
+    if tile_rows not in TILE_CHOICES:
+        raise ValueError("Unsupported Metal tile length")
+    for start in range(0, k.shape[0], tile_rows):
+        end = min(start + tile_rows, k.shape[0])
         state = feed(
             q,
             k[start:end],

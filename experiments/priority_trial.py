@@ -29,6 +29,7 @@ from native import DEFAULT_MODEL
 from prefix_trial import SOURCES, CheckedPrefix
 from priority_verify import PriorityReader
 from resident_kv import load_qwen
+from segment_metal import TILE_CHOICES
 
 
 def validate(report, control):
@@ -103,6 +104,7 @@ def trial(
     band=0,
     rank_rows=0,
     table_verify=False,
+    tile_rows=None,
 ):
     pipeline = pipeline or large or bool(rank_rows)
     mx.set_cache_limit(8 << 20)
@@ -130,7 +132,7 @@ def trial(
         }
     if archive.size != n:
         raise ValueError("Invalid session length")
-    if segments or tiled or pipeline or table_verify:
+    if segments or tiled or pipeline or table_verify or tile_rows is not None:
         from tokenizers import Tokenizer
 
         from segment_verify import SegmentReader
@@ -149,6 +151,7 @@ def trial(
             band=band,
             rank_rows=rank_rows,
             table_verify=table_verify,
+            tile_rows=tile_rows,
         )
     else:
         model, tokenizer = load_qwen(DEFAULT_MODEL)
@@ -249,6 +252,12 @@ if __name__ == "__main__":
         action="store_true",
         help="Verify layer zero with its checked projection table on each decode round",
     )
+    p.add_argument(
+        "--tile-rows",
+        type=int,
+        choices=TILE_CHOICES,
+        help="Positions per GPU dispatch during verification. Implies --tiled",
+    )
     p.add_argument("--buffers", type=int, choices=range(2, 9), default=3)
     suite = p.add_mutually_exclusive_group()
     suite.add_argument("--boundary", action="store_true")
@@ -292,6 +301,7 @@ if __name__ == "__main__":
             band=args.refresh_band or 0,
             rank_rows=args.fused_rank,
             table_verify=args.verify_table,
+            tile_rows=args.tile_rows,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)
