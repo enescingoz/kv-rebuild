@@ -21,9 +21,7 @@ Run long-context models on Apple Silicon with less RAM. KV Rebuild saves model s
 
 ## Qwen2.5-1.5B
 
-[@tactical_nook’s 4M test](https://x.com/tactical_nook/status/2135265493003153598) reported [7 MB of active key–value (KV) cache](https://pbs.twimg.com/media/HaH8gDoWEAAR2pd.png?name=orig). We built KV Rebuild to test that target on a laptop and keep old passages searchable after they leave the cache.
-
-> We streamed **4,194,304 tokens** of Python through **Qwen2.5-1.5B on an M5 MacBook Air** at **3.44 GB peak RAM**. With local attention, the active cache and archive together used **5.57 MB**, below the **7 MB** target. We recovered **every input token** and rebuilt past local KV states on demand.
+> We streamed **4,194,304 tokens** of Python through **Qwen2.5-1.5B on an M5 MacBook Air** at **3.44 GB peak RAM**. With local attention, the active cache and archive together used **5.57 MB**. We recovered **every input token** and rebuilt past local KV states on demand.
 >
 > With **full attention at 2,097,152 tokens**, our reader matched **all 12 reference predictions bit for bit**. Keeping the weights and full cache in RAM would take an estimated **63.22 GB**. We kept **45.12 GB of KV on disk** and loaded one layer at a time. Inference peaked at **2.48 GB of RAM** without rerunning the history for each query.
 
