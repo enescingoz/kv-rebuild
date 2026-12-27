@@ -15,6 +15,8 @@
 
 ## Verified decoding at 2M
 
+[Sampling across the prefix](live_verification.md#sampling-across-the-prefix-at-2m) cut full-history scans from **35 to 31** across the same 16 questions. The reader matched **210/210** predictions, peaked at **4.85 GB** and saved 174.02 GB of logical reads after warmup. First release from a cold start took longer.
+
 [Eight different requests](live_verification.md#eight-different-prompts-with-a-32-token-limit) reached an end token within 32 predictions. All **110/110** IDs and score digests matched at **4.86 GB peak**. The reader took 16.01 s median to first release, scanned 883.06 GB and delivered **0.393 text tokens/s** including prompt processing and cleanup after warmup. Both decoders missed simple questions.
 
 [Reopening a saved sample](live_verification.md#reopening-a-saved-sample-at-2m) saved **43.97 GB of reads** across nine requests. The sample uses 1.16 GB of extra disk. All 107 predictions matched at 4.84 GB peak. Setup fell from 14.91 s to 3.50 s, while the full run rose from 242.50 s to 247.42 s.

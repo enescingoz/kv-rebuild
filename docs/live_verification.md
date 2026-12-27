@@ -244,3 +244,28 @@ python experiments/priority_trial.py "$cache" 2097152 "$out/overlap32.json" --re
   --control "$out/stock32.json" --overlap --width 16 --fan 2 --temperature 0.1 --fused-rank 32768
 PYTHONPATH=experiments python3 -m unittest test_joint_results
 ```
+
+## Sampling across the prefix at 2M
+
+The default pilot uses the last 24 input tokens and ranks historical KV with the final eight query vectors per head. The optional `--spread-pilot` takes 24 evenly spaced token IDs from the archive and uses all 24 positions for ranking. Both choose draft rows before seeing a question. Each release still requires a full-attention check.
+
+| Eight requests per set | Scans | KV reads | Median completion | Text tokens/s | Peak RAM |
+|---|---:|---:|---:|---:|---:|
+| [16 max · last](../runs/dynamic/requests-overlap-2097152.json) | 15 | 665.53 GB | 27.26 s | 0.473 | 4.85 GB |
+| [16 max · spread](../runs/dynamic/requests-spread-2097152.json) | 13 | 578.52 GB | 21.33 s | 0.538 | 4.85 GB |
+| [32 max · last](../runs/dynamic/requests32-overlap-2097152.json) | 20 | 883.06 GB | 31.10 s | 0.393 | 4.86 GB |
+| [32 max · spread](../runs/dynamic/requests32-spread-2097152.json) | 18 | 796.05 GB | 28.50 s | 0.409 | 4.85 GB |
+
+- **Saved reads** · The spread pilot saved 174.02 GB over 16 questions. All 210 greedy IDs, hidden and logit digests matched the same references, including ten end tokens. The table excludes setup and the warmup question. Rates include prompt time, rejected drafts and cleanup.
+- **Startup** · Sampling more queries cost extra setup time. Including setup, the first release took 35.82 s and 39.26 s. The two full runs took 218.03 s and 288.55 s. Each setting ran once. Speed depends on the questions and system load.
+- **Checks** · All 32 token IDs and logit digests matched the stock decoder at [65,536](../runs/dynamic/spread-65536.json) and [130,560](../runs/dynamic/spread-130560.json) positions. Saved pilots are specific to the archive and sampling method.
+
+Use the checked cache and the saved controls. Choose a fresh output directory.
+
+```bash
+for suite in requests requests32; do
+  python experiments/priority_trial.py "$cache" 2097152 "$out/$suite-spread.json" \
+    "--$suite" --spread-pilot --width 16 --fan 2 --temperature 0.1 --fused-rank 32768
+done
+PYTHONPATH=experiments python3 -m unittest test_joint_results
+```

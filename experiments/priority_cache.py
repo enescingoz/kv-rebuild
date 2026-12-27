@@ -16,9 +16,11 @@ from priority_rank import fused_mass
 from unified_head import UnifiedHead
 
 
-def projected_mass(keys, queries, rope):
+def projected_mass(keys, queries, rope, *, window=8):
     """Combine pilot queries at their actual and two shifted RoPE positions."""
-    focus = queries[0, :, -8:, :]
+    if window not in (8, 24):
+        raise ValueError("Expected eight or 24 proposal queries per head")
+    focus = queries[0, :, -window:, :]
     rank = mx.zeros((keys.shape[0],), mx.float32)
     for offset in (None, 4, 16):
         qs = focus if offset is None else rope(focus, offset=offset)
@@ -72,7 +74,7 @@ def priority_sample(weights, uniform, count):
     return ids, correction
 
 
-def retained_pair(values, query, rope, layer, head, *, factor=1, fused=False):
+def retained_pair(values, query, rope, layer, head, *, factor=1, fused=False, window=8):
     k, v = values
     n = k.shape[0]
     budget = min(factor * (65536 if layer < 8 else 32768), n)
@@ -81,7 +83,7 @@ def retained_pair(values, query, rope, layer, head, *, factor=1, fused=False):
         bias = mx.zeros((n,), mx.float32)
     else:
         rank = fused_mass if fused and n % 4 == 0 else projected_mass
-        w = rank(k[64:-64], query, rope)
+        w = rank(k[64:-64], query, rope, window=window)
         rand = mx.random.uniform(
             shape=(n - 128,), key=mx.random.key(900 + 2 * layer + head)
         )
@@ -101,6 +103,7 @@ def prepare(
     factor=1,
     tracker=None,
     fused=False,
+    window=8,
 ):
     """Compute the complete prompt once. Copy samples before scratch reuse."""
     n = archive.size
@@ -132,6 +135,7 @@ def prepare(
                     head,
                     factor=factor,
                     fused=fused,
+                    window=window,
                 )
                 if tracker is not None:
                     tracker.remember(layer, head, slots, pair[2])

@@ -197,6 +197,16 @@ def verify_prompt(reader, nodes, stops):
     return scores, cache, selected
 
 
+def pilot_ids(ids, spread):
+    """Select 24 historical IDs before seeing any request."""
+    if len(ids) < 24:
+        raise ValueError("Need at least 24 historical positions")
+    if spread:
+        offsets = np.linspace(0, len(ids) - 1, 24, dtype=np.int32)
+        return [int(ids[j]) for j in offsets]
+    return list(map(int, ids[-24:]))
+
+
 class JointReader(SegmentReader):
     """Sequential independent questions sharing one verified pilot sample."""
 
@@ -212,6 +222,7 @@ class JointReader(SegmentReader):
         tile_rows=65536,
         overlap=False,
         pilot_file=None,
+        spread=False,
     ):
         super().__init__(
             archive,
@@ -229,20 +240,24 @@ class JointReader(SegmentReader):
         self.overlap = overlap
         begin = perf_counter()
         start = getattr(archive, "packed_read", archive.bytes_read)
-        pilot = list(map(int, ids[-24:]))
+        pilot = pilot_ids(ids, spread)
         self.reopen = False
-        extra = {}
+        extra = {"selection": "spread", "queries_per_head": 24} if spread else {}
         if pilot_file is not None:
             import proposal_bank
 
             key = proposal_bank.labels(archive, ids, rank_rows)
+            if spread:
+                key["pilot"] = "spread-24"
             self.reopen = pilot_file.exists()
         if self.reopen:
             self.bank, self.base, self.signature, checksum = proposal_bank.load(
                 pilot_file, key, archive.size, rank_rows
             )
         else:
-            first, cache, self.bank, self.signature = self._prepare(pilot)
+            first, cache, self.bank, self.signature = self._prepare(
+                pilot, window=24 if spread else 8
+            )
             del first, cache
             self.base = self.tracker.base
             self.tracker = None
@@ -250,6 +265,7 @@ class JointReader(SegmentReader):
                 checksum = proposal_bank.save(pilot_file, key, self.bank, self.base)
         if pilot_file is not None:
             extra = {
+                **extra,
                 "bank_mode": "read" if self.reopen else "write",
                 "bank_bytes": pilot_file.stat().st_size,
                 "bank_sha256": checksum,

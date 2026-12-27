@@ -68,7 +68,7 @@ def _kernels():
     return partial, accumulate
 
 
-def fused_mass(keys, queries, rope):
+def fused_mass(keys, queries, rope, *, window=8):
     """Average the same three sets of pilot queries as projected_mass."""
     if not (
         keys.ndim == 2
@@ -82,7 +82,9 @@ def fused_mass(keys, queries, rope):
         and queries.dtype == keys.dtype == mx.bfloat16
     ):
         raise ValueError("Expected BF16 Qwen queries and complete groups of four keys")
-    focus = queries[0, :, -8:, :]
+    if window not in (8, 24):
+        raise ValueError("Expected eight or 24 proposal queries per head")
+    focus = queries[0, :, -window:, :]
     shifted = (focus, rope(focus, offset=4), rope(focus, offset=16))
     qs = mx.concatenate([t.reshape(-1, 128) for t in shifted])
     n = keys.shape[0]

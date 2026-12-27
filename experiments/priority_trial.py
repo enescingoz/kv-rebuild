@@ -145,7 +145,9 @@ def trial(
     joint=False,
     overlap=False,
     pilot_file=None,
+    spread=False,
 ):
+    overlap = overlap or spread
     joint = joint or overlap or pilot_file is not None
     pipeline = pipeline or large or bool(rank_rows) or joint
     mx.set_cache_limit(8 << 20)
@@ -194,6 +196,7 @@ def trial(
                 tile_rows=tile_rows or 65536,
                 overlap=overlap,
                 pilot_file=pilot_file,
+                spread=spread,
             )
             metadata["pilot"] = reader.pilot
         else:
@@ -374,6 +377,11 @@ if __name__ == "__main__":
         type=Path,
         help="Save a private historical draft sample once and reuse it on later launches. Implies --joint",
     )
+    p.add_argument(
+        "--spread-pilot",
+        action="store_true",
+        help="Rank KV with 24 evenly spaced tokens from history. Implies --overlap",
+    )
     p.add_argument("--control", type=Path)
     p.set_defaults(suite="code")
     args = p.parse_args()
@@ -419,6 +427,7 @@ if __name__ == "__main__":
             joint=args.joint,
             overlap=args.overlap,
             pilot_file=args.pilot_file,
+            spread=args.spread_pilot,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)

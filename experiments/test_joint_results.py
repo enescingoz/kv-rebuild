@@ -120,17 +120,21 @@ class JointEvidence(unittest.TestCase):
 
     def test_stock_anchors(self):
         for n in (65536, 130560):
-            r, _ = load(f"dynamic/joint-small-{n}.json")
-            self.check_reader(r, n, 32768)
-            stock, digest = load(f"reader/parity-stock-{n}.json")
-            self.assertEqual(r["reference_sha256"], digest)
-            self.assertEqual(r["manifest_sha256"], stock["manifest_sha256"])
-            self.assertEqual(r["identity"]["input_sha256"], stock["input_sha256"])
-            (c,) = r["cases"]
-            self.assertEqual([s["token"] for s in c["scores"]], stock["ids"][:STEPS])
-            self.assertEqual(
-                [s["logits_sha256"] for s in c["scores"]], stock["logits"][:STEPS]
-            )
+            self.check_small(n, "joint-small")
+            self.check_small(n, "spread")
+
+    def check_small(self, n, kind):
+        r, _ = load(f"dynamic/{kind}-{n}.json")
+        self.check_reader(r, n, 32768)
+        stock, digest = load(f"reader/parity-stock-{n}.json")
+        self.assertEqual(r["reference_sha256"], digest)
+        self.assertEqual(r["manifest_sha256"], stock["manifest_sha256"])
+        self.assertEqual(r["identity"]["input_sha256"], stock["input_sha256"])
+        (c,) = r["cases"]
+        self.assertEqual([s["token"] for s in c["scores"]], stock["ids"][:STEPS])
+        self.assertEqual(
+            [s["logits_sha256"] for s in c["scores"]], stock["logits"][:STEPS]
+        )
 
     def test_frozen_stops(self):
         base, _ = load(f"dynamic/eos-{N}.json")
@@ -191,6 +195,58 @@ class JointEvidence(unittest.TestCase):
             102,
             {"overlap": (4.86, 16.01, 31.1, 20, 883.06, 0.393, 297.16)},
         )
+
+    def test_spread_pilot(self):
+        profiles = {
+            "requests": (4.85, 15.81, 21.33, 13, 578.52, 0.538, 218.03),
+            "requests32": (4.85, 16.85, 28.5, 18, 796.05, 0.409, 288.55),
+        }
+        samples = set()
+        saved = 0
+        for suite, expected in profiles.items():
+            r, _ = load(f"dynamic/{suite}-spread-{N}.json")
+            original, _ = load(f"dynamic/{suite}-overlap-{N}.json")
+            self.check_reader(r, N, 32768)
+            self.assertEqual(r["suite"], suite)
+            for k in (
+                "identity",
+                "reference_sha256",
+                "build_sha256",
+                "manifest_sha256",
+                "packed_bytes",
+                "stop_id",
+            ):
+                self.assertEqual(r[k], original[k])
+            pilot = r["pilot"]
+            self.assertEqual(
+                (pilot["selection"], pilot["queries_per_head"]), ("spread", 24)
+            )
+            for k in ("prompt_sha256", "sample_sha256"):
+                self.assertNotEqual(pilot[k], original["pilot"][k])
+            samples.add((pilot["prompt_sha256"], pilot["sample_sha256"]))
+            first = r["setup_s"] + r["cases"][0]["first_s"]
+            self.assertEqual(round(first, 2), 35.82 if suite == "requests" else 39.26)
+            self.assertGreater(
+                first, original["setup_s"] + original["cases"][0]["first_s"]
+            )
+            saved += sum(
+                old["kv_bytes_read"] - new["kv_bytes_read"]
+                for old, new in zip(original["cases"][1:], r["cases"][1:], strict=True)
+            )
+            for c, d in zip(r["cases"], original["cases"], strict=True):
+                for name in (
+                    "prompt",
+                    "prompt_tokens",
+                    "prompt_sha256",
+                    "scores",
+                    "tile_rows",
+                    "band",
+                    "joint_dispatch",
+                ):
+                    self.assertEqual(c[name], d[name])
+            self.assertEqual(self.request_summary(r), expected)
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(round(saved / 1e9, 2), 174.02)
 
     def check_requests(self, suite, limit, widths, sizes, visible, runs):
         ref, digest = load(f"dynamic/{suite}-stock-{N}.json")
@@ -264,20 +320,26 @@ class JointEvidence(unittest.TestCase):
                     r["packed_bytes"]
                     + len(c["rounds"]) * (r["packed_bytes"] - 1618679108),
                 )
-            new = r["cases"][1:]
-            texts = sum(s["token"] != 151643 for c in new for s in c["scores"])
-            seconds = sum(c["total_s"] + c.get("reset_s", 0) for c in new)
-            self.assertEqual(texts, visible)
-            summary = (
-                round(r["peak_bytes"] / 1e9, 2),
-                round(median(c["first_s"] for c in new), 2),
-                round(median(c["total_s"] for c in new), 2),
-                sum(1 + len(c["rounds"]) for c in new),
-                round(sum(c["kv_bytes_read"] for c in new) / 1e9, 2),
-                round(texts / seconds, 3),
-                round(duration(r), 2),
+            self.assertEqual(
+                sum(s["token"] != 151643 for c in r["cases"][1:] for s in c["scores"]),
+                visible,
             )
-            self.assertEqual(summary, expected)
+            self.assertEqual(self.request_summary(r), expected)
+
+    @staticmethod
+    def request_summary(r):
+        new = r["cases"][1:]
+        texts = sum(s["token"] != 151643 for c in new for s in c["scores"])
+        seconds = sum(c["total_s"] + c.get("reset_s", 0) for c in new)
+        return (
+            round(r["peak_bytes"] / 1e9, 2),
+            round(median(c["first_s"] for c in new), 2),
+            round(median(c["total_s"] for c in new), 2),
+            sum(1 + len(c["rounds"]) for c in new),
+            round(sum(c["kv_bytes_read"] for c in new) / 1e9, 2),
+            round(texts / seconds, 3),
+            round(duration(r), 2),
+        )
 
     def test_overlap_preserves_trees_scores_and_reads(self):
         old, _ = load(f"dynamic/requests-joint-{N}.json")

@@ -48,6 +48,22 @@ class FusedRank(unittest.TestCase):
                     np.asarray(out), np.asarray(ref), atol=5e-6, rtol=3e-4
                 )
 
+    def test_full_pilot_matches_reference_with_multiple_batches(self):
+        rng = np.random.default_rng(184)
+        q = mx.array(rng.standard_normal((1, 6, 24, 128), dtype="f")).astype(
+            mx.bfloat16
+        )
+        k = mx.array(rng.standard_normal((8192, 128), dtype="f")).astype(mx.bfloat16)
+        z = fused_mass(k, q, self.rope, window=24)
+        ref = projected_mass(k, q, self.rope, window=24)
+        np.testing.assert_allclose(np.asarray(z), np.asarray(ref), atol=5e-6, rtol=3e-4)
+        self.assertGreater(
+            mx.sum(mx.abs(z - fused_mass(k, q, self.rope))).item(), 0.0001
+        )
+        for fn in (fused_mass, projected_mass):
+            with self.assertRaises(ValueError):
+                fn(k, q, self.rope, window=0)
+
     def test_reject_incompatible_formats(self):
         k = mx.ones((1024, 128), mx.bfloat16)
         q = mx.ones((1, 6, 8, 128), mx.bfloat16)

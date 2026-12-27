@@ -14,12 +14,21 @@ import numpy as np
 import proposal_bank
 from dense_reference import fingerprint, raw
 from experiment import encode
-from joint_prompt import JointReader, prompt_paths
+from joint_prompt import JointReader, pilot_ids, prompt_paths
 from kv_rebuild import Session
 from prefetch_head import PrefetchHead
 
 
 class Paths(unittest.TestCase):
+    def test_pilot_uses_only_actual_history_in_original_order(self):
+        with self.assertRaises(ValueError):
+            pilot_ids(range(23), True)
+        for n in (24, 4131, 65536, 130560, 2097152):
+            ids = range(39, 39 + n)
+            sampled = pilot_ids(ids, True)
+            self.assertEqual(sampled, [39 + i * (n - 1) // 23 for i in range(24)])
+            self.assertEqual(pilot_ids(ids, False), list(ids[-24:]))
+
     def test_separate_first_tokens_and_descendants(self):
         prompt = (-1, [1, 2, 3])
         nodes = [prompt, (0, [4]), (0, [5]), (2, [4]), (1, [6]), (3, [7])]
@@ -191,7 +200,7 @@ class VerifyJoint(unittest.TestCase):
             store.save_session(Path(temp) / "kv")
             path = Path(temp) / "draft.safetensors"
 
-            def open_reader():
+            def open_reader(*, spread=False):
                 return JointReader(
                     store.archive,
                     pool,
@@ -199,6 +208,7 @@ class VerifyJoint(unittest.TestCase):
                     rank_rows=32768,
                     overlap=True,
                     pilot_file=path,
+                    spread=spread,
                 )
 
             a = open_reader()
@@ -228,6 +238,23 @@ class VerifyJoint(unittest.TestCase):
             self.assertEqual(
                 b.generate([42], 1)["scores"], a.generate([42], 1)["scores"]
             )
+            with self.assertRaisesRegex(ValueError, "pilot configuration"):
+                open_reader(spread=True)
+            saved = path
+            path = Path(temp) / "spread.safetensors"
+            spread = open_reader(spread=True)
+            self.assertEqual(spread.pilot["queries_per_head"], 24)
+            self.assertNotEqual(spread.pilot["prompt_sha256"], a.pilot["prompt_sha256"])
+            fresh = spread.generate(prompt, 5, 4, 2, 0.1)
+            self.assertEqual(fresh["scores"], ref["scores"])
+            reopened = open_reader(spread=True)
+            self.assertEqual(reopened.pilot["bank_mode"], "read")
+            self.assertEqual(
+                reopened.generate(prompt, 5, 4, 2, 0.1)["scores"], ref["scores"]
+            )
+            with self.assertRaisesRegex(ValueError, "pilot configuration"):
+                open_reader()
+            path = saved
             broken = open_reader()
             emitted = []
             with (

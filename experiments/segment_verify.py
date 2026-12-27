@@ -316,7 +316,7 @@ class SegmentReader(PriorityReader):
         self.table = FirstLayerTable(model, ids, unpadded=True)
         self.output = None
 
-    def _prepare(self, ids):
+    def _prepare(self, ids, *, window=8):
         model = head(DEFAULT_MODEL)
         model.layers = (decoder(DEFAULT_MODEL, i) for i in range(LAYERS))
         self.wait_s = 0.0
@@ -334,10 +334,13 @@ class SegmentReader(PriorityReader):
                     prefetch=scratch,
                     factor=self.sample_rows // 32768,
                     fused=self.fused_rank,
+                    window=window,
                     tracker=self.tracker,
                 )
         else:
-            ready = prepare(self.archive, model, ids, first_table=self.table)
+            ready = prepare(
+                self.archive, model, ids, first_table=self.table, window=window
+            )
         # PriorityReader invokes the first progress callback as soon as we
         # return. All digest checks and file workers must finish first.
         if hasattr(self.archive, "finish_prompt"):
