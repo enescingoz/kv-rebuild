@@ -1,4 +1,4 @@
-"""Independent 32- and 64-step controls after a checked 2M prefix.
+"""Independent continuations after a checked 2M prefix.
 
 Only the immutable history read is shared. Each prompt has a separate stock
 Qwen decoder invocation and a private suffix at every layer and position.
@@ -37,6 +37,21 @@ EXTENDED_PROMPTS = (
     "\n# Write the next integers in order.\nvalues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10,",
 )
 EXTENDED_STEPS = 64
+
+# Fixed before comparing the joint reader and separate passes.
+EOS = 151643
+REQUEST_STEPS = 16
+REQUEST_PROMPTS = (
+    SPEED,
+    "\n",
+    "\ndef add(a, b):\n    return",
+    "\n# What is 12 multiplied by 9? Write the number.\n# Answer:",
+    "\n# Meeting room: cedar.\n# Repeat the room name.\n# Meeting room:",
+    "\n# The bus arrived a few minutes late, so we decided to",
+    "\n# Set the timeout to 15 seconds.\n[network]\ntimeout =",
+    "\n# Reverse a string using a Python slice, with no loop.\ndef reverse(text):\n    return",
+    "\n# The build artifact for Linux is wheels/linux.zip. The build artifact for macOS is wheels/mac.zip.\n# Which artifact is for Linux? Give only the path.\n# Linux:",
+)
 
 
 class PrivateTail:
@@ -133,9 +148,56 @@ def audit_extended(report, anchor):
         raise ValueError("Mismatch with independent two-head anchor")
 
 
-def record(directory, out, *, extended=False):
-    steps = EXTENDED_STEPS if extended else STEPS
-    prompts = EXTENDED_PROMPTS if extended else PROMPTS
+def audit_requests(report, anchor):
+    """Every request ends at its first stop or the fixed length cap."""
+    if any(
+        report[k] != anchor[k]
+        for k in ("identity", "build_sha256", "manifest_sha256", "packed_bytes")
+    ):
+        raise ValueError("Different prefix for short requests")
+    cases = report["cases"]
+    if (
+        report["steps"] != REQUEST_STEPS
+        or report["stop_id"] != EOS
+        or len(cases) != len(REQUEST_PROMPTS)
+    ):
+        raise ValueError("Unexpected stop policy or prompt count")
+    for i, c in enumerate(cases):
+        rows = c["scores"]
+        if (
+            c["prompt"] != i
+            or not 1 <= len(rows) <= REQUEST_STEPS
+            or any(r["token"] == EOS for r in rows[:-1])
+            or len(rows) < REQUEST_STEPS
+            and rows[-1]["token"] != EOS
+        ):
+            raise ValueError("Unverified or incomplete request")
+    first = cases[0]
+    if (
+        any(first[k] != anchor[k] for k in ("prompt_sha256", "prompt_tokens"))
+        or first["scores"] != anchor["scores"][: len(first["scores"])]
+    ):
+        raise ValueError("Different anchor on short requests")
+    active = [
+        [j for j, c in enumerate(cases) if len(c["scores"]) > i]
+        for i in range(max(len(c["scores"]) for c in cases))
+    ]
+    if (
+        report["active"] != active
+        or report["packed_read"] != len(active) * report["packed_bytes"]
+        or report["decoded_bytes"] != len(active) * TOKENS * BYTES_PER_POSITION
+    ):
+        raise ValueError("Inconsistent independent scan ledger")
+
+
+def record(directory, out, *, extended=False, requests=False):
+    if requests and extended:
+        raise ValueError("Select one suite")
+    if requests:
+        steps, prompts = REQUEST_STEPS, REQUEST_PROMPTS
+    else:
+        steps = EXTENDED_STEPS if extended else STEPS
+        prompts = EXTENDED_PROMPTS if extended else PROMPTS
     if out.exists():
         raise FileExistsError(out)
     out.parent.mkdir(exist_ok=True, parents=True)
@@ -159,21 +221,33 @@ def record(directory, out, *, extended=False):
             for i, q in enumerate(queries)
         ]
         r.update(method="stock_independent_suffixes", cases=cases, elapsed_s=[])
-        if extended:
+        if extended or requests:
             r["steps"] = steps
+        if requests:
+            if tok.token_to_id("<|endoftext|>") != EOS:
+                raise ValueError("Different end token")
+            r.update(method="stock_independent_active_suffixes", active=[], stop_id=EOS)
+        live = list(range(len(queries)))
         caches = [[PrivateTail(a.size) for _ in range(LAYERS)] for __ in queries]
         print("opened", round(r["open_s"], 2), flush=True)
         t = perf_counter()
         for j in range(steps):
-            row = advance(a, caches, queries)
-            queries = [[s["token"]] for s in row]
-            for case, score in zip(cases, row, strict=True):
-                case["scores"].append(score)
+            if requests:
+                r["active"].append(live)
+            row = advance(a, [caches[i] for i in live], [queries[i] for i in live])
+            for i, score in zip(live, row, strict=True):
+                queries[i] = [score["token"]]
+                cases[i]["scores"].append(score)
             r["elapsed_s"].append(perf_counter() - t)
             print(j + 1, round(r["elapsed_s"][-1], 3), peak_bytes(), flush=True)
+            if requests:
+                live = [i for i in live if queries[i] != [EOS]]
+                if not live:
+                    break
+        scans = len(r["elapsed_s"])
         if (
-            a.packed_read != a.packed_bytes * steps
-            or a.bytes_read != TOKENS * steps * BYTES_PER_POSITION
+            a.packed_read != a.packed_bytes * scans
+            or a.bytes_read != TOKENS * scans * BYTES_PER_POSITION
         ):
             raise ValueError("Reference scan volume mismatch")
         r.update(
@@ -181,9 +255,10 @@ def record(directory, out, *, extended=False):
             decoded_bytes=a.bytes_read,
             peak_bytes=peak_bytes(),
         )
-        if extended:
+        if extended or requests:
             src = RUNS / f"dynamic/reference-{TOKENS}.json"
-            audit_extended(r, json.loads(src.read_bytes()))
+            check = audit_requests if requests else audit_extended
+            check(r, json.loads(src.read_bytes()))
             r["anchor_sha256"] = digest(src)
         else:
             src = RUNS / f"research/audit-{TOKENS}.json"
@@ -198,10 +273,16 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("directory", type=Path)
     p.add_argument("output", type=Path)
-    p.add_argument(
+    suite = p.add_mutually_exclusive_group()
+    suite.add_argument(
+        "--requests",
+        action="store_true",
+        help="One anchor and eight new prompts until EOS or 16 predictions",
+    )
+    suite.add_argument(
         "--extended",
         action="store_true",
         help="64 positions on one existing prompt and three new ones",
     )
     args = p.parse_args()
-    record(args.directory, args.output, extended=args.extended)
+    record(args.directory, args.output, extended=args.extended, requests=args.requests)

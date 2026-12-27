@@ -15,6 +15,8 @@
 
 ## Verified decoding at 2M
 
+[Eight new requests](live_verification.md#eight-new-requests-at-2m) matched **100/100** reference predictions at **4.85 GB peak**. The joint reader took 15 scans versus 23, with 0.445 versus 0.329 text tokens/s including prompt processing and cleanup after warmup. Six requests reached the 16-prediction limit. The reference itself missed simple questions.
+
 [Checking the prompt and draft together](live_verification.md#can-one-scan-finish-a-request) reduced logical reads for four requests from **398.02 GB to 312.63 GB**, including the extra setup scan. The smaller sample peaked at **4.84 GB**. Median completion after setup was **20.70 s**. The cold first release took **30.59 s**, up from 18.82 s. Both variants matched all 26 predictions through the first stop. Interactive speed and answer quality remain open.
 
 [Stopping at the first verified end token](live_verification.md#when-would-a-real-request-finish) took **26.90 s median** after setup across four prompts. All 22 text tokens and four stops matched the reference. None of the answers solved the task.

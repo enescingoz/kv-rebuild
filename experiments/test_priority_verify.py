@@ -91,6 +91,32 @@ class ControlRejection(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(report, reference)
 
+    def test_request_controls_detect_missing_rows_and_false_stops(self):
+        import json
+        from copy import deepcopy
+
+        from priority_trial import EOS, RUNS, TOKENS, validate
+
+        ref = json.loads((RUNS / f"dynamic/requests-stock-{TOKENS}.json").read_bytes())
+        r = json.loads((RUNS / f"dynamic/requests-joint-{TOKENS}.json").read_bytes())
+        validate(r, ref)
+        for kind in ("stop", "missing", "active", "extra"):
+            bad = deepcopy(ref)
+            if kind == "stop":
+                bad["cases"][1]["scores"][0]["token"] = EOS
+            elif kind == "missing":
+                bad["cases"][-2]["scores"].pop()
+            elif kind == "active":
+                bad["active"][-1].append(0)
+            else:
+                bad["cases"][-1]["scores"].append(bad["cases"][0]["scores"][0])
+            with self.assertRaises(ValueError):
+                validate(r, bad)
+        with self.assertRaises(ValueError):
+            validate({**r, "stop_id": None}, ref)
+        with self.assertRaises(ValueError):
+            validate({**r, "cases": r["cases"][1:]}, ref)
+
 
 class Search(unittest.TestCase):
     def test_heap_is_causal(self):

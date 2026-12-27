@@ -12,11 +12,15 @@ import numpy as np
 
 from cone import Tape
 from continuation_reference import (
+    EOS,
     EXTENDED_PROMPTS,
     EXTENDED_STEPS,
     PROMPTS,
+    REQUEST_PROMPTS,
+    REQUEST_STEPS,
     audit,
     audit_extended,
+    audit_requests,
 )
 from decode_reference import RUNS, STEPS, TOKENS
 from dense_archive import DenseArchive
@@ -31,7 +35,12 @@ from priority_verify import PriorityReader
 from resident_kv import load_qwen
 from segment_metal import TILE_CHOICES
 
-EOS = 151643
+SUITES = {
+    "code": ((SPEED,), STEPS),
+    "boundary": (PROMPTS, STEPS),
+    "extended": (EXTENDED_PROMPTS, EXTENDED_STEPS),
+    "requests": (REQUEST_PROMPTS, REQUEST_STEPS),
+}
 
 
 def until_stop(scores, stop):
@@ -46,12 +55,17 @@ def until_stop(scores, stop):
 def validate(report, control):
     n = report["identity"]["tokens"]
     cases = report["cases"]
-    steps = EXTENDED_STEPS if report["suite"] == "extended" else STEPS
+    requests = report["suite"] == "requests"
+    prompts, steps = SUITES[report["suite"]]
+    if len(cases) != len(prompts):
+        raise ValueError("Missing or extra prompts")
     stop = report.get("stop_id")
+    if requests and stop is None:
+        raise ValueError("Short requests must respect end tokens")
     if stop is not None and (
-        stop != EOS or report["suite"] != "extended" or n != TOKENS
+        stop != EOS or report["suite"] not in ("extended", "requests") or n != TOKENS
     ):
-        raise ValueError("Stop controls require the 2M extended suite")
+        raise ValueError("Stop controls require extended or short 2M requests")
     if control["manifest_sha256"] != report["manifest_sha256"]:
         raise ValueError("Different KV archive")
     if n in (FIRST, LAST):
@@ -75,15 +89,16 @@ def validate(report, control):
         or control["build_sha256"] != report["build_sha256"]
     ):
         raise ValueError("Different verified prefix")
-    if report["suite"] == "extended":
+    if report["suite"] in ("extended", "requests"):
         source = RUNS / f"dynamic/reference-{n}.json"
         if (
             n != TOKENS
             or control["steps"] != steps
             or digest(source) != control["anchor_sha256"]
         ):
-            raise ValueError("Invalid 64-step anchor")
-        audit_extended(control, json.loads(source.read_bytes()))
+            raise ValueError("Invalid continuation anchor")
+        check = audit_requests if requests else audit_extended
+        check(control, json.loads(source.read_bytes()))
         baselines = control["cases"]
     elif report["suite"] == "boundary":
         if n != TOKENS:
@@ -97,7 +112,7 @@ def validate(report, control):
         baselines = [control]
     for trial, reference in zip(cases, baselines, strict=True):
         if (
-            len(reference["scores"]) != steps
+            (not requests and len(reference["scores"]) != steps)
             or trial["scores"] != until_stop(reference["scores"], stop)
             or any(trial[k] != reference[k] for k in ("prompt_sha256", "prompt_tokens"))
         ):
@@ -189,9 +204,10 @@ def trial(
     else:
         model, tokenizer = load_qwen(DEFAULT_MODEL)
         reader = PriorityReader(archive, model)
+    until_eos = until_eos or suite == "requests"
     if until_eos:
         if (
-            suite != "extended"
+            suite not in ("extended", "requests")
             or n != TOKENS
             or tokenizer.token_to_id("<|endoftext|>") != EOS
         ):
@@ -200,10 +216,7 @@ def trial(
     setup = perf_counter() - t
     print("opened", n, round(setup, 2), peak_bytes(), flush=True)
     cases = []
-    prompts = {"code": (SPEED,), "boundary": PROMPTS, "extended": EXTENDED_PROMPTS}[
-        suite
-    ]
-    steps = EXTENDED_STEPS if suite == "extended" else STEPS
+    prompts, steps = SUITES[suite]
     for i, q in enumerate(prompts):
         prompt = encode(tokenizer, q)
         emitted = []
@@ -308,10 +321,21 @@ if __name__ == "__main__":
     )
     p.add_argument("--buffers", type=int, choices=range(2, 9), default=3)
     suite = p.add_mutually_exclusive_group()
-    suite.add_argument("--boundary", action="store_true")
+    suite.add_argument(
+        "--boundary", action="store_const", dest="suite", const="boundary"
+    )
+    suite.add_argument(
+        "--requests",
+        action="store_const",
+        dest="suite",
+        const="requests",
+        help="One anchor and eight new prompts until EOS or 16 predictions",
+    )
     suite.add_argument(
         "--extended",
-        action="store_true",
+        action="store_const",
+        dest="suite",
+        const="extended",
         help="Run the 64-position test on four prompts",
     )
     p.add_argument(
@@ -325,19 +349,22 @@ if __name__ == "__main__":
         help="Warm a sample from history once, then check the prompt and first guesses together",
     )
     p.add_argument("--control", type=Path)
+    p.set_defaults(suite="code")
     args = p.parse_args()
     if args.output.exists():
         p.error("Use a new report filename")
     n = args.tokens
-    if args.until_eos and not args.extended:
-        p.error("--until-eos requires --extended")
-    if (args.boundary or args.extended) and n != TOKENS:
+    if args.until_eos and args.suite not in ("extended", "requests"):
+        p.error("--until-eos requires --extended or --requests")
+    if args.suite != "code" and n != TOKENS:
         p.error("Multi-prompt suites require the verified 2M prefix")
     if n in (FIRST, LAST):
         ref = RUNS / f"reader/parity-stock-{n}.json"
-    elif args.extended:
+    elif args.suite == "requests":
+        ref = RUNS / f"dynamic/requests-stock-{n}.json"
+    elif args.suite == "extended":
         ref = RUNS / f"dynamic/extended-{n}.json"
-    elif args.boundary:
+    elif args.suite == "boundary":
         ref = RUNS / f"dynamic/continuations-{n}.json"
     else:
         ref = RUNS / f"dynamic/reference-{n}.json"
@@ -348,7 +375,7 @@ if __name__ == "__main__":
         report = trial(
             args.directory,
             n,
-            "extended" if args.extended else "boundary" if args.boundary else "code",
+            args.suite,
             pool,
             args.width,
             args.fan,
