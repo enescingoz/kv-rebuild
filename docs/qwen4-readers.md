@@ -2,6 +2,35 @@
 
 At **131,072 tokens**, the parallel reader used **3.14 GB** of peak process memory. The oMLX control used **11.35 GB**. Both produced the same 25 greedy predictions, hidden states and logits on five station questions.
 
+## Memory at 512K
+
+**Where does 34.02 GB come from?** This estimate keeps all the text weights and native cache in RAM for the same Qwen4-35B-A3B oQ4e checkpoint used in chat. Both configurations leave the 12.80 GB n-gram lookup table on disk. Neither uses vision.
+
+| What would be resident at 524,288 positions | GB |
+|---|---:|
+| Quantized text weights, including every expert | 21.01 |
+| Multi-token prediction (MTP) weights | 0.51 |
+| BF16 keys and values in 10 sparse attention layers | 10.74 |
+| Raw and pooled index keys, positions and 30 recurrent layers | 1.76 |
+| **Estimated tensor footprint** | **34.02** |
+
+- **Estimate** · The [calculator](../experiments/qwen4_lowram/resident_budget.py) checks all seven model shards, sums their text tensors and counts the [native cache](../experiments/qwen4_lowram/reference.py) at the prefix boundary. It excludes scratch buffers and runtime overhead. [Exact byte counts](../runs/qwen4/524288/cache/budget.json)
+- **Measured chat** · **7.14 GB peak process memory** with 32 expert slots per layer, shared KV reads and MTP. This includes runtime overhead and excludes the OS file cache. The [12.48 GB saved prefix](../runs/qwen4/524288/chat/audit.json) includes token IDs and one recurrent snapshot. It omits position arrays that the reader regenerates. Model files and earlier recovery checkpoints take additional disk space.
+- **Recalculate** · After the [512K build](qwen4.md#repeat-on-apple-silicon), run `python -m qwen4_lowram.resident_budget --model "$M" --root "$R"`. A runtime that also pages experts can use less than 34.02 GB.
+
+## Isolating the KV cache
+
+We changed where the cache lived and kept the same expert reader, four workers and seven short questions. Both runs used the stock index scorer, no resident expert slots and no MTP.
+
+| 524,288 tokens | Peak process RAM | First token | Predictions per pass |
+|---|---:|---:|---:|
+| [All KV in RAM](../runs/qwen4/524288/cache/full.json) | 16.79 GB | 2.59 s | 22/22 |
+| [Selected KV from disk](../runs/qwen4/524288/cache/rebuild.json) | 3.56 GB | 0.86 s | 22/22 |
+
+- **79% lower process peak** on these questions. Greedy IDs, hidden states and logits matched the [same reference](../runs/qwen4/524288/reference.json) in both passes.
+- Each row used a fresh process in table order. Times are second-pass medians. The OS served the second disk-backed pass from cache. The answers were 1–5 tokens long. See [longer chat replies](qwen4-chat.md#three-chats-at-512k) for sustained generation.
+- To repeat, use `compare 524288 full 4` followed by `compare 524288 rebuild 4` from the [reproduction steps](#reproduce).
+
 ## Short answers on the same Mac
 
 | Prefix | Reader and results | Peak RAM | MLX peak | First token | Decode | GPU busy |
@@ -15,7 +44,7 @@ At **131,072 tokens**, the parallel reader used **3.14 GB** of peak process memo
 | 524,288 | [KV Rebuild](../runs/qwen4/524288/rebuild.json) | 3.55 GB | 3.33 GB | 0.95 s | 3.27 tok/s | 68% |
 
 - **Memory** fell by 68–78% across the three paired tests. Speed varied. At 131K, both readers finished at about 2.8 visible tokens/s including question processing and the stop.
-- **Parity** held for 19, 25 and 28 predictions per pass at 65K, 131K and 262K. These are repeated short, synthetic questions. Only KV Rebuild was timed at 524K, where it matched all 22 steps of the [independent continuation check](../runs/qwen4/524288/reference.json).
+- **Parity** held for 19, 25 and 28 predictions per pass at 65K, 131K and 262K. These are repeated short, synthetic questions. At 524K we omitted the oMLX control. KV Rebuild matched all 22 steps of the [independent continuation check](../runs/qwen4/524288/reference.json).
 - **oMLX control** uses the installed 0.8.5 expert offloader with 64 of 256 slots per layer and all historical KV in memory. This tests the text engine directly, with the server, vision and speculative decoding excluded.
 - **KV Rebuild** reads selected historical blocks and routed expert rows into reusable buffers. Both readers use the same quantized [checkpoint](../runs/qwen4/checkpoint.json), native sparse attention, disk-backed n-gram table and greedy decoding.
 
@@ -58,6 +87,8 @@ First [build the prefixes](qwen4.md#repeat-on-apple-silicon). Use the same runti
 ```bash
 export PYTHONPATH=experiments
 python -m unittest qwen4_lowram.test_timing tests.test_qwen4_lowram
+D=runs/qwen4/524288
+python -m qwen4_lowram.timing "$D/query.json" "$D/cache/full.json" "$D/cache/rebuild.json"
 D=runs/qwen4/131072
 python -m qwen4_lowram.timing "$D/query.json" "$D/omlx.json" "$D/rebuild.json"
 python -m qwen4_lowram.timing "$D/long/query.json" "$D/long/full.json" "$D/long/rebuild.json"

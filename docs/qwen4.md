@@ -1,8 +1,10 @@
 # Qwen4 on a small memory budget
 
-Qwen4-35B-A3B answered seven questions about a 524,288-token railway log with **4.26 GB peak process memory**. It reopened the saved history and ran the original model's attention and expert routing for each new token. All 22 predictions matched a control that loaded every historical key and value for each layer.
+**[Chat at 512K](qwen4-chat.md#three-chats-at-512k)** · Three conversations over the same saved railway log reached **10.04–11.38 tok/s** on long replies and **7.14 GB peak process memory**. All 771 predictions matched the full-cache control. [How we estimated 34.02 GB for resident weights and cache](qwen4-readers.md#memory-at-512k)
 
-This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f). The checkpoint is already quantized. We apply no additional weight or KV quantization. We use greedy decoding with thinking off and no draft model.
+**Short questions** · The table below uses an earlier reader. At 524,288 positions it answered seven station questions at **4.26 GB peak**. It ran the original model’s attention and expert routing on every step. All 22 predictions matched a control that loaded every historical key and value for each layer.
+
+This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f). The checkpoint is already quantized. We apply no additional weight or KV quantization. All tests use greedy decoding with thinking off. The short questions use ordinary decoding. The chat experiment verifies proposals from Qwen4’s own multi-token prediction head.
 
 [Chat with the checkpoint](qwen4-chat.md) · [Recall on ordinary records](qwen4-questions.md) · [Reader comparison](qwen4-readers.md)
 
@@ -18,7 +20,7 @@ This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggin
 - **Memory** uses the lifetime macOS process footprint in decimal GB, including MLX buffers. OS file cache is separate. Query peak RSS was 2.33, 3.64, 1.46 and 3.90 GB respectively. The two metrics overlap.
 - **Storage** includes BF16 KV, raw and pooled index keys, one recurrent snapshot and one lossless token archive. Model files and earlier recovery checkpoints are separate. The snapshot grows with history.
 - **Speed** is the median across the listed questions. Time to first token includes processing the question after setup. Decode counts subsequent visible tokens through the last visible token. Answers contained 1–5 visible tokens. Two one-token answers at 524K have no decode interval and count only toward first-token and end-to-end rates. Medians including the question and stop were 1.54, 0.97, 1.51 and 0.67 visible tok/s.
-- **Quality** covers synthetic station names. For example, the record beginning at token 218 names Halley as the emerald train’s departure station. We strip Markdown emphasis when scoring. Each longer run repeats the earlier questions and adds one. General recall and sustained chat speed remain open.
+- **Quality** covers synthetic station names. For example, the record beginning at token 218 names Halley as the emerald train’s departure station. We strip Markdown emphasis when scoring. Each longer run repeats the earlier questions and adds one. The [harder questions](qwen4-questions.md) and [sustained chat test](qwen4-chat.md#three-chats-at-512k) measure different things.
 
 ## What matched?
 

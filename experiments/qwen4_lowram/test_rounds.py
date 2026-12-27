@@ -73,6 +73,8 @@ class VerificationTest(TestCase):
 
     def test_joint_sessions_and_corrupt_union_counts(self):
         total = 0
+        turns = 0
+        first, session = [], []
         for name, control, count, length, rate, requested, read in (
             ("handover", "reference", 176, 160, 11.38, 44.16, 31.69),
             ("coding", "paired/coding-reference", 166, 127, 10.71, 39.54, 29.75),
@@ -83,6 +85,9 @@ class VerificationTest(TestCase):
                 ref = saved(control)
                 stats = summarize(q, ref)
                 total += stats["matched_predictions"]
+                turns += stats["turns"]
+                first.append(round(stats["median_first_s"], 2))
+                session.append(round(stats["session_output_tok_s"], 2))
                 self.assertEqual(q["prefix"], 524288)
                 self.assertIs(q["joint_kv"], True)
                 self.assertEqual(q["mtp_head"], "dual")
@@ -94,6 +99,9 @@ class VerificationTest(TestCase):
                 self.assertEqual(round(stats["decode_requested_kv_mb"], 2), requested)
                 self.assertEqual(round(stats["decode_read_kv_mb"], 2), read)
         self.assertEqual(total, 771)
+        self.assertEqual(turns, 14)
+        self.assertEqual(first, [1.82, 1.61, 1.42])
+        self.assertEqual(session, [7.73, 7.48, 8.45])
         r = q["results"][0]["rounds"][0]
         for bad in (0, r["kv_union_bytes"] + 1, sum(r["kv_bytes"]) + 8192):
             r["kv_union_bytes"] = bad

@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 from .history import sha
 from .metrics import device_busy
+from .resident_budget import estimate
 from .timing import summarize
 
 ROOT = Path(__file__).resolve().parents[2] / "runs/qwen4"
@@ -105,6 +106,46 @@ class SavedComparisonTest(TestCase):
                         f"| {n:,} | [{title}](../runs/qwen4/{n}/{mode}.json) | {data['peak_process_bytes'] / 1e9:.2f} GB | {data['peak_mlx_bytes'] / 1e9:.2f} GB | {row['first_s']:.2f} s | {row['decode_tok_s']:.2f} tok/s | {row['device_busy_percent']:.0f}% |",
                         lines,
                     )
+
+    def test_chat_resident_budget(self):
+        d = ROOT / "524288"
+        budget = json.loads((d / "cache/budget.json").read_bytes())
+        archive = json.loads((d / "chat/audit.json").read_bytes())["archive"]
+        self.assertEqual(budget, estimate(budget["tensor_bytes"]))
+        self.assertEqual(budget["prefix"], archive["prefix"])
+        self.assertEqual(budget["kv_bytes"], archive["kv_bytes"])
+        self.assertEqual(
+            budget["index_bytes"], archive["index_bytes"] + archive["pool_bytes"]
+        )
+        self.assertEqual(budget["position_bytes"], 10 * 524288 * 4)
+        self.assertEqual(budget["tensor_bytes"]["recurrent"], 64_536_592)
+        self.assertEqual(budget["tensor_bytes"]["mtp"], 510_062_208)
+        self.assertEqual(budget["weights_bytes"], 21_521_591_448)
+        self.assertEqual(budget["resident_bytes"], 34_022_239_400)
+        self.assertEqual(budget["resident_with_ngram_bytes"], 46_822_526_122)
+
+    def test_cache_only_comparison_at_512k(self):
+        d = ROOT / "524288"
+        source = (d / "query.json").read_bytes()
+        lines = (ROOT.parents[1] / "docs/qwen4-readers.md").read_text().splitlines()
+        for engine, label in (
+            ("full", "All KV in RAM"),
+            ("rebuild", "Selected KV from disk"),
+        ):
+            path = f"cache/{engine}.json"
+            sample = json.loads((d / path).read_bytes())
+            self.assertEqual(sample["engine"], engine)
+            self.assertEqual(sample["workers"], 4)
+            self.assertEqual(sample["index"], "native")
+            self.assertEqual(sample["expert_slots"], 0)
+            rows = summarize(source, sample)
+            self.assertEqual([r["bit_exact"] for r in rows], [22, 22])
+            self.assertIn(
+                f"| [{label}](../runs/qwen4/524288/{path}) | "
+                f"{sample['peak_process_bytes'] / 1e9:.2f} GB | "
+                f"{rows[1]['first_s']:.2f} s | 22/22 |",
+                lines,
+            )
 
     def test_singleton_index_control(self):
         sample, runs = self.measured(ROOT / "65536", "index-check")

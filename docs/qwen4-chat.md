@@ -1,11 +1,12 @@
 # Chat with Qwen4 over a saved prefix
 
-Open the [railway log](qwen4.md#repeat-on-apple-silicon) once. Qwen4 can use records from that prefix and the conversation that follows. The CLI streams a single answer as it is generated.
+Open the [railway log](qwen4.md#repeat-on-apple-silicon) once. Qwen4 can use records from that prefix and the conversation that follows. The CLI streams one answer at a time. The command below uses the same settings as the three measured chats.
 
 ```bash
 # Reuse M and R from the build. Pick a checkpoint you have built.
 export PYTHONPATH=experiments
-python -m qwen4_lowram.chat --model "$M" --root "$R" --at 524288
+python -m qwen4_lowram.chat --model "$M" --root "$R" --at 524288 \
+  --mtp --mtp-head dual --expert-slots 32 --scratch-mib 384 --workers 4
 ```
 
 - **Try it.** Ask “Which station did the coral train leave from?” Then ask “What color was that train?” Type `/quit` to finish.
@@ -16,7 +17,7 @@ python -m qwen4_lowram.chat --model "$M" --root "$R" --at 524288
 
 ## Three chats at 512K
 
-**771/771 predictions** matched the full-cache control, including the hidden and logit digests. Each run started at 524,288 positions in a new process and peaked at **7.14 GB**. All three reused the same saved railway log. Its KV and related checkpoint data occupy [12.48 GB on disk](qwen4.md).
+**771/771 predictions** matched the full-cache control, including the hidden and logit digests. Each run started at 524,288 positions in a new process and peaked at **7.14 GB**. All three reused the same saved railway log. Its KV and related checkpoint data occupy [12.48 GB on disk](qwen4-readers.md#memory-at-512k).
 
 | Conversation | Matching steps | Long reply | Decode | Whole session | Median first token | KV per output token¹ |
 |---|---:|---:|---:|---:|---:|---:|
@@ -27,7 +28,7 @@ python -m qwen4_lowram.chat --model "$M" --root "$R" --at 524288
 - **Decode** measures the longest visible reply after the first token. **Whole session** includes every question and reply, excluding setup and user think time. These are three observations on one Mac. Predictions include stops. The handover reached its reply limit.
 - ¹ The model can check two candidate positions together. It reads a block once if both positions request it. The table compares the sum of both requests with their union, including rejected drafts. These counts exclude weights and OS caching.
 - **Repeat** with `--mtp --mtp-head dual --expert-slots 32 --scratch-mib 384 --workers 4 --measure --output "$R/session.json"`. Pass each report’s `prompt` fields in order with `--prompt`. The reply limits are 160, 192 and 320, respectively.
-- **Audit** the saved results without a model using `PYTHONPATH=experiments python -m unittest qwen4_lowram.test_rounds`. The results cover three conversations. The model can still miss facts or ignore an instruction.
+- **Audit** the saved results without a model using `PYTHONPATH=experiments python -m unittest qwen4_lowram.test_rounds`. The results cover three conversations. On a [separate recall test](qwen4-questions.md), both readers answered 11 of 14 questions correctly.
 
 ## Chat with a local text file
 
