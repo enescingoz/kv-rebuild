@@ -139,7 +139,9 @@ def trial(
     tile_rows=None,
     until_eos=False,
     joint=False,
+    overlap=False,
 ):
+    joint = joint or overlap
     pipeline = pipeline or large or bool(rank_rows) or joint
     mx.set_cache_limit(8 << 20)
     t = perf_counter()
@@ -185,6 +187,7 @@ def trial(
                 rank_rows=rank_rows or 65536,
                 band=band or 16384,
                 tile_rows=tile_rows or 65536,
+                overlap=overlap,
             )
             metadata["pilot"] = reader.pilot
         else:
@@ -348,6 +351,11 @@ if __name__ == "__main__":
         action="store_true",
         help="Warm a sample from history once, then check the prompt and first guesses together",
     )
+    p.add_argument(
+        "--overlap",
+        action="store_true",
+        help="Submit prompt, live KV sampling and draft verification together. Implies --joint",
+    )
     p.add_argument("--control", type=Path)
     p.set_defaults(suite="code")
     args = p.parse_args()
@@ -391,6 +399,7 @@ if __name__ == "__main__":
             tile_rows=args.tile_rows,
             until_eos=args.until_eos,
             joint=args.joint,
+            overlap=args.overlap,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)

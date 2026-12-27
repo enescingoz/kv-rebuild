@@ -164,28 +164,29 @@ PYTHONPATH=experiments python3 -m unittest test_joint_results
 
 ## Eight new requests at 2M
 
-Both readers matched **100/100** predictions on eight new prompts, including 98 text tokens and two stop tokens. We ran one calibration check first, then the eight requests individually. Each ended at the first stop or 16 predictions. We kept the sample size, branch settings and GPU tiles fixed for both readers.
+All three configurations matched **100/100** predictions on eight new prompts, including 98 text tokens and two stop tokens. We ran one calibration check first, then the eight requests individually. Each ended at the first stop or 16 predictions. We kept the sample size, branch settings and GPU tiles fixed across runs.
 
-| Eight new prompts | [Separate passes](../runs/dynamic/requests-separate-2097152.json) | [Joint scan](../runs/dynamic/requests-joint-2097152.json) |
-|---|---:|---:|
-| Peak process RAM, including setup | 4.90 GB | 4.85 GB |
-| Median first release | 16.92 s | 18.36 s |
-| Median time to stop or limit | 38.68 s | 28.52 s |
-| Scans | 23 | 15 |
-| Logical KV reads | 1,013.57 GB | 665.53 GB |
-| Text tokens/s, including requests and cleanup | 0.329 | 0.445 |
+| Eight new prompts | [Separate passes](../runs/dynamic/requests-separate-2097152.json) | [Joint scan](../runs/dynamic/requests-joint-2097152.json) | [Joint, overlapped](../runs/dynamic/requests-overlap-2097152.json) |
+|---|---:|---:|---:|
+| Peak process RAM, including setup | 4.90 GB | 4.85 GB | 4.85 GB |
+| Median first release | 16.92 s | 18.36 s | 17.18 s |
+| Median time to stop or limit | 38.68 s | 28.52 s | 27.26 s |
+| Scans | 23 | 15 | 15 |
+| Logical KV reads | 1,013.57 GB | 665.53 GB | 665.53 GB |
+| Text tokens/s including prompt processing and cleanup | 0.329 | 0.445 | 0.473 |
 
-- **Cold cost** · Including setup and the original code prompt, all nine requests took 328.87 s with separate passes and 263.38 s with the joint scan. The table excludes this first prompt and setup from timings and reads. Each configuration ran once.
-- **What matched** · The [stock two-head control](../runs/dynamic/requests-stock-2097152.json) measured each active suffix separately and shared disk reads. Both readers matched every greedy ID, hidden-state digest and logit digest. Six new requests reached the length limit. The file-path request stopped immediately. Both decoders missed `12 × 9`.
+- **Cold cost** · Including setup and the original code prompt, all nine requests took 328.87 s, 263.38 s and 242.50 s, respectively. The table excludes that first prompt and setup from timings and reads. Each configuration ran once.
+- **Overlap** · A separate [MLX stream](../experiments/prefetch_head.py) runs prompt attention while the other stream selects KV rows or checks candidates. We wait for both before reusing a buffer. The two joint runs produced identical trees, historical selections and scores. Cold first release took 27.16 s with overlap, versus 21.03 s for separate passes.
+- **What matched** · The [stock two-head control](../runs/dynamic/requests-stock-2097152.json) measured each active suffix separately and shared disk reads. All three runs matched every greedy ID, hidden-state digest and logit digest. Six new requests reached the length limit. The file-path request stopped immediately. Both decoders missed `12 × 9`.
 - **What this tests** · Numerical fidelity beyond Qwen's configured context. These requests give no evidence of reliable factual recall. The full cache still occupies 45.12 GB on disk.
 
 Use the same checked prefix as above. The control uses stock decoder blocks and the original 2M archive. It never shares private suffixes.
 
 ```bash
 python experiments/continuation_reference.py "$cache" "$out/requests-stock.json" --requests
-for mode in separate joint; do
+for mode in separate joint overlap; do
   flags=()
-  if [ "$mode" = joint ]; then flags+=(--joint); fi
+  if [ "$mode" != separate ]; then flags+=("--$mode"); fi
   python experiments/priority_trial.py "$cache" 2097152 "$out/requests-$mode.json" \
     --requests --control "$out/requests-stock.json" --verify-table --tile-rows 65536 \
     --refresh-band 16384 --fused-rank 32768 --width 16 --fan 2 --temperature 0.1 "${flags[@]}"

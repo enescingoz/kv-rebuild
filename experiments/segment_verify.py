@@ -271,6 +271,8 @@ class _LazyBlocks:
 class SegmentReader(PriorityReader):
     """Stage prompt weights, then verify with the complete model resident."""
 
+    overlap = False
+
     def __init__(
         self,
         archive,
@@ -321,7 +323,9 @@ class SegmentReader(PriorityReader):
         self.reused = []
         self.tracker = LiveRows(self.archive.size, self.band) if self.band else None
         if self.pipeline:
-            with PrefetchHead(self.archive.size + len(ids)) as scratch:
+            with PrefetchHead(
+                self.archive.size + len(ids), overlap=self.overlap
+            ) as scratch:
                 ready = prepare(
                     self.archive,
                     model,

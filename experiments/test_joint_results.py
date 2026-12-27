@@ -231,3 +231,32 @@ class JointEvidence(unittest.TestCase):
                 if kind == "joint"
                 else (4.90, 16.92, 38.68, 23, 1013.57, 0.329, 328.87),
             )
+
+    def test_overlap_preserves_trees_scores_and_reads(self):
+        def evidence(obj):
+            # Compare every field except clocks, peak memory and the new switch.
+            if isinstance(obj, dict):
+                return {
+                    k: evidence(v)
+                    for k, v in obj.items()
+                    if not k.endswith(("_s", "_tps"))
+                    and k not in ("joint_dispatch", "seconds", "peak_bytes")
+                }
+            if isinstance(obj, list):
+                return [evidence(item) for item in obj]
+            return obj
+
+        old, _ = load(f"dynamic/requests-joint-{N}.json")
+        r, _ = load(f"dynamic/requests-overlap-{N}.json")
+        self.check_reader(r, N, 32768)
+        self.assertEqual(evidence(old), evidence(r))
+        for c in r["cases"]:
+            self.assertEqual(c["joint_dispatch"], "overlap")
+        fresh = r["cases"][1:]
+        seconds = sum(c["total_s"] + c["reset_s"] for c in fresh)
+        self.assertEqual(round(r["peak_bytes"] / 1e9, 2), 4.85)
+        self.assertEqual(round(98 / seconds, 3), 0.473)
+        self.assertEqual(round(median(c["first_s"] for c in fresh), 2), 17.18)
+        self.assertEqual(round(median(c["total_s"] for c in fresh), 2), 27.26)
+        self.assertEqual(round(r["setup_s"] + r["cases"][0]["first_s"], 2), 27.16)
+        self.assertEqual(round(duration(r), 2), 242.50)

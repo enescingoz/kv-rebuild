@@ -8,11 +8,13 @@ from pathlib import Path
 from unittest.mock import patch
 
 import mlx.core as mx
+import numpy as np
 
-from dense_reference import fingerprint
+from dense_reference import fingerprint, raw
 from experiment import encode
 from joint_prompt import JointReader, prompt_paths
 from kv_rebuild import Session
+from prefetch_head import PrefetchHead
 
 
 class Paths(unittest.TestCase):
@@ -35,6 +37,99 @@ class Paths(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 prompt_paths(bad, {9})
+
+
+class OverlappedPrompt(unittest.TestCase):
+    def test_private_suffixes_and_buffer_rotation(self):
+        # Don't force a result until both buffers have been reused repeatedly.
+        n = 4096
+        rng = np.random.default_rng(3319)
+
+        def data(*shape):
+            return mx.array(rng.standard_normal(shape, dtype=np.float32)).astype(
+                mx.bfloat16
+            )
+
+        chunks = [raw(data(n, 128)).tobytes() for _ in range(12)]
+
+        class Archive:
+            size = n
+
+            @staticmethod
+            def read_head_into(layer, head, key, target):
+                target[:] = chunks[4 * layer + 2 * head + int(key == "v")]
+
+        queries = [
+            (data(1, 6, w, 128), (data(1, 2, w, 128), data(1, 2, w, 128)))
+            for w in (1, 6, 9, 17)
+        ]
+
+        def run(keys_only, overlap):
+            out = []
+            store = Archive()
+            with PrefetchHead(
+                n + 17, layers=3, keys_only=keys_only, overlap=overlap
+            ) as stream:
+                for layer in range(3):
+                    for h in range(2):
+                        stream.load(store, layer, h, n)
+                        for q, tail in queries:
+                            out.append(stream.attend(q, 128**-0.5, n, tail))
+            self.assertIsNone(stream.reading)
+            return [fingerprint(y) for y in out]
+
+        expected = run(False, False)
+        self.assertEqual(len(set(expected)), 24)
+        for keys in (True, False):
+            self.assertEqual(run(keys, True), expected)
+
+    def test_reject_malformed_and_growing_suffixes(self):
+        class Archive:
+            size = 4096
+
+            def read_pair(self, layer, head, k, v):
+                k[:] = bytes(len(k))
+                v[:] = bytes(len(v))
+
+        archive = Archive()
+        q = mx.ones((1, 6, 1, 128), mx.bfloat16)
+        k = mx.ones((1, 2, 1, 128), mx.bfloat16)
+        with PrefetchHead(4097, layers=1, overlap=True) as stream:
+            stream.load(archive, 0, 0, 4096)
+            for pair in (
+                (k,),
+                (k[0], k),
+                (k, k.astype(mx.float32)),
+                (k, k[:, :1]),
+                (mx.tile(k, (1, 1, 2, 1)),) * 2,
+            ):
+                with self.assertRaises(ValueError):
+                    stream.attend(q, 128**-0.5, 4096, pair)
+            stream.attend(q, 128**-0.5, 4095, (k, k))
+            with self.assertRaises(ValueError):
+                stream.attend(q, 128**-0.5, 4096, (k, k))
+            stream.load(archive, 0, 1, 4096)
+
+    def test_abort_waits_for_pending_read(self):
+        class Archive:
+            size = 4096
+
+            def read_pair(self, layer, head, k, v):
+                k[:] = bytes(len(k))
+                v[:] = bytes(len(v))
+
+        q = mx.ones((1, 6, 1, 128), mx.bfloat16)
+        k = mx.zeros((1, 2, 1, 128), mx.bfloat16)
+        with (
+            self.assertRaisesRegex(RuntimeError, "cancelled"),
+            PrefetchHead(4097, layers=1, overlap=True) as stream,
+        ):
+            stream.load(Archive(), 0, 0, 4096)
+            y = stream.attend(q, 128**-0.5, 4096, (k, k))
+            raise RuntimeError("cancelled")
+        self.assertIsNone(stream.reading)
+        self.assertFalse(stream.active)
+        self.assertEqual(mx.max(mx.abs(y)).item(), 0)
 
 
 @unittest.skipUnless(os.getenv("CHECK_MODEL") == "1", "Needs local Qwen")
@@ -105,3 +200,13 @@ class VerifyJoint(unittest.TestCase):
             whole = engine.generate(prompt, 7, width=8, stop_ids={expected[0]})
             self.assertEqual(whole["scores"], single["scores"])
             self.assertEqual(whole["rounds"], [])
+            # Same true suffix and sibling path with the prompt on another
+            # Metal queue. Compare the actual full-precision fingerprints.
+            concurrent = JointReader(
+                store.archive, pool, store.ids, rank_rows=32768, overlap=True
+            )
+            with patch("joint_prompt.proposals", return_value=nodes):
+                parallel = concurrent.generate(prompt, 7, 5, 2, 0.1)
+            self.assertEqual([r["logits_sha256"] for r in parallel["scores"]], hashes)
+            self.assertEqual(parallel["initial"]["chosen"], 4)
+            self.assertEqual(parallel["joint_dispatch"], "overlap")

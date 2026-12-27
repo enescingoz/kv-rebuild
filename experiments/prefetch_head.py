@@ -1,12 +1,22 @@
 """Overlap disk reads and exact attention using bounded scratch space."""
 
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 
 import mlx.core as mx
 
+from dense_archive import HEAD_DIM, HEADS
+from dense_reference import raw
 from native import LAYERS
 from packed_archive import HEAD_ROW
 from unified_head import UnifiedHead
+
+
+@lru_cache(None)
+def _prompt_stream():
+    # Reuse one queue per calling thread instead of allocating a stream
+    # for every prompt. All model work stays on the calling thread.
+    return mx.new_thread_local_stream(mx.gpu)
 
 
 class PrefetchHead:
@@ -17,10 +27,12 @@ class PrefetchHead:
     must use a separate executor from any file workers used inside the archive.
     """
 
-    def __init__(self, capacity, *, keys_only=False, layers=LAYERS):
+    def __init__(self, capacity, *, keys_only=False, layers=LAYERS, overlap=False):
         if not 1 <= layers <= LAYERS:
             raise ValueError("Invalid number of layers")
         self.layers = layers
+        self.side = _prompt_stream() if overlap else None
+        self.reading = None
         self.live = UnifiedHead(capacity)
         self.keys_only = keys_only
         if keys_only:
@@ -44,9 +56,17 @@ class PrefetchHead:
         self.active = True
         return self
 
+    def _finish_attention(self):
+        if self.reading is not None:
+            mx.synchronize(self.side)
+            self.reading = None
+
     def __exit__(self, kind, error, trace):
-        self.worker.shutdown(wait=True)
-        self.active = False
+        try:
+            self._finish_attention()
+        finally:
+            self.worker.shutdown(wait=True)
+            self.active = False
         if self.pending and kind is None:
             self.pending[-1].result()
             raise RuntimeError("Incomplete layer traversal")
@@ -54,6 +74,8 @@ class PrefetchHead:
     def load(self, store, layer, head, prefix):
         if not self.active:
             raise RuntimeError("Use prefetch inside its context")
+        # CPU file workers can reuse a head as soon as we rotate the buffers.
+        self._finish_attention()
         if self.pending is None:
             if (layer, head) != (0, 0):
                 raise ValueError("Start from the first KV head")
@@ -63,7 +85,6 @@ class PrefetchHead:
             task.result()
             if store is not archive or (layer, head) != index or prefix != size:
                 raise ValueError("Mismatched archive, read order or prefix")
-            # The previous attention call synchronized the GPU before returning.
             self.pending = None
             if self.keys_only:
                 self.live.available = 0
@@ -94,4 +115,33 @@ class PrefetchHead:
     def attend(self, q, scale, prefix, tail):
         if not self.active:
             raise RuntimeError("Use prefetch inside its context")
-        return self.live.attend(q, scale, prefix, tail)
+        if self.side is None:
+            return self.live.attend(q, scale, prefix, tail)
+        # A second suffix also overwrites this head, even without a load.
+        self._finish_attention()
+        # UnifiedHead.attend synchronizes before returning. Keep the
+        # fingerprinted prefill implementation unchanged and queue this
+        # reader's private suffix directly in the inactive end of the buffer.
+        active = self.live
+        if not 0 < prefix <= active.available or len(tail) != 2 or tail[0].ndim != 4:
+            raise ValueError("Invalid prefix or suffix pair")
+        length = tail[0].shape[2]
+        end = prefix + length
+        if (
+            end > active.capacity
+            or not 0 < q.shape[2] <= length
+            or any(
+                x.shape != (1, HEADS, length, HEAD_DIM) or x.dtype != mx.bfloat16
+                for x in tail
+            )
+        ):
+            raise ValueError("Invalid private KV suffix")
+        active.available = prefix
+        with mx.stream(self.side):
+            for buf, x in zip(active.buffers, tail, strict=True):
+                words = raw(x[:, active.head : active.head + 1])
+                buf[prefix * HEAD_ROW : end * HEAD_ROW] = words.tobytes()
+            k, v = (a[:, :, :end].view(mx.bfloat16) for a in active.arrays)
+            self.reading = active.attention(q, k, v, scale)
+            mx.async_eval(self.reading)
+        return self.reading

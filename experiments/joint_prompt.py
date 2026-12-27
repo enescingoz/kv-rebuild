@@ -121,7 +121,7 @@ def verify_prompt(reader, nodes, stops):
     tails = []
     cache = []
     reader.tracker.begin()
-    with PrefetchHead(n + len(ids)) as stream:
+    with PrefetchHead(n + len(ids), overlap=reader.overlap) as stream:
         for layer in range(LAYERS):
             block = decoder(DEFAULT_MODEL, layer)
             c = SimpleNamespace(tail=None, offset=n)
@@ -205,6 +205,7 @@ class JointReader(SegmentReader):
         rank_rows=65536,
         band=16384,
         tile_rows=65536,
+        overlap=False,
     ):
         super().__init__(
             archive,
@@ -219,6 +220,7 @@ class JointReader(SegmentReader):
         )
         if not band:
             raise ValueError("Joint prompts need a live sample")
+        self.overlap = overlap
         begin = perf_counter()
         start = getattr(archive, "packed_read", archive.bytes_read)
         pilot = list(map(int, ids[-24:]))
@@ -288,6 +290,8 @@ class JointReader(SegmentReader):
         result.update(
             method="joint_prompt", initial=self.initial, reset_s=perf_counter() - start
         )
+        if self.overlap:
+            result["joint_dispatch"] = "overlap"
         if result["rounds"] and result["rounds"][0].get(
             "forecasts", len(result["rounds"][0]["nodes"]) - 1
         ):
