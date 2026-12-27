@@ -18,14 +18,16 @@ from .reader import History, selected_attention
 from .weights import MODEL, REVISION, Store, digest
 
 
-def run(net, st, cc, enc, prompt, limit, *, resident_meter=None):
+def run(
+    net, st, cc, enc, prompt, limit, *, resident_meter=None, inputs=None, emit=None
+):
     """Generate with the same timing and digest checks for both cache layouts.
 
     A resident control has all KV in memory and reports only newly fetched
     experts via its own meter. The normal reader records both kinds of I/O.
     """
     paged = resident_meter is None
-    ids = ask(enc, prompt)
+    ids = ask(enc, prompt) if inputs is None else inputs
     if cc[3].offset + len(ids) + limit - 1 > LIMIT:
         raise ValueError("Insufficient room for this question and token limit")
     steps = []
@@ -70,6 +72,8 @@ def run(net, st, cc, enc, prompt, limit, *, resident_meter=None):
         if step["stop"]:
             break
         visible.append(token)
+        if emit is not None:
+            emit(token)
         ids = [token]
     answer = enc.decode(visible)
     total = time.perf_counter() - started

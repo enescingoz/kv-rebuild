@@ -16,7 +16,7 @@ import numpy as np
 from footprint import peak_bytes
 
 from .build import get_recurrent, log, recurrent
-from .corpus import STOP, ask, encoder, history, question
+from .corpus import LIMIT, STOP, ask, encoder, history, question
 from .history import CHUNK, LAYERS, path_for, read_report, report_path, save_json, sha
 from .weights import (
     MODEL,
@@ -142,6 +142,21 @@ def rewind(cache, n):
     cache.clear_index_blocks()
 
 
+def reference_prompt(enc, prompt, previous):
+    """Tokenize chat delimiters from their literal spellings for this control."""
+    if previous is None:
+        before = []
+        content = enc.encode_ordinary("\n" + prompt)
+    else:
+        before = [] if previous in STOP else [previous]
+        before += enc.encode("<|im_end|>\n<|im_start|>user\n", allowed_special="all")
+        content = enc.encode_ordinary(prompt)
+    after = enc.encode(
+        "<|im_end|>\n<|im_start|>assistant\n<think></think>", allowed_special="all"
+    )
+    return before + content + after
+
+
 def continuation(st, root, enc, candidate):
     """Teacher-force every prefix of the emitted response, with full KV and experts.
 
@@ -158,11 +173,18 @@ def continuation(st, root, enc, candidate):
         raise ValueError("The transcript was not produced on this prefix")
     state = get_recurrent(root, n)
     cases = []
+    session = candidate.get("session", False)
+    previous = None
+    meta = []
     embed = st.embed()
     for case in candidate["results"]:
         steps = case["steps"]
         prompt = case["prompt"]
-        ids = [ask(enc, prompt)] + [[x["token"]] for x in steps[:-1]]
+        first = reference_prompt(enc, prompt, previous) if session else ask(enc, prompt)
+        ids = [first] + [[x["token"]] for x in steps[:-1]]
+        if session and steps:
+            previous = steps[-1]["token"]
+            meta.append(sha(np.asarray(first, dtype="<u4")))
         if not steps or any(x["stop"] for x in steps[:-1]):
             raise ValueError("Invalid generation boundaries")
         inputs = [mx.array(z, dtype=mx.int32)[None] for z in ids]
@@ -170,18 +192,23 @@ def continuation(st, root, enc, candidate):
         mx.eval(h)
         cases.append((prompt, inputs, h))
     del embed
-    room = max(sum(x.shape[1] for x in seq) for _, seq, _ in cases)
+    lengths = [sum(x.shape[1] for x in seq) for _, seq, _ in cases]
+    room = sum(lengths) if session else max(lengths)
+    if n + room > LIMIT:
+        raise ValueError("Transcript exceeds native context")
     pools = {}
     for i in range(st.c.num_hidden_layers):
         layer = st.layer(i)
         if i in LAYERS:
             cache = dense_cache(root, i, n, room)
+        offset = n
         for case_idx, (_, inputs, h) in enumerate(cases):
-            if layer.is_linear:
-                cache = recurrent(i, state)
-            elif case_idx:
-                rewind(cache, n)
-            offset = n
+            if case_idx == 0 or not session:
+                if layer.is_linear:
+                    cache = recurrent(i, state)
+                elif case_idx:
+                    rewind(cache, n)
+                offset = n
             for j, x in enumerate(inputs):
                 length = x.shape[1]
                 mask = None if length == 1 or layer.is_linear else "causal"
@@ -200,15 +227,27 @@ def continuation(st, root, enc, candidate):
             log("full-history control layer", i + 1)
     mix, head = st.mixer(), st.head()
     results = []
-    for prompt, inputs, hidden in cases:
+    end = n
+    for case_idx, (prompt, inputs, hidden) in enumerate(cases):
         steps = []
-        end = n
+        if not session:
+            end = n
+        start = end
         for x, z in zip(inputs, hidden, strict=True):
             end += x.shape[1]
             scores = head(mix(z)[:, -1:])
             steps.append(outputs(z, scores, end))
-        results.append({"prompt": prompt, "steps": steps})
+        result = {"prompt": prompt, "steps": steps}
+        if session:
+            result.update(
+                start=start,
+                input_count=inputs[0].shape[1],
+                input_sha256=meta[case_idx],
+                answer=enc.decode([row["token"] for row in steps if not row["stop"]]),
+            )
+        results.append(result)
     return {
+        "session": session,
         "prefix_sha256": report["tokens"]["sha256"],
         "checkpoint_sha256": candidate["checkpoint_sha256"],
         "pooled_sha256": pools,

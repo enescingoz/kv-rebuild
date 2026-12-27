@@ -1,0 +1,164 @@
+"""Stream Qwen4 replies after a stored text prefix and carry KV across turns."""
+
+import argparse
+import resource
+import sys
+import time
+from pathlib import Path
+
+import mlx.core as mx
+
+from footprint import peak_bytes
+
+from .corpus import LIMIT, encoder
+from .history import LAYERS, report_path, save_json, sha
+from .query import add_index_option, reader, run
+from .reader import selected_attention
+from .turns import Stream, input_hash, turn_input
+from .weights import MODEL, REVISION
+
+
+def write(text):
+    # The model should never send terminal escape sequences.
+    print(
+        "".join(c for c in text if c.isprintable() or c in "\n\t"), end="", flush=True
+    )
+
+
+def questions(prompts):
+    if prompts:
+        yield from prompts
+        return
+    while True:
+        try:
+            message = input("\nYou › ")
+        except EOFError:
+            return
+        if message.strip() in ("/quit", "/exit"):
+            return
+        if message.strip():
+            yield message
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--model", type=Path, required=True)
+    p.add_argument("--root", type=Path, required=True)
+    p.add_argument("--at", type=int, default=524288)
+    p.add_argument("--workers", type=int, default=4)
+    p.add_argument(
+        "--limit",
+        type=int,
+        default=256,
+        help="Prediction limit per reply including stops",
+    )
+    p.add_argument(
+        "--prompt",
+        action="append",
+        help="Repeat for scripted turns, omit for live chat",
+    )
+    p.add_argument(
+        "--output",
+        type=Path,
+        help="Opt in to saving the entire plaintext transcript and step digests",
+    )
+    add_index_option(p)
+    args = p.parse_args()
+    if args.limit < 1:
+        p.error("Use a positive token limit")
+    if args.output and args.output.exists():
+        p.error("Choose a new transcript file")
+    tic = time.perf_counter()
+    mx.set_cache_limit(16 << 20)
+    enc = encoder(args.model)
+    store, network, source = reader(
+        args.model, args.root, args.at, args.workers, index=args.index
+    )
+    try:
+        cache = source.new()
+        previous = None
+        report = {
+            "session": True,
+            "prefix": args.at,
+            "model": MODEL,
+            "revision": REVISION,
+            "prefix_sha256": source.report["tokens"]["sha256"],
+            "checkpoint_sha256": sha(report_path(args.root, args.at).read_bytes()),
+            "workers": args.workers,
+            "index": args.index,
+            "limit": args.limit,
+            "architecture": mx.device_info()["architecture"],
+            "setup_seconds": time.perf_counter() - tic,
+            "results": [],
+        }
+        print(
+            f"Qwen4 · {source.n:,} saved positions · {report['setup_seconds']:.2f} s setup · /quit to exit",
+            file=sys.stderr,
+            flush=True,
+        )
+        with selected_attention():
+            for message in questions(args.prompt):
+                ids = turn_input(enc, message, previous)
+                start = cache[3].offset
+                if start + len(ids) + args.limit - 1 > LIMIT:
+                    if args.prompt:
+                        p.error("Message and reply limit exceed remaining context")
+                    print(
+                        "Message and reply limit exceed remaining context. Try a shorter message.",
+                        file=sys.stderr,
+                    )
+                    continue
+                if args.prompt:
+                    write(f"\nYou › {message}\n")
+                write("Qwen4 › ")
+                stream = Stream(enc, write)
+                row = run(
+                    network,
+                    store,
+                    cache,
+                    enc,
+                    message,
+                    args.limit,
+                    inputs=ids,
+                    emit=stream,
+                )
+                stream.finish()
+                write("\n")
+                row.update(
+                    start=start, input_count=len(ids), input_sha256=input_hash(ids)
+                )
+                final = row["steps"][-1]
+                previous = final["token"]
+                if any(cache[i].offset != final["offset"] for i in LAYERS):
+                    raise RuntimeError("Session lost an attention layer")
+                report.update(
+                    peak_process_bytes=peak_bytes(),
+                    peak_resident_bytes=resource.getrusage(
+                        resource.RUSAGE_SELF
+                    ).ru_maxrss,
+                    peak_mlx_bytes=mx.get_peak_memory(),
+                )
+                rate = row["decode_visible_per_s"]
+                speed = (
+                    f"{rate:.2f} tok/s" if rate is not None else "single or empty reply"
+                )
+                reason = "stop" if final["stop"] else "limit"
+                print(
+                    f"{final['offset']:,} positions · {row['visible_tokens']} output tokens ({reason}) · "
+                    f"{row['first_seconds']:.2f} s first · {speed} · "
+                    f"{report['peak_process_bytes'] / 1e9:.2f} GB peak",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                if args.output:
+                    report["results"].append(row)
+                    save_json(args.output, report)
+    finally:
+        store.close()
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nChat ended.", file=sys.stderr)

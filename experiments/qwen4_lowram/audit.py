@@ -190,6 +190,12 @@ def compare_predictions(candidate, reference):
         ),
         "Wrong prompt count",
     )
+    session = candidate.get("session", False)
+    require(
+        session is reference.get("session", False) and (not session or not direct),
+        "Mismatched session mode",
+    )
+    start = candidate["prefix"]
     predictions = 0
     visible = 0
     for r, c in zip(expected, actual[: len(expected)], strict=True):
@@ -199,7 +205,19 @@ def compare_predictions(candidate, reference):
             "Truncated transcript",
         )
         offset = c["steps"][0]["offset"]
-        require(offset > candidate["prefix"], "Question missing")
+        require(offset > start, "Question missing")
+        if session:
+            require(c["start"] == r["start"] == start, "Discontinuous conversation")
+            require(
+                c["input_count"] == r["input_count"] == offset - start,
+                "Wrong turn length",
+            )
+            require(
+                valid_hash(c["input_sha256"])
+                and c["input_sha256"] == r["input_sha256"],
+                "Conversation input changed",
+            )
+            require(c["answer"] == r["answer"], "Visible response changed")
         for j, (a, b) in enumerate(zip(c["steps"], r["steps"], strict=True)):
             require(
                 a["offset"] == offset + j and a["offset"] <= LIMIT, "Wrong position"
@@ -221,12 +239,14 @@ def compare_predictions(candidate, reference):
             require(
                 0
                 < a["kv_bytes"]
-                <= 10 * 512 * 8192 * (offset - candidate["prefix"] if j == 0 else 1),
+                <= 10 * 512 * 8192 * (offset - start if j == 0 else 1),
                 "Invalid logical KV count",
             )
             require(a["expert_bytes"] > 0, "No expert traffic recorded")
             predictions += 1
             visible += int(not a["stop"])
+        if session:
+            start = c["steps"][-1]["offset"]
         require(
             c["steps"][-1]["stop"] or len(c["steps"]) == candidate["limit"],
             "Stopped early",
