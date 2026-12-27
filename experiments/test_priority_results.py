@@ -1,0 +1,148 @@
+"""Reconcile every released path, logit, reference and logical read without MLX."""
+
+import json
+import unittest
+from hashlib import sha256
+from pathlib import Path
+
+RUNS = Path(__file__).resolve().parents[1] / "runs"
+N = 2097152
+STEPS = 32
+
+
+def load(name):
+    data = (RUNS / name).read_bytes()
+    return json.loads(data), sha256(data).hexdigest()
+
+
+class VerifiedPaths(unittest.TestCase):
+    def test_reference(self):
+        r, digest = load(f"dynamic/continuations-{N}.json")
+        self.assertEqual(
+            digest, "336ff16f806efabaa6a1675096a00c7f6e99c3290aacf7da6bee0dc61c77dced"
+        )
+        audit, audit_sha = load(f"research/audit-{N}.json")
+        baseline, _ = load(f"dynamic/reference-{N}.json")
+        for key in ("build_sha256", "identity", "manifest_sha256", "packed_bytes"):
+            self.assertEqual(r[key], baseline[key])
+        self.assertEqual(r["method"], "stock_independent_suffixes")
+        self.assertEqual(r["audit_sha256"], audit_sha)
+        self.assertEqual(r["packed_read"], STEPS * r["packed_bytes"])
+        self.assertEqual(r["decoded_bytes"], STEPS * N * 28672)
+        self.assertEqual(len(r["elapsed_s"]), STEPS)
+        self.assertEqual(r["elapsed_s"], sorted(set(r["elapsed_s"])))
+        self.assertEqual([c["prompt_tokens"] for c in r["cases"]], [13, 12, 9, 16])
+        for i, c in enumerate(r["cases"]):
+            self.assertEqual(c["prompt"], i)
+            self.assertEqual(len(c["scores"]), STEPS)
+            if i < 3:
+                self.assertEqual(c["scores"][:4], audit["branches"][i]["scores"])
+            for j, s in enumerate(c["scores"]):
+                self.assertEqual(s["logits_elements"], 151936)
+                self.assertEqual(
+                    s["hidden_elements"], 1536 * (c["prompt_tokens"] if j == 0 else 1)
+                )
+                for key in ("logits_sha256", "hidden_sha256"):
+                    self.assertEqual(len(bytes.fromhex(s[key])), 32)
+
+    def check_path(self, case, packed):
+        n = case["tokens"]
+        scores = case["scores"]
+        self.assertEqual(len(scores), STEPS)
+        self.assertEqual(case["method"], "priority_tree")
+        self.assertEqual(len(bytes.fromhex(case["sample_sha256"])), 32)
+        scans = len(case["rounds"]) + 1
+        self.assertEqual(case["kv_bytes_read"], packed * scans)
+        self.assertEqual(case["decoded_bytes"], 28672 * n * scans)
+        self.assertAlmostEqual(
+            case["decode_tps"], 31 / (case["total_s"] - case["first_s"])
+        )
+        self.assertAlmostEqual(case["end_to_end_tps"], 32 / case["total_s"])
+        self.assertGreater(case["first_s"], 0)
+        t = case["first_s"]
+        offset = 1
+        for row in case["rounds"]:
+            nodes = row["nodes"]
+            self.assertTrue(1 <= len(nodes) <= case["width"])
+            self.assertEqual(nodes[0], [-1, scores[offset - 1]["token"]])
+            self.assertEqual(len(nodes), len(set(map(tuple, nodes))))
+            for i, (parent, token) in enumerate(nodes[1:], 1):
+                self.assertTrue(0 <= parent < i)
+                self.assertTrue(0 <= token < 151936)
+            edges = {tuple(item): i for i, item in enumerate(nodes)}
+            current = 0
+            start = offset
+            while True:
+                nxt = edges.get((current, scores[offset]["token"]))
+                offset += 1
+                if nxt is None:
+                    break
+                current = nxt
+            self.assertEqual(row["chosen"], current)
+            self.assertEqual(row["released"], offset - start)
+            duration = sum(row[key] for key in ("prime_s", "draft_s", "verify_s"))
+            self.assertTrue(0 < duration <= row["emitted_s"] - t + 1e-6)
+            t = row["emitted_s"]
+        self.assertEqual(offset, STEPS)
+        self.assertLessEqual(t, case["total_s"])
+
+    def test_code_matches(self):
+        for n in (65536, 130560, N):
+            casefile, _ = load(f"dynamic/priority-{n}.json")
+            (case,) = casefile["cases"]
+            self.assertEqual(casefile["suite"], "code")
+            self.assertEqual(casefile["identity"]["tokens"], n)
+            self.assertEqual(case["tokens"], n)
+            self.check_path(case, casefile.get("packed_bytes", n * 28672))
+            if n == N:
+                ref, sha = load(f"dynamic/reference-{n}.json")
+                for key in ("identity", "build_sha256", "packed_bytes"):
+                    self.assertEqual(casefile[key], ref[key])
+                self.assertEqual(case["scores"], ref["scores"])
+                self.assertEqual(case["prompt_sha256"], ref["prompt_sha256"])
+            else:
+                ref, sha = load(f"reader/parity-stock-{n}.json")
+                self.assertEqual(
+                    ref["input_sha256"], casefile["identity"]["input_sha256"]
+                )
+                self.assertEqual(
+                    [s["token"] for s in case["scores"]], ref["ids"][:STEPS]
+                )
+                self.assertEqual(
+                    [s["logits_sha256"] for s in case["scores"]], ref["logits"][:STEPS]
+                )
+            self.assertEqual(casefile["reference_sha256"], sha)
+            self.assertEqual(casefile["manifest_sha256"], ref["manifest_sha256"])
+
+    def test_pilot_matches_reproduction(self):
+        pilot, _ = load(f"dynamic/priority-pilot-{N}.json")
+        report, _ = load(f"dynamic/priority-{N}.json")
+        case = report["cases"][0]
+        self.assertEqual(case["scores"], pilot["scores"])
+        self.assertEqual(case["sample_sha256"], pilot["signature"])
+        self.assertEqual(pilot["packed"], case["kv_bytes_read"])
+        self.assertEqual(pilot["read"], case["decoded_bytes"])
+        self.assertEqual(round(pilot["packed"] / STEPS / 1e9, 2), 11.28)
+        self.assertEqual(round(pilot["peak"] / 1e9, 2), 6.67)
+        self.assertEqual(round(pilot["decode_tps"], 3), 0.497)
+        self.assertEqual(round(case["decode_tps"], 3), 0.329)
+        self.assertAlmostEqual(
+            pilot["decode_tps"], 31 / (pilot["total_s"] - pilot["first_s"])
+        )
+        for a, b in zip(pilot["rounds"], case["rounds"], strict=True):
+            self.assertEqual([[p, v[0]] for p, v in a["nodes"]], b["nodes"])
+            self.assertEqual(a["chosen"], b["chosen"])
+            self.assertEqual(a["taken"], b["released"])
+
+    def test_boundary_prompts(self):
+        ref, sha = load(f"dynamic/continuations-{N}.json")
+        report, _ = load(f"dynamic/priority-boundary-{N}.json")
+        self.assertEqual(report["suite"], "boundary")
+        self.assertEqual(report["reference_sha256"], sha)
+        for key in ("identity", "build_sha256", "packed_bytes", "manifest_sha256"):
+            self.assertEqual(report[key], ref[key])
+        for case, target in zip(report["cases"], ref["cases"], strict=True):
+            self.assertEqual(case["tokens"], N)
+            self.check_path(case, report["packed_bytes"])
+            for key in ("scores", "prompt", "prompt_sha256", "prompt_tokens"):
+                self.assertEqual(case[key], target[key])

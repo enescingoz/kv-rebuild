@@ -15,7 +15,7 @@
 
 ## Verified decoding at 2M
 
-The [grouped reader](dynamic_kv.md#checking-several-candidates-together-on-the-m5) matched all 32 predictions and BF16 state and logit digests on a longer continuation. It read 23.97 GB of packed KV per prediction and peaked at 6.27 GB. At 0.145 tokens/s, interactive full-attention generation remains open. The existing low-memory reader and its 2.48 GB measurement are unchanged.
+The [priority reader](dynamic_kv.md#checking-longer-paths-per-disk-read) matched all **160** generated IDs, hidden states and logit digests on five 32-token tests. On the code prompt, 8 full scans replaced 17 and reduced logical KV reads to **11.28 GB per prediction**. The pilot and repeat reached 0.497 and 0.329 tokens/s. On the four additional prompts, the median was **0.287 tokens/s** at **6.62 GB** peak. All five emitted early stop tokens. Interactive full-attention generation remains open. The earlier low-memory reader and its 2.48 GB measurement are unchanged.
 
 The [fused resident reader](dynamic_kv.md#decoding-directly-from-packed-kv) matched 512 generated predictions and 208 prompt controls at 65K and 130K. Median speeds with proposals were 23.02 and 15.89 tokens/s. It requires resident KV. The live work targets verified 2M generation. The longer build is paused.
 

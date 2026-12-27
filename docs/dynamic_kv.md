@@ -176,3 +176,62 @@ for n in 65536 130560; do
 done
 CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_fused_resident test_fused_results
 ```
+
+## Checking longer paths per disk read
+
+At **2,097,152 tokens**, the [priority reader](../experiments/priority_verify.py) cut the number of full scans for the 32-token code test from **17 to 8**. Each scan reads the entire 45.12 GB packed prefix. Reusing it across several candidate paths saved reads without changing the verified result.
+
+| Run on the same 2M code prompt | Full scans | KV read per prediction¹ | Peak RAM | First prediction² | Verified tokens/s |
+|---|---:|---:|---:|---:|---:|
+| [Stock two-head control](../runs/dynamic/reference-2097152.json) | 32 | 45.12 GB | 3.02 GB | 12.69 s | 0.092 |
+| [Grouped proposals](../runs/dynamic/grouped-2097152.json) | 17 | 23.97 GB | 6.27 GB | 13.11 s | 0.145 |
+| [Priority pilot](../runs/dynamic/priority-pilot-2097152.json) | 8 | 11.28 GB | 6.67 GB | 27.02 s | 0.497 |
+| [Priority repeat](../runs/dynamic/priority-2097152.json) | 8 | 11.28 GB | 6.62 GB | 30.56 s | 0.329 |
+
+- ¹ Logical reads include the first scan. They exclude checking the archive at open. Peak is the macOS process footprint, excluding the OS file cache.
+- ² After opening the model and archive. The repeat took 20.93 s to open and 124.89 s to generate 32 tokens. Speed counts the 31 tokens after the first, including drafts, rejections and full verification.
+- The two priority runs selected the same draft rows and built identical trees. Each matched every BF16 hidden and logit digest from the separate full-width decoder. Wall time varied. Verified output still arrives in bursts.
+- Small controls with the same algorithm matched all 32 IDs and logit digests at [65K](../runs/dynamic/priority-65536.json) and [130K](../runs/dynamic/priority-130560.json). The resident reader above is faster at those sizes.
+
+### How the proposals work
+
+1. Run the new prompt against full KV. [Sample historical rows](../experiments/priority_cache.py) for the draft using the last eight prompt queries and two shifted copies. Keep 64 positions at each end. Weight the other samples to account for how likely they were to be selected.
+2. At each round, load both full KV heads of the first layer. Keep these in the two existing read buffers while proposing up to 12 candidate nodes. Deeper draft layers use the sample. The first layer uses the complete history.
+3. Reuse those first-layer buffers to start full verification. Every candidate has its own causal tail. The full decoder chooses which path to release and supplies a correction at the first disagreement. Discard all other tails.
+
+The samples guide proposals only. The full KV remains on disk. The branch priorities use a temperature of 0.6 over three possible children. Released tokens always use the full model's greedy choice.
+
+### Four more prompts at 2M
+
+The [separate control](../runs/dynamic/continuations-2097152.json) ran unmodified two-head Qwen blocks on four independent suffixes. Only the history read was shared. The first four predictions on the three existing prompts also matched the [earlier audit](../runs/research/audit-2097152.json). The [priority reader](../runs/dynamic/priority-boundary-2097152.json) then generated each continuation separately.
+
+| Prompt | Matches | Full scans | First token | Verified tokens/s | First stop token |
+|---|---:|---:|---:|---:|---:|
+| Summarize the recent function | 32/32 | 9 | 32.31 s | 0.284 | 9 |
+| Name the import | 32/32 | 9 | 33.35 s | 0.286 | 1 |
+| Continue the program | 32/32 | 8 | 33.45 s | 0.329 | 14 |
+| Continue a sequence of months | 32/32 | 9 | 33.76 s | 0.287 | 2 |
+
+- **160/160** verified positions across the code test and these four prompts. Each matched the greedy ID and the BF16 hidden and logit digests. This includes 24,309,760 logits.
+- **6.62 GB** peak for the four-prompt run. Median first token was 33.40 s after a shared 20.89 s setup. Median generation was 0.287 tokens/s. The longest gap between verified batches was 14.92 s.
+- **Quality limit** · We continued for 32 tokens even after stop tokens to check arithmetic. A normal client would have received no answer to the import question. This prefix extends beyond the model’s configured 131,072 positions.
+
+<details>
+<summary>Reproduce and check the priority reader</summary>
+
+Use the [checked 2M cache](full_reference.md) and the two [native-length sessions](fast_reader.md#can-we-keep-full-attention). The verification runs read hundreds of GB from the existing files. All reports go to new paths. The two reference commands run separately from the reader.
+
+```bash
+cache=results/checked-4m/cache
+out=results/dynamic/priority
+python experiments/decode_reference.py "$cache" "$out/code-control.json"
+python experiments/continuation_reference.py "$cache" "$out/boundary-control.json"
+for n in 65536 130560; do
+  python experiments/priority_trial.py "results/kv-rebuild/$n-265130/session" "$n" "$out/$n.json"
+done
+python experiments/priority_trial.py "$cache" 2097152 "$out/code.json" --control "$out/code-control.json"
+python experiments/priority_trial.py "$cache" 2097152 "$out/boundary.json" --boundary --control "$out/boundary-control.json"
+CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_priority_verify test_priority_results
+```
+
+</details>

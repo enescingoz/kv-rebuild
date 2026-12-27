@@ -1,0 +1,181 @@
+"""Measure a causal priority tree. Read independent answers only after generation."""
+
+import argparse
+import json
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+from pathlib import Path
+from time import perf_counter
+
+import mlx.core as mx
+import numpy as np
+
+from cone import Tape
+from continuation_reference import PROMPTS, audit
+from decode_reference import RUNS, STEPS, TOKENS
+from dense_archive import DenseArchive
+from dense_reference import digest
+from dense_session import describe
+from experiment import encode
+from footprint import peak_bytes
+from kv_benchmark import FIRST, LAST, SPEED
+from native import DEFAULT_MODEL
+from prefix_trial import SOURCES, CheckedPrefix
+from priority_verify import PriorityReader
+from resident_kv import load_qwen
+
+
+def validate(report, control):
+    n = report["identity"]["tokens"]
+    cases = report["cases"]
+    if control["manifest_sha256"] != report["manifest_sha256"]:
+        raise ValueError("Different KV archive")
+    if n in (FIRST, LAST):
+        if (
+            control["mode"] != "stock"
+            or control["tokens"] != n
+            or control["input_sha256"] != report["identity"]["input_sha256"]
+            or len(cases) != 1
+        ):
+            raise ValueError("Wrong stock reference")
+        target = control["ids"][:STEPS], control["logits"][:STEPS]
+        scores = cases[0]["scores"]
+        if (
+            [s["token"] for s in scores],
+            [s["logits_sha256"] for s in scores],
+        ) != target:
+            raise ValueError("Stock continuation mismatch")
+        return
+    if (
+        control["identity"] != report["identity"]
+        or control["build_sha256"] != report["build_sha256"]
+    ):
+        raise ValueError("Different verified prefix")
+    if report["suite"] == "boundary":
+        if n != TOKENS:
+            raise ValueError("Only the full prefix has the boundary controls")
+        source = RUNS / f"research/audit-{n}.json"
+        if digest(source) != control["audit_sha256"]:
+            raise ValueError("Changed anchor")
+        audit(control, json.loads(source.read_bytes()))
+        baselines = control["cases"]
+    else:
+        baselines = [control]
+    for trial, reference in zip(cases, baselines, strict=True):
+        if len(trial["scores"]) != STEPS or any(
+            trial[k] != reference[k]
+            for k in ("prompt_sha256", "prompt_tokens", "scores")
+        ):
+            raise ValueError("Stock continuation mismatch")
+
+
+def trial(directory, n, suite, pool, width, fan, temperature):
+    mx.set_cache_limit(8 << 20)
+    t = perf_counter()
+    if n in (FIRST, LAST):
+        tape = Tape((directory / "input.qbc").read_bytes())
+        info = describe(DEFAULT_MODEL, tape)
+        archive = DenseArchive(directory, info)
+        metadata = {
+            "identity": info,
+            "manifest_sha256": digest(directory / "manifest.json"),
+        }
+    else:
+        archive = CheckedPrefix(directory, n, pool)
+        metadata = {
+            "identity": archive.identity,
+            "manifest_sha256": archive.manifest_sha256,
+            "packed_bytes": archive.packed_bytes,
+            "build_sha256": archive.build_sha256,
+        }
+    if archive.size != n:
+        raise ValueError("Invalid session length")
+    model, tokenizer = load_qwen(DEFAULT_MODEL)
+    reader = PriorityReader(archive, model)
+    setup = perf_counter() - t
+    print("opened", n, round(setup, 2), peak_bytes(), flush=True)
+    cases = []
+    for i, q in enumerate(PROMPTS if suite == "boundary" else (SPEED,)):
+        prompt = encode(tokenizer, q)
+        emitted = []
+        start = perf_counter()
+
+        def progress(batch, emitted=emitted, i=i, start=start):
+            emitted.extend(batch)
+            print(
+                i,
+                len(emitted),
+                round(perf_counter() - start, 3),
+                peak_bytes(),
+                flush=True,
+            )
+
+        case = reader.generate(
+            prompt, STEPS, width, fan, temperature, on_tokens=progress
+        )
+        if len(emitted) != STEPS or emitted != [s["token"] for s in case["scores"]]:
+            raise ValueError("Incorrect streamed tokens")
+        case.update(
+            prompt=i,
+            prompt_tokens=len(prompt),
+            prompt_sha256=sha256(np.asarray(prompt, dtype="<u4").tobytes()).hexdigest(),
+        )
+        cases.append(case)
+    return {
+        **metadata,
+        "suite": suite,
+        "setup_s": setup,
+        "peak_bytes": peak_bytes(),
+        "cases": cases,
+    }
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("directory", type=Path)
+    p.add_argument("tokens", type=int, choices=[FIRST, LAST, *SOURCES])
+    p.add_argument("output", type=Path)
+    p.add_argument("--width", type=int, default=12)
+    p.add_argument("--fan", type=int, default=3)
+    p.add_argument("--temperature", type=float, default=0.6)
+    p.add_argument("--boundary", action="store_true")
+    p.add_argument("--control", type=Path)
+    args = p.parse_args()
+    if args.output.exists():
+        p.error("Use a new report filename")
+    n = args.tokens
+    if args.boundary and n != TOKENS:
+        p.error("Boundary suite requires the verified 2M prefix")
+    if n in (FIRST, LAST):
+        ref = RUNS / f"reader/parity-stock-{n}.json"
+    elif args.boundary:
+        ref = RUNS / f"dynamic/continuations-{n}.json"
+    else:
+        ref = RUNS / f"dynamic/reference-{n}.json"
+    ref = args.control or ref
+    if not ref.exists():
+        p.error("Missing independent reference")
+    with ThreadPoolExecutor(4) as pool:
+        report = trial(
+            args.directory,
+            n,
+            "boundary" if args.boundary else "code",
+            pool,
+            args.width,
+            args.fan,
+            args.temperature,
+        )
+    validate(report, json.loads(ref.read_bytes()))
+    report["reference_sha256"] = digest(ref)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("x") as f:
+        json.dump(report, f, indent=2, allow_nan=False)
+        f.write("\n")
+    for row in report["cases"]:
+        print(
+            "matched",
+            len(row["scores"]),
+            len(row["rounds"]) + 1,
+            round(row["decode_tps"], 4),
+            report["peak_bytes"],
+        )

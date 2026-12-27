@@ -34,14 +34,14 @@ def load_values(name, packed):
         float4 $=float4(as_type<bfloat4>($bits));""".replace("$", name)
 
 
-def one_update():
+def one_update(weighted=False):
     return """
        #pragma clang loop unroll(full)
        for(uint b=0;b<GROUP;b++){
           float s=0;
           #pragma clang loop unroll(full)
           for(uint c=0;c<4;c++)s+=q[b][c]*k[c];
-          s=simd_sum(s);
+          s=simd_sum(s)ADD_BIAS;
           float m=max(maxval[b],s);
           float f=fast::exp(maxval[b]-m);
           float w=fast::exp(s-m);
@@ -49,12 +49,14 @@ def one_update():
           acc[b]=acc[b]*f+w*v;
           maxval[b]=m;
        }
-    """
+    """.replace("ADD_BIAS", "+importance[head*N+t]" if weighted else "")
 
 
 @lru_cache(None)
-def _kernel(packed):
+def _kernel(packed, weighted):
     names = ["query", "tk", "tv"]
+    if weighted:
+        names.append("importance")
     for name, flag in [("k", packed), ("v", packed)]:
         names.extend(
             name + p
@@ -103,10 +105,11 @@ def _kernel(packed):
     body = (
         body.replace("UNR", "4")
         .replace("READ_HEAD", load_values("k", packed) + load_values("v", packed))
+        .replace("UPDATE", one_update(weighted), 1)
         .replace("UPDATE", one_update())
     )
     return mx.fast.metal_kernel(
-        name=f"joint_chains_{int(packed)}",
+        name=f"joint_chains_{int(packed)}_{int(weighted)}",
         input_names=names,
         output_names=["pieces", "sums", "maxima"],
         source=body,
@@ -116,6 +119,17 @@ def _kernel(packed):
 
 def pair_attention(q, pair, tail):
     """Attend to a validated raw BF16 or resident_kv packed prefix plus a tail."""
+    return _attend(q, pair, tail, None)
+
+
+def weighted_draft(q, pair, tail, bias):
+    """Approximate proposal path. Only weight historical rows, never the tail."""
+    if bias is None:
+        raise ValueError("Expected sampling corrections")
+    return _attend(q, pair, tail, bias)
+
+
+def _attend(q, pair, tail, bias):
     width = q.shape[0]
     if not (
         1 <= width <= 16
@@ -163,7 +177,11 @@ def pair_attention(q, pair, tail):
         args.extend(pair)
     if not 4096 <= n <= 2**22:
         raise ValueError("Unsupported prefix length")
-    first = _kernel(packed)
+    if bias is not None:
+        if packed or bias.shape != (1, 2, n) or bias.dtype != mx.float32:
+            raise ValueError("Expected one log weight per sampled key and head")
+        args.insert(3, bias)
+    first = _kernel(packed, bias is not None)
     _, finish = vector_kernels()
     stripes = 64
     group = 3 if width == 1 else 6
