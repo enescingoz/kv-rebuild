@@ -54,6 +54,27 @@ REQUEST_PROMPTS = (
 )
 
 
+# Frozen before the second comparison. Use the same anchor and eight
+# different prompts, including a six-token prompt at an MLX dispatch boundary.
+LONG_REQUEST_STEPS = 32
+LONG_REQUEST_PROMPTS = (
+    SPEED,
+    "Hello",
+    "\ndef normalize(value):\n    ",
+    "\n# Return the first element if present, otherwise None.\ndef first(items):\n    ",
+    "\nA train leaves at 07:15 and arrives at 08:00. In minutes, the trip lasts",
+    "\n# Complete the powers of two in Python.\nxs = [1, 2, 4, 8, 16,",
+    '\n# Label: velvet-806. Copy the label into the JSON response.\n{"label": "',
+    "\nIn the morning she opened the window and heard",
+    "\n# Each item in rows has an integer id and a text description. Return the ids of items with nonempty descriptions. Keep the original order and skip missing descriptions.\ndef ids_with_text(rows):\n    result = []\n    for row in rows:\n        ",
+)
+
+REQUEST_SUITES = {
+    "requests": (REQUEST_PROMPTS, REQUEST_STEPS),
+    "requests32": (LONG_REQUEST_PROMPTS, LONG_REQUEST_STEPS),
+}
+
+
 class PrivateTail:
     """Append only this prompt's suffix. Nothing after offset is visible."""
 
@@ -148,27 +169,28 @@ def audit_extended(report, anchor):
         raise ValueError("Mismatch with independent two-head anchor")
 
 
-def audit_requests(report, anchor):
+def audit_requests(report, anchor, *, suite="requests"):
     """Every request ends at its first stop or the fixed length cap."""
+    prompts, steps = REQUEST_SUITES[suite]
     if any(
         report[k] != anchor[k]
         for k in ("identity", "build_sha256", "manifest_sha256", "packed_bytes")
     ):
-        raise ValueError("Different prefix for short requests")
+        raise ValueError("Different prefix for stopped requests")
     cases = report["cases"]
     if (
-        report["steps"] != REQUEST_STEPS
+        report["steps"] != steps
         or report["stop_id"] != EOS
-        or len(cases) != len(REQUEST_PROMPTS)
+        or len(cases) != len(prompts)
     ):
         raise ValueError("Unexpected stop policy or prompt count")
     for i, c in enumerate(cases):
         rows = c["scores"]
         if (
             c["prompt"] != i
-            or not 1 <= len(rows) <= REQUEST_STEPS
+            or not 1 <= len(rows) <= steps
             or any(r["token"] == EOS for r in rows[:-1])
-            or len(rows) < REQUEST_STEPS
+            or len(rows) < steps
             and rows[-1]["token"] != EOS
         ):
             raise ValueError("Unverified or incomplete request")
@@ -177,7 +199,7 @@ def audit_requests(report, anchor):
         any(first[k] != anchor[k] for k in ("prompt_sha256", "prompt_tokens"))
         or first["scores"] != anchor["scores"][: len(first["scores"])]
     ):
-        raise ValueError("Different anchor on short requests")
+        raise ValueError("Different anchor on stopped requests")
     active = [
         [j for j, c in enumerate(cases) if len(c["scores"]) > i]
         for i in range(max(len(c["scores"]) for c in cases))
@@ -190,11 +212,13 @@ def audit_requests(report, anchor):
         raise ValueError("Inconsistent independent scan ledger")
 
 
-def record(directory, out, *, extended=False, requests=False):
-    if requests and extended:
+def record(directory, out, *, extended=False, requests=False, requests32=False):
+    if sum((requests, requests32, extended)) > 1:
         raise ValueError("Select one suite")
+    suite = "requests32" if requests32 else "requests"
+    requests = requests or requests32
     if requests:
-        steps, prompts = REQUEST_STEPS, REQUEST_PROMPTS
+        prompts, steps = REQUEST_SUITES[suite]
     else:
         steps = EXTENDED_STEPS if extended else STEPS
         prompts = EXTENDED_PROMPTS if extended else PROMPTS
@@ -257,8 +281,11 @@ def record(directory, out, *, extended=False, requests=False):
         )
         if extended or requests:
             src = RUNS / f"dynamic/reference-{TOKENS}.json"
-            check = audit_requests if requests else audit_extended
-            check(r, json.loads(src.read_bytes()))
+            anchor = json.loads(src.read_bytes())
+            if requests:
+                audit_requests(r, anchor, suite=suite)
+            else:
+                audit_extended(r, anchor)
             r["anchor_sha256"] = digest(src)
         else:
             src = RUNS / f"research/audit-{TOKENS}.json"
@@ -280,9 +307,20 @@ if __name__ == "__main__":
         help="One anchor and eight new prompts until EOS or 16 predictions",
     )
     suite.add_argument(
+        "--requests32",
+        action="store_true",
+        help="A second set of eight prompts and the anchor, through EOS or 32 predictions",
+    )
+    suite.add_argument(
         "--extended",
         action="store_true",
         help="64 positions on one existing prompt and three new ones",
     )
     args = p.parse_args()
-    record(args.directory, args.output, extended=args.extended, requests=args.requests)
+    record(
+        args.directory,
+        args.output,
+        extended=args.extended,
+        requests=args.requests,
+        requests32=args.requests32,
+    )

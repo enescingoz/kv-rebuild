@@ -97,25 +97,47 @@ class ControlRejection(unittest.TestCase):
 
         from priority_trial import EOS, RUNS, TOKENS, validate
 
-        ref = json.loads((RUNS / f"dynamic/requests-stock-{TOKENS}.json").read_bytes())
-        r = json.loads((RUNS / f"dynamic/requests-joint-{TOKENS}.json").read_bytes())
-        validate(r, ref)
-        for kind in ("stop", "missing", "active", "extra"):
-            bad = deepcopy(ref)
-            if kind == "stop":
-                bad["cases"][1]["scores"][0]["token"] = EOS
-            elif kind == "missing":
-                bad["cases"][-2]["scores"].pop()
-            elif kind == "active":
-                bad["active"][-1].append(0)
-            else:
-                bad["cases"][-1]["scores"].append(bad["cases"][0]["scores"][0])
+        for suite in ("requests", "requests32"):
+            ref = json.loads(
+                (RUNS / f"dynamic/{suite}-stock-{TOKENS}.json").read_bytes()
+            )
+            r = json.loads(
+                (RUNS / f"dynamic/{suite}-overlap-{TOKENS}.json").read_bytes()
+            )
+            validate(r, ref)
+            for kind in ("stop", "missing", "active", "extra", "read", "position"):
+                bad = deepcopy(ref)
+                if kind == "stop":
+                    bad["cases"][1]["scores"][0]["token"] = EOS
+                elif kind == "missing":
+                    bad["cases"][-2]["scores"].pop()
+                elif kind == "active":
+                    bad["active"][-1].append(0)
+                elif kind == "read":
+                    bad["packed_read"] -= 1
+                elif kind == "position":
+                    bad["cases"][-1]["prompt"] -= 1
+                else:
+                    bad["cases"][-1]["scores"].append(bad["cases"][0]["scores"][0])
+                with self.assertRaises(ValueError):
+                    validate(r, bad)
             with self.assertRaises(ValueError):
-                validate(r, bad)
-        with self.assertRaises(ValueError):
-            validate({**r, "stop_id": None}, ref)
-        with self.assertRaises(ValueError):
-            validate({**r, "cases": r["cases"][1:]}, ref)
+                validate({**r, "stop_id": None}, ref)
+            with self.assertRaises(ValueError):
+                validate({**r, "cases": r["cases"][1:]}, ref)
+            with self.assertRaises(ValueError):
+                validate(
+                    {
+                        **r,
+                        "suite": "requests" if suite == "requests32" else "requests32",
+                    },
+                    ref,
+                )
+            for name in ("hidden_sha256", "logits_sha256", "token"):
+                bad = deepcopy(r)
+                bad["cases"][-1]["scores"][-1][name] = None
+                with self.assertRaises(ValueError):
+                    validate(bad, ref)
 
 
 class Search(unittest.TestCase):

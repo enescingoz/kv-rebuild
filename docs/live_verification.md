@@ -217,3 +217,30 @@ python experiments/priority_trial.py "$cache" 2097152 "$out/pilot-save.json" "${
 python experiments/priority_trial.py "$cache" 2097152 "$out/requests-reopen.json" "${flags[@]}" --requests
 PYTHONPATH=experiments python3 -m unittest test_joint_results
 ```
+
+## Eight different prompts with a 32-token limit
+
+Does the shorter test predict performance on new inputs? The same reader needed **20 scans** for eight different prompts, up from 15 on the earlier set. Every new answer hit a verified end token before the limit.
+
+| 2,097,152 tokens, one request at a time | [16-token limit](../runs/dynamic/requests-overlap-2097152.json) | [32-token limit](../runs/dynamic/requests32-overlap-2097152.json) |
+|---|---:|---:|
+| Greedy IDs and hidden / logit digests matched | 100/100 | 110/110 |
+| Text tokens + end tokens | 98 + 2 | 102 + 8 |
+| Median first release | 17.18 s | 16.01 s |
+| Median completion | 27.26 s | 31.10 s |
+| Logical KV reads | 665.53 GB | 883.06 GB |
+| Peak process memory | 4.85 GB | 4.86 GB |
+| Text tokens/s | 0.473 | 0.393 |
+
+- **Timing** · Each column uses different questions, so the difference cannot be attributed to length alone. Rates include prompt processing, rejected branches and cleanup. The second run took 259.50 s plus setup and a warmup question (297.16 s overall).
+- **Fidelity** · All 16,712,960 logits and 405,504 hidden values on the eight new requests matched the [stock two-head control](../runs/dynamic/requests32-stock-2097152.json) by BF16 digest. The control and reader used the same checked 45.12 GB history. Only the control shared disk reads across requests.
+- **Answer quality** · Both missed the 45-minute train trip and produced just `l` for a label-copying task. Matching the reference also reproduces its errors beyond Qwen's configured 131,072 positions.
+
+Use the same cache and a fresh output directory. The reader opens the control after finishing the last request.
+
+```bash
+python experiments/continuation_reference.py "$cache" "$out/stock32.json" --requests32
+python experiments/priority_trial.py "$cache" 2097152 "$out/overlap32.json" --requests32 \
+  --control "$out/stock32.json" --overlap --width 16 --fan 2 --temperature 0.1 --fused-rank 32768
+PYTHONPATH=experiments python3 -m unittest test_joint_results
+```

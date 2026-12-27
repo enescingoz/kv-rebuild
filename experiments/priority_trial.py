@@ -16,8 +16,7 @@ from continuation_reference import (
     EXTENDED_PROMPTS,
     EXTENDED_STEPS,
     PROMPTS,
-    REQUEST_PROMPTS,
-    REQUEST_STEPS,
+    REQUEST_SUITES,
     audit,
     audit_extended,
     audit_requests,
@@ -39,7 +38,7 @@ SUITES = {
     "code": ((SPEED,), STEPS),
     "boundary": (PROMPTS, STEPS),
     "extended": (EXTENDED_PROMPTS, EXTENDED_STEPS),
-    "requests": (REQUEST_PROMPTS, REQUEST_STEPS),
+    **REQUEST_SUITES,
 }
 
 
@@ -55,17 +54,19 @@ def until_stop(scores, stop):
 def validate(report, control):
     n = report["identity"]["tokens"]
     cases = report["cases"]
-    requests = report["suite"] == "requests"
+    requests = report["suite"] in REQUEST_SUITES
     prompts, steps = SUITES[report["suite"]]
     if len(cases) != len(prompts):
         raise ValueError("Missing or extra prompts")
     stop = report.get("stop_id")
     if requests and stop is None:
-        raise ValueError("Short requests must respect end tokens")
+        raise ValueError("Requests must respect end tokens")
     if stop is not None and (
-        stop != EOS or report["suite"] not in ("extended", "requests") or n != TOKENS
+        stop != EOS
+        or report["suite"] not in ("extended", *REQUEST_SUITES)
+        or n != TOKENS
     ):
-        raise ValueError("Stop controls require extended or short 2M requests")
+        raise ValueError("Stop controls require extended or stopped 2M requests")
     if control["manifest_sha256"] != report["manifest_sha256"]:
         raise ValueError("Different KV archive")
     if n in (FIRST, LAST):
@@ -89,7 +90,7 @@ def validate(report, control):
         or control["build_sha256"] != report["build_sha256"]
     ):
         raise ValueError("Different verified prefix")
-    if report["suite"] in ("extended", "requests"):
+    if report["suite"] in ("extended", *REQUEST_SUITES):
         source = RUNS / f"dynamic/reference-{n}.json"
         if (
             n != TOKENS
@@ -97,8 +98,11 @@ def validate(report, control):
             or digest(source) != control["anchor_sha256"]
         ):
             raise ValueError("Invalid continuation anchor")
-        check = audit_requests if requests else audit_extended
-        check(control, json.loads(source.read_bytes()))
+        anchor = json.loads(source.read_bytes())
+        if requests:
+            audit_requests(control, anchor, suite=report["suite"])
+        else:
+            audit_extended(control, anchor)
         baselines = control["cases"]
     elif report["suite"] == "boundary":
         if n != TOKENS:
@@ -209,10 +213,10 @@ def trial(
     else:
         model, tokenizer = load_qwen(DEFAULT_MODEL)
         reader = PriorityReader(archive, model)
-    until_eos = until_eos or suite == "requests"
+    until_eos = until_eos or suite in REQUEST_SUITES
     if until_eos:
         if (
-            suite not in ("extended", "requests")
+            suite not in ("extended", *REQUEST_SUITES)
             or n != TOKENS
             or tokenizer.token_to_id("<|endoftext|>") != EOS
         ):
@@ -337,6 +341,13 @@ if __name__ == "__main__":
         help="One anchor and eight new prompts until EOS or 16 predictions",
     )
     suite.add_argument(
+        "--requests32",
+        action="store_const",
+        dest="suite",
+        const="requests32",
+        help="A second set of eight prompts and the anchor, through EOS or 32 predictions",
+    )
+    suite.add_argument(
         "--extended",
         action="store_const",
         dest="suite",
@@ -369,14 +380,14 @@ if __name__ == "__main__":
     if args.output.exists():
         p.error("Use a new report filename")
     n = args.tokens
-    if args.until_eos and args.suite not in ("extended", "requests"):
-        p.error("--until-eos requires --extended or --requests")
+    if args.until_eos and args.suite not in ("extended", *REQUEST_SUITES):
+        p.error("--until-eos requires --extended, --requests or --requests32")
     if args.suite != "code" and n != TOKENS:
         p.error("Multi-prompt suites require the verified 2M prefix")
     if n in (FIRST, LAST):
         ref = RUNS / f"reader/parity-stock-{n}.json"
-    elif args.suite == "requests":
-        ref = RUNS / f"dynamic/requests-stock-{n}.json"
+    elif args.suite in REQUEST_SUITES:
+        ref = RUNS / f"dynamic/{args.suite}-stock-{n}.json"
     elif args.suite == "extended":
         ref = RUNS / f"dynamic/extended-{n}.json"
     elif args.suite == "boundary":
