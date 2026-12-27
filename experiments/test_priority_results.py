@@ -64,7 +64,7 @@ class VerifiedPaths(unittest.TestCase):
             counts = first["reused_per_round"]
             self.assertEqual(len(counts), scans - 1)
             for row, hits in zip(case["rounds"], counts, strict=True):
-                self.assertLess(hits, len(row["nodes"]))
+                self.assertLessEqual(hits, row.get("forecasts", len(row["nodes"]) - 1))
                 self.assertGreaterEqual(hits, 0)
             self.assertGreater(sum(counts), 0)
             saved = n * 1024 * (scans - 1)
@@ -403,7 +403,10 @@ class VerifiedPaths(unittest.TestCase):
             sum(
                 row["outside_base"]
                 for i, row in enumerate(history[:-1])
-                if len(case["rounds"][i + 1]["nodes"]) > 1
+                if case["rounds"][i + 1].get(
+                    "forecasts", len(case["rounds"][i + 1]["nodes"]) - 1
+                )
+                > 0
             ),
         )
         if not band:
@@ -784,3 +787,62 @@ class VerifiedPaths(unittest.TestCase):
             times = [c["first_s"]] + [row["emitted_s"] for row in c["rounds"]]
             gaps.extend(b - a for a, b in pairwise(times))
         self.assertEqual(round(max(gaps), 2), 14.31)
+
+    def test_verify_before_releasing_a_stop(self):
+        report, _ = load(f"dynamic/eos-{N}.json")
+        long, _ = load(f"dynamic/tile-extended-{N}.json")
+        self.assertEqual(report["stop_id"], 151643)
+        for k in (
+            "identity",
+            "build_sha256",
+            "manifest_sha256",
+            "packed_bytes",
+            "suite",
+            "reference_sha256",
+            "checked_bytes",
+            "checked_during_prompt",
+        ):
+            self.assertEqual(report[k], long[k])
+        self.assertGreater(report["setup_s"], 0)
+        self.assertTrue(0 < report["peak_bytes"] < 7_000_000_000)
+        for case, full, end in zip(
+            report["cases"], long["cases"], (7, 3, 9, 7), strict=True
+        ):
+            for k in (
+                "prompt",
+                "width",
+                "fan",
+                "temperature",
+                "sample_sha256",
+                "fused_rank",
+            ):
+                self.assertEqual(case[k], full[k])
+            target = {**full, "scores": full["scores"][:end]}
+            self.check_live(
+                case,
+                target,
+                report["packed_bytes"],
+                band=16384,
+                steps=end,
+                table_bytes=1_618_679_108,
+                tile_rows=65536,
+            )
+            tokens = [s["token"] for s in case["scores"]]
+            self.assertEqual(tokens.index(report["stop_id"]), end - 1)
+            for row in case["rounds"]:
+                self.assertTrue(0 <= row["forecasts"] <= len(row["nodes"]))
+                self.assertNotIn(report["stop_id"], [t[1] for t in row["nodes"]])
+        self.assertEqual(sum(len(c["scores"]) - 1 for c in report["cases"]), 22)
+        self.assertEqual([len(c["rounds"]) for c in report["cases"]], [1, 1, 1, 2])
+        self.assertEqual(round(report["setup_s"], 2), 1.98)
+        self.assertEqual(round(report["peak_bytes"] / 1e9, 2), 6.10)
+        self.assertEqual(round(median(c["first_s"] for c in report["cases"]), 2), 16.28)
+        self.assertEqual(round(median(c["total_s"] for c in report["cases"]), 2), 26.90)
+        self.assertEqual(
+            [round(c["total_s"], 2) for c in report["cases"]],
+            [27.12, 24.60, 26.67, 36.76],
+        )
+        self.assertEqual(
+            [c["kv_bytes_read"] for c in report["cases"]],
+            [88_629_409_508] * 3 + [132_134_774_708],
+        )

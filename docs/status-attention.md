@@ -15,6 +15,8 @@
 
 ## Verified decoding at 2M
 
+[Stopping at the first verified end token](live_verification.md#when-would-a-real-request-finish) took **26.90 s median** after setup across four prompts. All 22 text tokens and four stops matched the reference. None of the answers solved the task.
+
 [Wider GPU tiles](live_verification.md#how-much-time-does-verification-take) preserved all 41 trees and **256/256** scores. The three newer prompts reached **0.434 tokens/s median** at **6.10 GB peak**, up from 0.345. The longest gap between releases was 14.31 s. The separate check with supplied continuations measures verifier cost only.
 
 [Longer continuations](live_verification.md#a-longer-check-on-four-prompts) matched **256/256** greedy IDs, hidden-state and logit digests on four prompts. The anchor overlaps the earlier code check. The three new prompts reached **0.345 verified tokens/s median** at **6.14 GB peak** and stopped at positions 3, 9 and 7. All three answers were unusable. The checked layer-zero table saves 1.62 GB of logical reads per decode round. Each remaining pass still reads 43.51 GB.

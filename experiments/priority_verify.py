@@ -93,13 +93,18 @@ def forecast(model, bank, first_heads, tail, n, token, fan, temperature):
     return ix.tolist(), logp.tolist(), extra
 
 
-def propose_tree(token, tail, predict, limit, width):
+def propose_tree(token, tail, predict, limit, width, *, stop_ids=()):
     """Spend a fixed node budget on likely paths. Parent indices precede children."""
     heap = [(0.0, -1, 0, token)]
     nodes = []
     private = []
     while heap and len(nodes) < width:
         cost, parent, depth, token = heapq.heappop(heap)
+        # The parent already predicts this token. Once a stop is the most
+        # likely remaining continuation, verify the partial tree now.
+        # A false stop just triggers a correction and another round.
+        if nodes and token in stop_ids:
+            break
         i = len(nodes)
         nodes.append((parent, [token]))
         if len(nodes) == width or depth == limit - 1:
@@ -179,7 +184,11 @@ class PriorityReader(GroupedReader):
                     heads = work.prime(self.archive, n)
                     t1 = perf_counter()
 
+                    forecasts = 0
+
                     def predict(tail, token, heads=heads):
+                        nonlocal forecasts
+                        forecasts += 1
                         return forecast(
                             self.output, bank, heads, tail, n, token, fan, temperature
                         )
@@ -191,6 +200,7 @@ class PriorityReader(GroupedReader):
                         predict,
                         remaining,
                         width,
+                        stop_ids=stops,
                     )
                     mx.synchronize()
                     del predict, heads
@@ -218,6 +228,7 @@ class PriorityReader(GroupedReader):
                             "nodes": [[parent, t[0]] for parent, t in nodes],
                             "chosen": selected,
                             "released": take,
+                            **({"forecasts": forecasts} if stops else {}),
                             "prime_s": t1 - t0,
                             "draft_s": t2 - t1,
                             "verify_s": emitted - t2,

@@ -31,11 +31,27 @@ from priority_verify import PriorityReader
 from resident_kv import load_qwen
 from segment_metal import TILE_CHOICES
 
+EOS = 151643
+
+
+def until_stop(scores, stop):
+    if stop is None:
+        return scores
+    for i, row in enumerate(scores):
+        if row["token"] == stop:
+            return scores[: i + 1]
+    return scores
+
 
 def validate(report, control):
     n = report["identity"]["tokens"]
     cases = report["cases"]
     steps = EXTENDED_STEPS if report["suite"] == "extended" else STEPS
+    stop = report.get("stop_id")
+    if stop is not None and (
+        stop != EOS or report["suite"] != "extended" or n != TOKENS
+    ):
+        raise ValueError("Stop controls require the 2M extended suite")
     if control["manifest_sha256"] != report["manifest_sha256"]:
         raise ValueError("Different KV archive")
     if n in (FIRST, LAST):
@@ -80,9 +96,10 @@ def validate(report, control):
     else:
         baselines = [control]
     for trial, reference in zip(cases, baselines, strict=True):
-        if len(trial["scores"]) != steps or any(
-            trial[k] != reference[k]
-            for k in ("prompt_sha256", "prompt_tokens", "scores")
+        if (
+            len(reference["scores"]) != steps
+            or trial["scores"] != until_stop(reference["scores"], stop)
+            or any(trial[k] != reference[k] for k in ("prompt_sha256", "prompt_tokens"))
         ):
             raise ValueError("Stock continuation mismatch")
 
@@ -105,6 +122,7 @@ def trial(
     rank_rows=0,
     table_verify=False,
     tile_rows=None,
+    until_eos=False,
 ):
     pipeline = pipeline or large or bool(rank_rows)
     mx.set_cache_limit(8 << 20)
@@ -156,6 +174,14 @@ def trial(
     else:
         model, tokenizer = load_qwen(DEFAULT_MODEL)
         reader = PriorityReader(archive, model)
+    if until_eos:
+        if (
+            suite != "extended"
+            or n != TOKENS
+            or tokenizer.token_to_id("<|endoftext|>") != EOS
+        ):
+            raise ValueError("Unexpected suite, model or end token")
+        metadata["stop_id"] = EOS
     setup = perf_counter() - t
     print("opened", n, round(setup, 2), peak_bytes(), flush=True)
     cases = []
@@ -179,9 +205,16 @@ def trial(
             )
 
         case = reader.generate(
-            prompt, steps, width, fan, temperature, on_tokens=progress
+            prompt,
+            steps,
+            width,
+            fan,
+            temperature,
+            on_tokens=progress,
+            stop_ids=(EOS,) if until_eos else (),
         )
-        if len(emitted) != steps or emitted != [s["token"] for s in case["scores"]]:
+        end = emitted.index(EOS) + 1 if until_eos and EOS in emitted else steps
+        if len(emitted) != end or emitted != [s["token"] for s in case["scores"]]:
             raise ValueError("Incorrect streamed tokens")
         case.update(
             prompt=i,
@@ -266,11 +299,18 @@ if __name__ == "__main__":
         action="store_true",
         help="Run the 64-position test on four prompts",
     )
+    p.add_argument(
+        "--until-eos",
+        action="store_true",
+        help="End each extended request at Qwen’s first verified end token",
+    )
     p.add_argument("--control", type=Path)
     args = p.parse_args()
     if args.output.exists():
         p.error("Use a new report filename")
     n = args.tokens
+    if args.until_eos and not args.extended:
+        p.error("--until-eos requires --extended")
     if (args.boundary or args.extended) and n != TOKENS:
         p.error("Multi-prompt suites require the verified 2M prefix")
     if n in (FIRST, LAST):
@@ -302,6 +342,7 @@ if __name__ == "__main__":
             rank_rows=args.fused_rank,
             table_verify=args.verify_table,
             tile_rows=args.tile_rows,
+            until_eos=args.until_eos,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)
@@ -314,6 +355,6 @@ if __name__ == "__main__":
             "matched",
             len(row["scores"]),
             len(row["rounds"]) + 1,
-            round(row["decode_tps"], 4),
+            round(row["decode_tps"], 4) if row["decode_tps"] is not None else None,
             report["peak_bytes"],
         )

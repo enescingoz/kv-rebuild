@@ -18,6 +18,10 @@ class LiveSelection(unittest.TestCase):
         rounds = [{"nodes": [1, 2]}, {"nodes": [1, 2, 3]}, {"nodes": [1]}]
         self.assertEqual(used_rows(data, rounds), 7)
         self.assertEqual(used_rows(data[:1], rounds[:1]), 0)
+        rounds[-1]["forecasts"] = 1
+        self.assertEqual(used_rows(data, rounds), 18)
+        rounds[-1]["forecasts"] = 0
+        self.assertEqual(used_rows(data, rounds), 7)
         self.assertEqual(used_rows([], rounds), 0)
         with self.assertRaises(ValueError):
             used_rows(data[:2], rounds)

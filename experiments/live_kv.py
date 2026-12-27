@@ -63,7 +63,8 @@ def used_rows(refresh, rounds):
     """Count selections used by a later draft, with multiplicity per round.
 
     A final root-only check (e.g. one remaining position) does not call the
-    draft model. Its predecessor's sample must not get credit in that case.
+    draft model. An early stop can instead leave a one-node tree after a
+    forecast. Use the explicit call count when stopping is enabled.
     """
     if not refresh:
         return 0
@@ -72,7 +73,7 @@ def used_rows(refresh, rounds):
     return sum(
         r["outside_base"]
         for r, following in zip(refresh[:-1], rounds[1:], strict=True)
-        if len(following["nodes"]) > 1
+        if following.get("forecasts", len(following["nodes"]) - 1) > 0
     )
 
 

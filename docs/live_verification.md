@@ -122,3 +122,20 @@ python experiments/priority_trial.py "$cache" 2097152 "$out/tile.json" --extende
   --verify-table --fused-rank 65536 --refresh-band 16384 --width 16 --fan 2 --temperature 0.1 --tile-rows 65536
 PYTHONPATH=experiments python -m unittest test_priority_results
 ```
+
+## When would a real request finish?
+
+The [early-stop trial](../runs/dynamic/eos-2097152.json) ended each 2M request at Qwen's first **verified** end-of-text token. If a proposal predicts a stop, we check the partial tree immediately. Only the full decoder can end the request.
+
+| Same request | Text tokens before stop | Total time after setup | Verification rounds |
+|---|---:|---:|---:|
+| Sort items | 6 | 27.12 s | 1 |
+| Clamp a value | 2 | 24.60 s | 1 |
+| Copy a filename | 8 | 26.67 s | 1 |
+| Continue a sequence | 6 | 36.76 s | 2 |
+
+- **22 output tokens and 4 stops** matched the independent decoder, including hidden and logit digests. None of the four responses solved its task. For example, the clamp answer was `to.`.
+- **1.98 s setup** · Median time after setup was 16.28 s to the first prediction and 26.90 s until completion. Process peak was 6.10 GB.
+- **Disk reads** · Each request read 45.12 GB for the prompt and 43.51 GB per verification round. Only the sequence request needed a second round, so only that request used live rows selected during generation for a subsequent draft.
+
+To reproduce, add `--until-eos` to the four-prompt generation command above and use a fresh report path. The [negative control](../experiments/test_priority_verify.py) makes every draft predict a false stop and verifies that the decoder still releases the original sequence.

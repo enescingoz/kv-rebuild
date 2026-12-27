@@ -63,6 +63,34 @@ class ControlRejection(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit_extended(changed, reference)
 
+    def test_stop_requires_every_score_up_to_first_verified_end(self):
+        import json
+        from copy import deepcopy
+
+        from priority_trial import EOS, RUNS, TOKENS, until_stop, validate
+
+        reference = json.loads((RUNS / f"dynamic/extended-{TOKENS}.json").read_bytes())
+        report = json.loads(
+            (RUNS / f"dynamic/tile-extended-{TOKENS}.json").read_bytes()
+        )
+        report["stop_id"] = EOS
+        with self.assertRaises(ValueError):
+            validate(report, reference)
+        for row in report["cases"]:
+            row["scores"] = until_stop(row["scores"], EOS)
+        validate(report, reference)
+        self.assertEqual([len(c["scores"]) for c in report["cases"]], [7, 3, 9, 7])
+        for key in ("token", "logits_sha256", "hidden_sha256"):
+            damaged = deepcopy(report)
+            damaged["cases"][0]["scores"][-1][key] = None
+            with self.assertRaises(ValueError):
+                validate(damaged, reference)
+        with self.assertRaises(ValueError):
+            validate({**report, "stop_id": 0}, reference)
+        report["cases"][0]["scores"].pop()
+        with self.assertRaises(ValueError):
+            validate(report, reference)
+
 
 class Search(unittest.TestCase):
     def test_heap_is_causal(self):
@@ -76,6 +104,20 @@ class Search(unittest.TestCase):
         self.assertEqual(nodes, [(-1, [4]), (0, [5]), (0, [6]), (1, [6]), (1, [7])])
         self.assertEqual(seen, [[4], [4, 5], [4, 6]])
         self.assertEqual(propose_tree(4, [], guess, 1, 9), [(-1, [4])])
+
+    def test_prune_predicted_stop_after_its_parent(self):
+        seen = []
+
+        def guess(tail, token):
+            seen.append(token)
+            return [token + 1, token + 20], [-0.05, -3.0], tail + [token]
+
+        self.assertEqual(
+            propose_tree(4, [], guess, 13, 8, stop_ids={7}),
+            [(-1, [4]), (0, [5]), (1, [6])],
+        )
+        self.assertEqual(seen, [4, 5, 6])
+        self.assertEqual(propose_tree(4, [], guess, 13, 8, stop_ids={5}), [(-1, [4])])
 
     def test_group_cut_preserves_priorities(self):
         rng = np.random.default_rng(8814)
@@ -204,6 +246,24 @@ class Attention(unittest.TestCase):
             self.assertEqual(trial["scores"], first["scores"])
             self.assertEqual(first["scores"][:2], [row[0], second[0]])
             self.assertEqual(trial["decoded_bytes"], 4096 * 28672 * 6)
+            # Make every draft predict a stop that the full decoder never selects.
+            bad_stop = next(i for i in range(10) if i not in stock[0])
+            recovered = []
+            with patch(
+                "priority_verify.forecast", return_value=([bad_stop], [0.0], None)
+            ):
+                repaired = reader.generate(
+                    prompts[0],
+                    6,
+                    width=3,
+                    on_tokens=recovered.extend,
+                    stop_ids={bad_stop},
+                )
+            self.assertEqual(recovered, stock[0])
+            self.assertEqual(repaired["scores"], first["scores"])
+            self.assertEqual(
+                [r["forecasts"] for r in repaired["rounds"]], [1, 1, 1, 1, 0]
+            )
             self.assertEqual(
                 len(reader.generate(prompts[1], 6, stop_ids={stock[1][0]})["scores"]), 1
             )
