@@ -14,6 +14,46 @@ python -m qwen4_lowram.chat --model "$M" --root "$R" --at 524288
 - **Limits.** One conversation per process. Greedy decoding with thinking off. Each reply has a default limit of 256 predictions, including the stop. A reply cut off by the limit still becomes part of the conversation. The model accepts at most 1,048,576 total positions.
 - **Timing.** Setup opens the checkpoint. The CLI measures time to the first token from submission, including input tokenization. Decode speed covers visible tokens after the first and excludes the stop. The terminal prints the lifetime peak process footprint in decimal GB. System file cache is separate.
 
+## Four turns at 524,288 tokens
+
+The model found Portland in the log, repeated a new shift code, drafted a handover and remembered the code after the handover hit its 160-token limit. **All 176 predictions** in each run matched the [full-cache reference](../runs/qwen4/524288/chat/reference.json), including every hidden row and logit digest. The [audit](../runs/qwen4/524288/chat/audit.json) covers this conversation. The [harder recall test](qwen4.md) includes missed answers.
+
+| Reader · expert slots per layer | Peak RAM | First token¹ | Long reply² | 95th percentile gap | Whole chat³ |
+|---|---:|---:|---:|---:|---:|
+| [Stock index · 0](../runs/qwen4/524288/chat/base.json) | 4.03 GB | 2.52 s | 3.19 tok/s | 429 ms | 2.67 tok/s |
+| [Fused index · 0](../runs/qwen4/524288/chat/index.json) | **4.03 GB** | **2.41 s** | 4.03 tok/s | 350 ms | **3.20 tok/s** |
+| [Fused index · 80](../runs/qwen4/524288/chat/s80.json) | 9.68 GB | 4.54 s | **4.25 tok/s** | **318 ms** | 2.75 tok/s |
+| [Fused index · 192](../runs/qwen4/524288/chat/s192.json) | 17.04 GB | 5.61 s | 0.41 tok/s | 5,200 ms | 0.37 tok/s |
+
+1. Median time from submission across four turns. Each row used a fresh process on the same 32 GB M5. Setup and building the prefix are separate.
+2. 159 intervals between 160 visible tokens in the third reply. One stream, one run per configuration, in table order. Short answers and stop tokens do not enter this rate.
+3. All 173 visible tokens divided by the sum of the four reply times, including questions and stops. No typing time.
+
+**Why more RAM can hurt.** With 192 slots, file requests for expert weights fell from 566.23 to 13.19 MB per decode step. The Mac was also under memory pressure during this run. The long gaps make the larger configuration a poor choice here. OS caching, other apps and available RAM can change these timings.
+
+<details>
+<summary>Repeat the four turns and check the predictions</summary>
+
+Use a new output location for each run. Change the index and slot count to match the table. All four configurations can use the same reference if their predictions agree.
+
+```bash
+python -m qwen4_lowram.chat --model "$M" --root "$R" --at 524288 \
+  --limit 160 --workers 4 --index fused --expert-slots 0 \
+  --measure --output "$R/live.json" \
+  --prompt "What was the departure station for the coral train? Output its name only." \
+  --prompt "My shift code is KITE-742. Remember it for this conversation. Reply with just the code." \
+  --prompt "Write a 160-word handover for the next dispatcher. Start with my shift code and the station you named earlier. Then explain how to read the times, city pairs, platforms and status notes in this log. Use plain English, with no introduction." \
+  --prompt "What was my shift code? Answer with the code alone."
+python -m qwen4_lowram.reference --model "$M" --root "$R" \
+  --verify "$R/live.json" --output "$R/live-ref.json"
+python -m qwen4_lowram.audit --root "$R" --query "$R/live.json" --reference "$R/live-ref.json"
+python -m qwen4_lowram.chat_report "$R/live-ref.json" "$R/live.json"
+```
+
+Run `PYTHONPATH=experiments python -m unittest qwen4_lowram.test_chat_report` to check the saved transcripts and timing calculations offline.
+
+</details>
+
 ## Memory options
 
 - **Default** · Keep the shared weights and block summaries in memory. Read the expert rows chosen by Qwen4 and fetch selected historical KV blocks from disk.

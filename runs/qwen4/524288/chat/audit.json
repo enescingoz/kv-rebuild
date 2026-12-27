@@ -1,0 +1,23 @@
+{
+  "archive": {
+    "all_recurrent_bytes": 1097485252,
+    "build_peak_bytes": 3642394904,
+    "build_seconds": 4973.430202542004,
+    "checkpoint_sha256": "0980b30c3ee2897074f065e80e5bad53d223a494e34a6e2a4dc2cf97030378ef",
+    "index_bytes": 1342177280,
+    "kv_bytes": 10737418240,
+    "pool_bytes": 335544320,
+    "prefix": 524288,
+    "prefix_sha256": "36f80ee38cf32b4dfb278a89a43eb51380988d02158e55825ebe370c40fc3a72",
+    "recurrent_bytes": 64557956,
+    "segments": 17,
+    "tape_bytes": 277279
+  },
+  "continuation": {
+    "hidden_values": 1441792,
+    "logits": 43704320,
+    "predictions": 176,
+    "prompts": 4,
+    "visible_tokens": 173
+  }
+}
