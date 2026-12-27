@@ -1,0 +1,81 @@
+# Qwen4 on a small memory budget
+
+Qwen4-35B-A3B answered five questions about a 131,072-token railway log with **3.63 GB peak process memory**. It reopened the saved history and ran the original model's attention and expert routing for each new token. All 25 predictions matched a control that loaded every historical key and value for each layer.
+
+This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f). The checkpoint is already quantized. We apply no additional weight or KV quantization. We use greedy decoding with thinking off and no draft model.
+
+## Results on an M5
+
+| Prefix | Build peak | Query peak | History on disk | Stations | Matched predictions | First token | Decode |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [65,536](../runs/qwen4/65536) | 2.24 GB | 3.61 GB | 1.62 GB | 4/4 | 19/19 | 1.33 s | 4.37 tok/s |
+| [131,072](../runs/qwen4/131072) | 2.32 GB | 3.63 GB | 3.17 GB | 5/5 | 25/25 | 2.33 s | 2.36 tok/s |
+
+- **Memory** uses the lifetime macOS process footprint in decimal GB, including MLX buffers. OS file cache is separate. Query peak RSS was 2.33 GB and 3.64 GB respectively. The two metrics overlap.
+- **Storage** includes BF16 KV, raw and pooled index keys, one recurrent snapshot and one lossless token archive. Model files and earlier recovery checkpoints are separate. The snapshot grows with history.
+- **Speed** is the median across the listed questions. Time to first token includes processing the question after setup. Decode counts subsequent visible tokens through the last visible token. These short answers contain only 3–5 visible tokens each. End-to-end medians including the question and stop were 1.54 and 0.97 visible tok/s.
+- **Quality** covers synthetic station names. For example, the record beginning at token 218 names Halley as the emerald train’s departure station. We strip Markdown emphasis when scoring. The longer run repeats the four shorter questions and adds one. General recall and sustained chat speed remain open.
+
+## What matched?
+
+- **65K from scratch** · The installed language model evaluated the same input in 2,048-token chunks with all experts and full caches, staging one layer at a time. All 65,536 input IDs, 112 cached tensors across 40 layers, and 536,870,912 final hidden values matched. One question also matched all five steps of this run. [Direct control](../runs/qwen4/65536/direct.json) · [Candidate prefix](../runs/qwen4/65536/prefix.json)
+- **65K and 131K continuations** · A separate reader loaded full-width KV and all experts, rebuilt pooled keys from the raw index and checked the next token at every emitted prefix, including stops. It matched the greedy IDs and digests of every final hidden row and all 4,718,080 and 6,208,000 logits respectively. This check shares the saved prefix. It cannot independently establish prefill equivalence beyond 65K.
+- **Failure caught** · Starting the first question at position zero after reopening kept the station name correct while changing the hidden states and logits. The reader now passes absolute positions explicitly.
+
+## How it works
+
+1. **Build once.** Process a suffix one layer at a time. Save the 30 recurrent layers' boundary states and the ten sparse layers' BF16 keys, values and index data. Keep the text as compressed token IDs.
+2. **Select during inference.** Score the model's own pooled keys. Each sparse layer selects up to 512 four-token blocks per position, plus an unfinished tail. Read only selected historical blocks. Qwen4 uses native sparse attention. This is a different experiment from dense Qwen2.5.
+3. **Preserve numerical order.** For multi-token questions, sort historical blocks and shift the suffix by a multiple of four. For a singleton, the tested M5 kernel accumulates visible tokens in 64 partial sums. The compact layout preserves each token's position modulo 64 and its rank within that partial. Naive packing changes the result.
+4. **Page experts.** Keep the shared weights available and read the original rows chosen by the router. One decode step requested at most 41.46 MB of historical KV in these two runs and 566.23 MB of expert weights. These are logical bytes. OS cache hits and SSD traffic vary.
+
+## Check the saved evidence
+
+Run from the repository root with Python 3.11+ and NumPy. The offline tests compare saved reports and exercise corrupt inputs. They cannot replace recomputing a forward pass.
+
+```bash
+export PYTHONPATH=experiments
+python -m unittest tests.test_qwen4_lowram
+D=runs/qwen4/65536
+python -m qwen4_lowram.audit --query "$D/query.json" --reference "$D/reference.json" \
+  --direct "$D/direct.json" --prefix-evidence "$D/prefix.json"
+```
+
+## Repeat on Apple Silicon
+
+Use a separate environment. The tested Python 3.11 runtime supplied MLX 0.32.5, NumPy 2.3.5, tiktoken 0.14.0, Transformers 5.25.1, [mlx-lm 0d4d3d0](https://github.com/ml-explore/mlx-lm/tree/0d4d3d04f8ab7ce4a51e7209e8615755a48ba94d) and [mlx-vlm 36494b4](https://github.com/Neywa-Labs/mlx-vlm/tree/36494b42c7676081aa3c14878b3175b90c2fedf4). The latter must include `mlx_vlm.models.qwen4_exp`. Check the [model file hashes](../runs/qwen4/checkpoint.json). Compact decode is gated to the tested M5 layout. Other devices can try `--wide` with higher memory use.
+
+```bash
+export PYTHONPATH=experiments
+M="$HOME/models/Qwen4-35B-A3B-oQ4e-mtp"
+R=.local-artifacts/qwen4
+mkdir -p "$R"
+python -m unittest qwen4_lowram.test_metal tests.test_qwen4_lowram
+
+# The builder resumes at the last complete checkpoint. Keep 50 GB free.
+build() {
+  python -m qwen4_lowram.build --model "$M" --root "$R" --state-digests "$@"
+}
+build --through 4096
+build --through 65536 --segment 30720
+python -m qwen4_lowram.reference --model "$M" --root "$R" \
+  --direct 65536 --output "$R/direct.json"
+build --through 131072 --grouped
+
+probe() {
+  local n="$1"
+  shift
+  python -m qwen4_lowram.query --model "$M" --root "$R" --at "$n" \
+    --output "$R/query-$n.json" --colors "$@" &&
+  python -m qwen4_lowram.reference --model "$M" --root "$R" \
+    --verify "$R/query-$n.json" --output "$R/ref-$n.json" &&
+  python -m qwen4_lowram.audit --root "$R" --query "$R/query-$n.json" \
+    --reference "$R/ref-$n.json"
+}
+probe 65536 emerald coral indigo ivory
+python -m qwen4_lowram.audit --root "$R" --query "$R/query-65536.json" \
+  --reference "$R/ref-65536.json" --direct "$R/direct.json"
+probe 131072 emerald coral indigo ivory crimson
+```
+
+Use only trusted local checkpoints. Fresh runs write their own timing metadata and checkpoint hashes. Use the output digests when comparing runs. The direct control intentionally holds more memory. Disk contention and OS caching affect timings.

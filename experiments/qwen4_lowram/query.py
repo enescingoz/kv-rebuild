@@ -1,0 +1,158 @@
+"""Ask a text question after a saved Qwen4 prefix without running prefill again."""
+
+import argparse
+import resource
+import time
+from pathlib import Path
+
+import mlx.core as mx
+
+from footprint import peak_bytes
+
+from .build import log
+from .corpus import ANCHORS, LIMIT, STOP, ask, encoder, question
+from .experts import SelectedExperts
+from .history import LAYERS, report_path, save_json, sha
+from .reader import History, selected_attention
+from .weights import MODEL, REVISION, Store, digest
+
+
+def run(net, st, cc, enc, prompt, limit):
+    ids = ask(enc, prompt)
+    if cc[3].offset + len(ids) + limit - 1 > LIMIT:
+        raise ValueError("Insufficient room for this question and token limit")
+    steps = []
+    visible = []
+    started = time.perf_counter()
+    for i in range(limit):
+        before = st.read
+        prior = sum(cc[j].bytes for j in LAYERS)
+        calls = sum(cc[j].calls for j in LAYERS)
+        t = time.perf_counter()
+        output = net(
+            mx.array(ids, dtype=mx.int32)[None],
+            cache=cc,
+            # A fresh language wrapper has no cached rotary delta. Starting
+            # from position zero on reopen changes a multi-token question.
+            position_ids=mx.arange(
+                cc[3].offset, cc[3].offset + len(ids), dtype=mx.int32
+            )[None],
+            return_hidden=True,
+            logits_to_keep=1,
+        )
+        scores = output.logits[:, -1:]
+        hidden = output.hidden_states[0][:, -1:]
+        token = int(mx.argmax(scores).item())
+        if not mx.all(mx.isfinite(scores)).item():
+            raise ArithmeticError("Non-finite logits")
+        if sum(cc[j].calls for j in LAYERS) - calls != len(LAYERS):
+            raise RuntimeError("Expected one dynamic KV selection per QSA layer")
+        step = {
+            "token": token,
+            "stop": token in STOP,
+            "offset": cc[3].offset,
+            "logits_sha256": digest(scores),
+            "hidden_sha256": digest(hidden),
+            "kv_bytes": sum(cc[j].bytes for j in LAYERS) - prior,
+            "expert_bytes": st.read - before,
+            "forward_seconds": time.perf_counter() - t,
+            "elapsed": time.perf_counter() - started,
+        }
+        steps.append(step)
+        if step["stop"]:
+            break
+        visible.append(token)
+        ids = [token]
+    answer = enc.decode(visible)
+    total = time.perf_counter() - started
+    after = None
+    if len(visible) > 1:
+        after = (len(visible) - 1) / (
+            steps[len(visible) - 1]["elapsed"] - steps[0]["elapsed"]
+        )
+    return {
+        "prompt": prompt,
+        "answer": answer,
+        "visible_tokens": len(visible),
+        "first_seconds": steps[0]["elapsed"],
+        "seconds": total,
+        "steps": steps,
+        "decode_visible_per_s": after,
+        "overall_visible_per_s": len(visible) / total,
+        "max_kv_span": max(cc[i].max_span for i in LAYERS),
+    }
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--model", required=True, type=Path)
+    p.add_argument("--root", required=True, type=Path)
+    p.add_argument("--output", required=True, type=Path)
+    p.add_argument("--at", type=int, required=True)
+    p.add_argument("--limit", type=int, default=8)
+    p.add_argument("--colors", nargs="+", choices=[x[1] for x in ANCHORS])
+    p.add_argument("--question", action="append")
+    p.add_argument("--wide", action="store_true")
+    args = p.parse_args()
+    if args.limit < 1:
+        p.error("Positive token limit required")
+    start = time.perf_counter()
+    mx.set_cache_limit(16 << 20)
+    enc = encoder(args.model)
+    source = History(args.root, args.at)
+    st = Store(args.model, args.root)
+    net = st.model([st.layer(i, SelectedExperts) for i in range(40)])
+    net.eval()
+    if net._supports_batch_invariant_decode():
+        raise RuntimeError("Unexpected native decode path")
+    results = []
+    report = {
+        "prefix": args.at,
+        "model": MODEL,
+        "revision": REVISION,
+        "prefix_sha256": source.report["tokens"]["sha256"],
+        "checkpoint_sha256": sha(report_path(args.root, args.at).read_bytes()),
+        "compact": not args.wide,
+        "limit": args.limit,
+        "core_bytes": st.read,
+        "setup_seconds": time.perf_counter() - start,
+        "architecture": mx.device_info()["architecture"],
+        "results": results,
+    }
+    log("ready", round(report["setup_seconds"], 3), "s")
+    tests = [(question(c), s) for _, c, s in ANCHORS if c in (args.colors or [])]
+    tests.extend((text, None) for text in (args.question or []))
+    if not tests:
+        tests = [(question("emerald"), "Halley")]
+    try:
+        with selected_attention():
+            for prompt, expected in tests:
+                cache = source.new(compact=not args.wide)
+                result = run(net, st, cache, enc, prompt, args.limit)
+                if expected is not None:
+                    result["expected"] = expected
+                    result["station_match"] = (
+                        result["answer"].strip().strip("*").casefold()
+                        == expected.casefold()
+                    )
+                results.append(result)
+                log(
+                    repr(result["answer"]),
+                    len(result["steps"]),
+                    "steps",
+                    round(result["seconds"], 3),
+                    "s",
+                )
+                del cache
+                report["peak_process_bytes"] = peak_bytes()
+                report["peak_resident_bytes"] = resource.getrusage(
+                    resource.RUSAGE_SELF
+                ).ru_maxrss
+                report["peak_mlx_bytes"] = mx.get_peak_memory()
+                save_json(args.output, report)
+    finally:
+        st.close()
+
+
+if __name__ == "__main__":
+    main()

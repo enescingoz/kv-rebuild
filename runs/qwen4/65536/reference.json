@@ -1,0 +1,177 @@
+{
+  "checkpoint_sha256": "dffde72ab7795b7cafac5b8a6c0fe0fbd592dd65ff3c6b184f1b469f81c7c4ef",
+  "mode": "continuation",
+  "model": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
+  "peak_process_bytes": 1210811952,
+  "pooled_sha256": {
+    "11": "a53c7683c2f2e7ae89c616054c4808c2a6cb6820468b74641d58f6dbd180cb43",
+    "15": "f8cd4a9231f0518860ad2e26920150cbceed1c61f241675589ff4b94586e330b",
+    "19": "848ec94ba62c39ccf210fe80eb61ac047763988f157ae07ada1b2d1a785274e4",
+    "23": "3c97532f4c62a70720e183599dcb7f0f129e927f65715a78b0630068b487fa11",
+    "27": "9fa903d36dede76d071e6acbb28fdd474c135d16fba9c0a337ff62e59c9aaef7",
+    "3": "2cba0deb63999eb7fcfab6df0d20b1a0aec07d42e60a575f417cfba824bfa5c6",
+    "31": "747643b0cb4fe4f0a09e61e8d0a1f0ca563a591f6a866ba4ae59b1b1c5a1cbd1",
+    "35": "fa05068aee304a4d192e66a0f54f83168f61033a7b9fe2cf4abe687102c2ffad",
+    "39": "cdb98b08be6c7c31010540224324dd5fe2688a86ef553a799404de4eecbbe16d",
+    "7": "8012bedaf078a490ca6a39ec4bc4fba9ca37df1c33bede83fa3b865cb539f3d1"
+  },
+  "prefix": 65536,
+  "prefix_sha256": "91f73389143f36b2602623fdad6ff9ec99e547db01f4ca744a2ebe3f51bf972c",
+  "results": [
+    {
+      "prompt": "What was the departure station for the emerald train? Output its name only.",
+      "steps": [
+        {
+          "hidden_sha256": "b4d8e5e1da28c955523112e8742f248ab75a67eb192f57cc5028973275cf3a66",
+          "logits_sha256": "9dfcb3c3e8210a0664672671c4253a5acd8c634d7d40f32dcf4e5ad6102ac956",
+          "offset": 65560,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "hidden_sha256": "330c7163e730a7fd1f98cffa74eeeab8c1d00ef49aa59037c3ef74f59dc9aa83",
+          "logits_sha256": "3158e8d095f7f0e0d0579c24ceec494fc50e3e54737eb591199d5ae91392164f",
+          "offset": 65561,
+          "stop": false,
+          "token": 54066
+        },
+        {
+          "hidden_sha256": "9d5b3e2cd0133413f68b50bca0f5f02888062e74eb4874f2a90d527f31cc7a53",
+          "logits_sha256": "837df4c90aa943ace9f8b04d8a615bf2a3c70aa5877b4f83ab2f9101b25f1281",
+          "offset": 65562,
+          "stop": false,
+          "token": 3078
+        },
+        {
+          "hidden_sha256": "96a3f61709dcf23310deb58e3deddc28bdb4dd0c34a7ccc3a9aaa8d904dc82e2",
+          "logits_sha256": "316d1ecf3f5639ef6d12037a95fe56109a92be00bff355e748d66584211ffec6",
+          "offset": 65563,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "hidden_sha256": "9c0e8ea26cb1b4849670502a77fc0428a5a4a8a2ec4b45e736ee05d26dc4d3dc",
+          "logits_sha256": "bcecadbba11b381b8668ff83ff8b882ccfa99b2c6df96935822b0746b686bf34",
+          "offset": 65564,
+          "stop": true,
+          "token": 248046
+        }
+      ]
+    },
+    {
+      "prompt": "What was the departure station for the coral train? Output its name only.",
+      "steps": [
+        {
+          "hidden_sha256": "a8f403064b3a87598e6193a27d153bf897d25d6ace4cf045452ae9c5fe9dd452",
+          "logits_sha256": "a26f32d96daadf2f9f3f1052fe26375d49aba7339df9c4d5f2ec9e174ffe5390",
+          "offset": 65559,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "hidden_sha256": "794372dc81d1a990a3efd2b4d012cd15e94a34d666a54ed8eaae905391c9f4a0",
+          "logits_sha256": "19916e4a2fa8c73524ec2b596f1d68cefd3d60f8f8059921da48f87296ca8719",
+          "offset": 65560,
+          "stop": false,
+          "token": 91708
+        },
+        {
+          "hidden_sha256": "ad46a71cbd6c11dce2c1cf809f900dbe0fd46cd6ae306e5ac886aa64266c7095",
+          "logits_sha256": "464273f3de0e307c290a08eca71312398e1ddfe9f5515b3e05c0439d07911053",
+          "offset": 65561,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "hidden_sha256": "3006874a70f86f97bfb1558e6a91dff6d5f07ae891c95d6376ad570b305fa7ee",
+          "logits_sha256": "869d13c10b49247c65b739137f4cab96e9b2ad35ab280cf190d5c56be78a9188",
+          "offset": 65562,
+          "stop": true,
+          "token": 248046
+        }
+      ]
+    },
+    {
+      "prompt": "What was the departure station for the indigo train? Output its name only.",
+      "steps": [
+        {
+          "hidden_sha256": "6b8c7bc9500fbdbb343c4960aba32a20dbb6d8f141cf4efdc49b4289953a7a6b",
+          "logits_sha256": "9804ba85d1fbf7406a7350ebeb10e9c22706628bd120d432aa063c46e7a6823b",
+          "offset": 65560,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "hidden_sha256": "573ade8e37755b5669bd65fa8de8d05018df71354fe43235c89ef5cce8b4e490",
+          "logits_sha256": "c0f9dd10098dce2e2ba882713e83ca1b6d5499407321613f5472cd77b5dfc4a9",
+          "offset": 65561,
+          "stop": false,
+          "token": 32443
+        },
+        {
+          "hidden_sha256": "a38050fa45e901c6a1abee7b74fa0acf2fd23746546d70044496e957f686c3c4",
+          "logits_sha256": "0021ee5b79ddc7fd1a84653effdfbb49a96e153a1a7dde629868add3bcbf8c19",
+          "offset": 65562,
+          "stop": false,
+          "token": 7476
+        },
+        {
+          "hidden_sha256": "be447cb388c841f76d885748559d81b68b6fe934b1ae578ae4a0cfc2fbf8e4f8",
+          "logits_sha256": "3c6a5d556411767a85f1e58f73d3797b7f975fd841f3a32389074c0fdf0cfe20",
+          "offset": 65563,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "hidden_sha256": "e9d7b1444373bc76ff2c96d4ddbbf536aa63799e7d67f14e8a63fe552e405b7c",
+          "logits_sha256": "a4ab569a23c6b63bed6da5a95fe8de5bd472693a38bd13d702e0adbda4236b50",
+          "offset": 65564,
+          "stop": true,
+          "token": 248046
+        }
+      ]
+    },
+    {
+      "prompt": "What was the departure station for the ivory train? Output its name only.",
+      "steps": [
+        {
+          "hidden_sha256": "b386c7aa7271600534c0afa1936205ae3c59e82bd907c43c02c70931fa2a6c7b",
+          "logits_sha256": "daef9340fe08bdf4c574438a4286d1e41fe4b355a3e79e6b6d2e14ef62e880d2",
+          "offset": 65559,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "hidden_sha256": "3f24586167171aefe4b280a81545710380ec5701905c765adfd36fd1fd42218c",
+          "logits_sha256": "82f15e02b3f4536e1b39821877a671c46a2683671d92de76cefb38d6b05631d6",
+          "offset": 65560,
+          "stop": false,
+          "token": 46
+        },
+        {
+          "hidden_sha256": "54cbf52ae1ce8bbf31071680126b933d71647ca0b5fdfc19c3f0460b95f9325d",
+          "logits_sha256": "4bdeb4d354ed46d326a6ab210b6f4ff30980e6486ac1332813874f9956f32b3b",
+          "offset": 65561,
+          "stop": false,
+          "token": 21866
+        },
+        {
+          "hidden_sha256": "9b8e060deceaaaa51079e47028db4b68bc621bd3b745e31042cd35ba702f531c",
+          "logits_sha256": "ba8b1081f6370af54fb5db0772aaf1ed6c442f1f0bc3c3ef6267679dd030daee",
+          "offset": 65562,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "hidden_sha256": "9b50f08a7ecbd56f8494838ee81016fa357f1955c72a16fc9b9e083b8a661fe3",
+          "logits_sha256": "650b85217421bde291eab5f53952af4f7a37c76ebfc43a06d4b41d3978ff9f73",
+          "offset": 65563,
+          "stop": true,
+          "token": 248046
+        }
+      ]
+    }
+  ],
+  "revision": "1818a053e7a73515b84be7661dd628c4db7e375f",
+  "seconds": 50.94648495900037
+}
