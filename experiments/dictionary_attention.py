@@ -1,7 +1,7 @@
 """Evaluate Qwen's first layer directly from a table of distinct input IDs.
 
 Only the first layer has context-independent projected rows before RoPE.
-Store each such row once. Historical positions still use their original
+Store each row once per prefill batch shape. Historical positions use their original
 rotation. After a complete word-by-word check, the verifier can use the same table
 for layer zero and read the other 27 layers from the immutable archive.
 """
@@ -11,7 +11,8 @@ from functools import lru_cache
 import mlx.core as mx
 import numpy as np
 
-from first_layer import dictionary
+from dense_reference import BLOCK
+from first_layer import dictionary, projected
 from fused_metal import one_update
 from grouped_metal import check_backend, vector_kernels
 
@@ -109,11 +110,27 @@ def _fused():
 
 
 class FirstLayerTable:
-    def __init__(self, model, ids):
+    def __init__(self, model, ids, *, unpadded=False):
         check_backend()
         if not 4096 <= len(ids) <= 2**21:
             raise ValueError("Unsupported first-layer length")
         tables, indices = dictionary(model, ids, True)
+        # A partial final prefill block can use a different BF16 matmul
+        # kernel. Reproject it at its original width, retaining one separate
+        # row per distinct ID in this block. Never infer exceptions from KV.
+        last = len(ids) % BLOCK
+        if unpadded and last:
+            _, first, inverse = np.unique(
+                ids[-last:], return_index=True, return_inverse=True
+            )
+            indices[-last:] = tables[0].shape[1] + inverse
+            rows = mx.array(first, mx.int32)
+            tables = tuple(
+                mx.concatenate((full, mx.take(edge[0], rows, axis=1)), axis=1)
+                for full, edge in zip(
+                    tables, projected(model, ids[-last:]), strict=True
+                )
+            )
         self.data = [
             mx.array(indices, mx.int32),
             *tables,

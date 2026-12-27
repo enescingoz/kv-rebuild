@@ -222,6 +222,26 @@ class SegmentArithmetic(unittest.TestCase):
             table.attend(q, tail)
 
     @unittest.skipUnless(os.getenv("CHECK_MODEL") == "1", "Needs local Qwen")
+    def test_preserve_short_final_projection_shape(self):
+        from first_layer import projected
+
+        m = head(DEFAULT_MODEL)
+        m.layers = [decoder(DEFAULT_MODEL, 0)]
+        ids = np.random.default_rng(3).integers(0, 151643, 4608)[:4131]
+        ids[-4:] = ids[:4]  # Repeated in the short and full projection batches.
+        table = FirstLayerTable(m, ids, unpadded=True)
+        chunks = [projected(m, ids[t : t + 512]) for t in range(0, len(ids), 512)]
+        k, v = (mx.concatenate(z, axis=2) for z in zip(*chunks, strict=True))
+        k = m.layers[0].self_attn.rope(k, offset=0)
+        for h in range(2):
+            table.check(h, (k[0, h], v[0, h]))
+        bad = v[0, 1].view(mx.uint16)
+        bad[-1, 0] = bad[-1, 0] ^ 1
+        with self.assertRaisesRegex(ValueError, "differs"):
+            table.check(1, (k[0, 1], bad.view(mx.bfloat16)))
+        self.assertEqual(table.checked, {0})
+
+    @unittest.skipUnless(os.getenv("CHECK_MODEL") == "1", "Needs local Qwen")
     def test_real_streaming_rollback_and_reopen(self):
         with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(2) as pool:
             s = Session(mode="stock")

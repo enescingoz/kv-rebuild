@@ -311,7 +311,7 @@ class SegmentReader(PriorityReader):
         self.ahead = ahead
         model = head(DEFAULT_MODEL)
         model.layers = [decoder(DEFAULT_MODEL, 0)]
-        self.table = FirstLayerTable(model, ids)
+        self.table = FirstLayerTable(model, ids, unpadded=True)
         self.output = None
 
     def _prepare(self, ids):
