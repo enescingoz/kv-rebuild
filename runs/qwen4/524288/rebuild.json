@@ -1,0 +1,782 @@
+{
+  "checkpoint_sha256": "0980b30c3ee2897074f065e80e5bad53d223a494e34a6e2a4dc2cf97030378ef",
+  "engine": "rebuild",
+  "peak_mlx_bytes": 3325486530,
+  "peak_process_bytes": 3552980704,
+  "peak_resident_bytes": 3203039232,
+  "prefix": 524288,
+  "prompts_sha256": "ae65b6352329ce209bd8ccc1d1b928c2a160b3751486ac94f55168fc89773152",
+  "rounds": [
+    {
+      "device_busy_percent": [
+        37,
+        41,
+        56,
+        57,
+        64,
+        53,
+        55,
+        55,
+        57,
+        60,
+        49,
+        51,
+        60,
+        46,
+        67,
+        64,
+        72,
+        72,
+        80,
+        77,
+        70,
+        56,
+        70,
+        71,
+        65,
+        69,
+        71,
+        62,
+        74,
+        62,
+        75,
+        0,
+        74,
+        62,
+        67,
+        45,
+        65,
+        62,
+        58,
+        76,
+        68,
+        58,
+        65,
+        65,
+        74,
+        72,
+        58,
+        55,
+        63,
+        64,
+        74,
+        76,
+        83,
+        75,
+        70
+      ],
+      "device_interval_seconds": 0.25,
+      "disk_read_bytes": 7580540928,
+      "results": [
+        {
+          "answer": "**Halley**",
+          "decode_visible_per_s": 3.1456751695912666,
+          "first_seconds": 2.711571374995401,
+          "max_kv_span": 20924,
+          "overall_visible_per_s": 1.0016852312276212,
+          "prompt": "What was the departure station for the emerald train? Output its name only.",
+          "seconds": 3.9932704159946297,
+          "steps": [
+            {
+              "elapsed": 2.711571374995401,
+              "expert_bytes": 4598857728,
+              "forward_seconds": 2.7115650420018937,
+              "hidden_sha256": "8477480a7ebea3c8c50b5ec87c60ab585fe66d1868304313e5af16734bb8f297",
+              "kv_bytes": 299900928,
+              "logits_sha256": "1d6db14127f8255b5716b434d4d620181d689b4c793e0517221be101c4711496",
+              "offset": 524312,
+              "stop": false,
+              "token": 332
+            },
+            {
+              "elapsed": 3.0634906249979394,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.35190049999800976,
+              "hidden_sha256": "647539c747addaab209ed676f26440924bdaf3d92f2dceab8467b36b30e5a275",
+              "kv_bytes": 41451520,
+              "logits_sha256": "43576da439ed24cc42be5c753569202588b1a1d6c171d4882526c375698fb74b",
+              "offset": 524313,
+              "stop": false,
+              "token": 54066
+            },
+            {
+              "elapsed": 3.3481952079964685,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.28469283299637027,
+              "hidden_sha256": "5c4df90cb8ff4ca20f2be503a03eae3ab73e001258597a578da453a7bee2d66a",
+              "kv_bytes": 41451520,
+              "logits_sha256": "70f59a64814a869cfef3e0aeea4b88b490f70a732324a013f204881318c0c3fc",
+              "offset": 524314,
+              "stop": false,
+              "token": 3078
+            },
+            {
+              "elapsed": 3.665261707996251,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.31705070899624843,
+              "hidden_sha256": "f323b7c6e9e24fe02af16e9148dfed3ad62e4abe428dea0c5b301d35a632efe4",
+              "kv_bytes": 41451520,
+              "logits_sha256": "3163ea59a71774b39f0bc3e05243f861baf89fc61749b68265148bea7c0c1540",
+              "offset": 524315,
+              "stop": false,
+              "token": 332
+            },
+            {
+              "elapsed": 3.993234624998877,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.3279624160059029,
+              "hidden_sha256": "e97fbf5a96c61139ecc890ac9980fbf5396e2fbc1df483d17ef44e581efc7043",
+              "kv_bytes": 41369600,
+              "logits_sha256": "b6c83953b840881f3f31fbd8127c259ea1fd382e059d731e572b8dc63cbd3fd0",
+              "offset": 524316,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 4
+        },
+        {
+          "answer": "Portland",
+          "decode_visible_per_s": null,
+          "first_seconds": 1.06352895800228,
+          "max_kv_span": 20583,
+          "overall_visible_per_s": 0.75872507777289,
+          "prompt": "What was the departure station for the coral train? Output its name only.",
+          "seconds": 1.3180004579990054,
+          "steps": [
+            {
+              "elapsed": 1.06352895800228,
+              "expert_bytes": 4375904256,
+              "forward_seconds": 1.0635233329958282,
+              "hidden_sha256": "9a164b9db35e8154d899b68c35a26869e73e3b79d85af43bf3d2970a97a64e47",
+              "kv_bytes": 308379648,
+              "logits_sha256": "97c5a34f6723f273359aeed5998f5d513b41bdb758e0a4c64bb1f83ffdce49a2",
+              "offset": 524311,
+              "stop": false,
+              "token": 91708
+            },
+            {
+              "elapsed": 1.3179773330048192,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.2544357500009937,
+              "hidden_sha256": "cc83f6f042de85dfce473f19a6f4ccacbb6cc9c7be6f0317d10f6cd6693cafc3",
+              "kv_bytes": 41451520,
+              "logits_sha256": "0866b7ab0e7e8fcb2fdfaabd1dccfae3887ba6eba2b27d738ce14c78b41a61a9",
+              "offset": 524312,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 1
+        },
+        {
+          "answer": "Kingston",
+          "decode_visible_per_s": 2.8710716562186636,
+          "first_seconds": 1.041406584001379,
+          "max_kv_span": 21516,
+          "overall_visible_per_s": 1.1591727752187724,
+          "prompt": "What was the departure station for the indigo train? Output its name only.",
+          "seconds": 1.725368334002269,
+          "steps": [
+            {
+              "elapsed": 1.041406584001379,
+              "expert_bytes": 4574085120,
+              "forward_seconds": 1.0414036250003846,
+              "hidden_sha256": "36ca88d83a8a2c8b8336994ca5a501dce88de0ea19c8da290f5ef37fcd090e82",
+              "kv_bytes": 324919296,
+              "logits_sha256": "93a7a074f4a21927933a1f325119b8da0833d1b96504bc8f97f771f732942cbc",
+              "offset": 524312,
+              "stop": false,
+              "token": 32443
+            },
+            {
+              "elapsed": 1.3897085839998908,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.34824879199732095,
+              "hidden_sha256": "20673b0556c24b1441ba629bcb8b8877fc1faaafc9c09673d65ad5f8a0f2bfcf",
+              "kv_bytes": 41451520,
+              "logits_sha256": "db1052e593e37497d5550ac21db0df46312164d1d588de9242218ab41468a470",
+              "offset": 524313,
+              "stop": false,
+              "token": 7476
+            },
+            {
+              "elapsed": 1.7253357500012498,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.3356151249972754,
+              "hidden_sha256": "762f38346e34141256d91e89f5bcac57577056c1d1ad7cd066e44aa06a96cc29",
+              "kv_bytes": 41451520,
+              "logits_sha256": "46344057d7750baaed5f26f5324620f0e2910e5e693179e3ce99d0076360735f",
+              "offset": 524314,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 2
+        },
+        {
+          "answer": "Oxford",
+          "decode_visible_per_s": 2.653318409026947,
+          "first_seconds": 1.1662488330039196,
+          "max_kv_span": 20343,
+          "overall_visible_per_s": 1.0819891963666044,
+          "prompt": "What was the departure station for the ivory train? Output its name only.",
+          "seconds": 1.8484472920026747,
+          "steps": [
+            {
+              "elapsed": 1.1662488330039196,
+              "expert_bytes": 4446683136,
+              "forward_seconds": 1.1662440829968546,
+              "hidden_sha256": "4043a7a34974efd79985693304a7ef31ce61289af0989019507546729ee5593f",
+              "kv_bytes": 316686336,
+              "logits_sha256": "1f52ba38a869e76b51ecc9503556f3886f1cdf9d16dc819abe7ea2899f71d321",
+              "offset": 524311,
+              "stop": false,
+              "token": 46
+            },
+            {
+              "elapsed": 1.5431353750027483,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.37686687499808613,
+              "hidden_sha256": "d8c915adad667bc9ceee0e839e0c97bd8936b1be2070d72c5968170207187234",
+              "kv_bytes": 41451520,
+              "logits_sha256": "943c8b85e2d75ef4f765db342381d9118b629d9d6fb4bef07388b1db8361bdab",
+              "offset": 524312,
+              "stop": false,
+              "token": 21866
+            },
+            {
+              "elapsed": 1.8484239170065848,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.3052716249949299,
+              "hidden_sha256": "86be50c91deeb61c51295de99934081f66c2db52c8d462d581c6afa8ca91814a",
+              "kv_bytes": 41451520,
+              "logits_sha256": "7e8d0e21d322541878ef06d5f6462cdf71e4ab56fc8146f07d29da4054c41727",
+              "offset": 524313,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 2
+        },
+        {
+          "answer": "Preston",
+          "decode_visible_per_s": 3.018574610230476,
+          "first_seconds": 1.112099042002228,
+          "max_kv_span": 20611,
+          "overall_visible_per_s": 1.4588833481628984,
+          "prompt": "What was the departure station for the crimson train? Output its name only.",
+          "seconds": 2.056367291996139,
+          "steps": [
+            {
+              "elapsed": 1.112099042002228,
+              "expert_bytes": 4395368448,
+              "forward_seconds": 1.1120918749948032,
+              "hidden_sha256": "4becc3cbfc2d9013b3fd345cf00626b0bbe216ba4db95c79ebb09ea53b1fac50",
+              "kv_bytes": 315432960,
+              "logits_sha256": "7669f35fa25c60713dbca830dff129f94cbe598a9b0b5a51cdab3a5e11fb1413",
+              "offset": 524311,
+              "stop": false,
+              "token": 47
+            },
+            {
+              "elapsed": 1.4535289170016767,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.34140887499961536,
+              "hidden_sha256": "eabf29977e0d6b3a6a59caf17f20b1d486d3acec14cebfa416a1a64df7748777",
+              "kv_bytes": 41451520,
+              "logits_sha256": "6fe593c10ce0941237428660161f108d4895ca7b4c5814d2699fd73883911954",
+              "offset": 524312,
+              "stop": false,
+              "token": 3795
+            },
+            {
+              "elapsed": 1.7746634169961908,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.3211150839997572,
+              "hidden_sha256": "22e013c0d6fb50630517a4895914e3c5aee6ff91afa44132472f63cc0ba49538",
+              "kv_bytes": 41451520,
+              "logits_sha256": "5013e92b4727d199fa9ae4574a9674069422d01de29ecb6bd595d0dd9e21fbbb",
+              "offset": 524313,
+              "stop": false,
+              "token": 263
+            },
+            {
+              "elapsed": 2.0563309999997728,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.2816463749986724,
+              "hidden_sha256": "baae6114ecd94151c2f115498b503cba5b916d16507274fd25c6a5baabb99af9",
+              "kv_bytes": 41451520,
+              "logits_sha256": "a6a8add678c80467ba9934b41e348c3e44bee0a987b0acd8de4059f45a2d2659",
+              "offset": 524314,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 3
+        },
+        {
+          "answer": "Dover",
+          "decode_visible_per_s": 3.1191596951678267,
+          "first_seconds": 1.0135883330003708,
+          "max_kv_span": 20583,
+          "overall_visible_per_s": 1.2775719999674953,
+          "prompt": "What was the departure station for the violet train? Output its name only.",
+          "seconds": 1.5654694999975618,
+          "steps": [
+            {
+              "elapsed": 1.0135883330003708,
+              "expert_bytes": 4404215808,
+              "forward_seconds": 1.013579500002379,
+              "hidden_sha256": "1ae9633b06e50ca872114b69eebb827d1fa0772c88f25dc589a9c26ed5aac37a",
+              "kv_bytes": 317300736,
+              "logits_sha256": "444b66ae4d41ba866f5a3b60b7680138cb750b280713972019924fa0c31b9bc8",
+              "offset": 524311,
+              "stop": false,
+              "token": 35
+            },
+            {
+              "elapsed": 1.334187499996915,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.32057766700017964,
+              "hidden_sha256": "a26041f593e4c352bdf21c14ef2606467a2170ad63b73dff2b129830fbc49cca",
+              "kv_bytes": 41451520,
+              "logits_sha256": "afbf9c437d8eceb712039d096850247b2656bdd2e986ac6c452344d137cdc1c7",
+              "offset": 524312,
+              "stop": false,
+              "token": 1908
+            },
+            {
+              "elapsed": 1.5654466659980244,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.23124387500138255,
+              "hidden_sha256": "ad3bb4147ce2c9abb2439a12549e7ad63888e36a814930b273319648467a0e64",
+              "kv_bytes": 41451520,
+              "logits_sha256": "df2453185a690c3e851f41fa6b27bb7b5ba0861a7d82a6d700bbd7d2da918649",
+              "offset": 524313,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 2
+        },
+        {
+          "answer": "Kent",
+          "decode_visible_per_s": null,
+          "first_seconds": 1.1316770409976016,
+          "max_kv_span": 20499,
+          "overall_visible_per_s": 0.7030272767946392,
+          "prompt": "What was the departure station for the silver train? Output its name only.",
+          "seconds": 1.4224199159943964,
+          "steps": [
+            {
+              "elapsed": 1.1316770409976016,
+              "expert_bytes": 4455530496,
+              "forward_seconds": 1.1316739589965437,
+              "hidden_sha256": "a274a69a12476099989ac8829476f4006994292ae90b76a86ca1192fff5e487a",
+              "kv_bytes": 313671680,
+              "logits_sha256": "cd4bb7bf9a6626ed60fff46404131a9ab1afa5ce759f42b49ee426ff7e57bb18",
+              "offset": 524311,
+              "stop": false,
+              "token": 81831
+            },
+            {
+              "elapsed": 1.4223964579941821,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.2907032920047641,
+              "hidden_sha256": "c7ea33c899e36a7d9432175976cc150ff2aa91f2a394bd5f02d06846309168e5",
+              "kv_bytes": 41451520,
+              "logits_sha256": "e618254b8095a995d59d428f38070e39234673d397d6d651cb4a2ffffb10efb5",
+              "offset": 524312,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 1
+        }
+      ],
+      "unavailable_samples": 0
+    },
+    {
+      "device_busy_percent": [
+        76,
+        64,
+        69,
+        72,
+        64,
+        71,
+        71,
+        57,
+        64,
+        77,
+        71,
+        65,
+        58,
+        69,
+        59,
+        74,
+        74,
+        73,
+        70,
+        79,
+        71,
+        69,
+        66,
+        61,
+        67,
+        74,
+        73,
+        71,
+        72,
+        69,
+        66,
+        66,
+        74,
+        74,
+        72,
+        67,
+        70,
+        65,
+        63,
+        68,
+        55,
+        63,
+        77,
+        49
+      ],
+      "device_interval_seconds": 0.25,
+      "disk_read_bytes": 0,
+      "results": [
+        {
+          "answer": "**Halley**",
+          "decode_visible_per_s": 3.270251839543022,
+          "first_seconds": 0.8789215829965542,
+          "max_kv_span": 20924,
+          "overall_visible_per_s": 1.9197154984752294,
+          "prompt": "What was the departure station for the emerald train? Output its name only.",
+          "seconds": 2.083642082994629,
+          "steps": [
+            {
+              "elapsed": 0.8789215829965542,
+              "expert_bytes": 4598857728,
+              "forward_seconds": 0.8789023749995977,
+              "hidden_sha256": "8477480a7ebea3c8c50b5ec87c60ab585fe66d1868304313e5af16734bb8f297",
+              "kv_bytes": 299900928,
+              "logits_sha256": "1d6db14127f8255b5716b434d4d620181d689b4c793e0517221be101c4711496",
+              "offset": 524312,
+              "stop": false,
+              "token": 332
+            },
+            {
+              "elapsed": 1.1948329160004505,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.31588537499919767,
+              "hidden_sha256": "647539c747addaab209ed676f26440924bdaf3d92f2dceab8467b36b30e5a275",
+              "kv_bytes": 41451520,
+              "logits_sha256": "43576da439ed24cc42be5c753569202588b1a1d6c171d4882526c375698fb74b",
+              "offset": 524313,
+              "stop": false,
+              "token": 54066
+            },
+            {
+              "elapsed": 1.5550462499959394,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.3601925410039257,
+              "hidden_sha256": "5c4df90cb8ff4ca20f2be503a03eae3ab73e001258597a578da453a7bee2d66a",
+              "kv_bytes": 41451520,
+              "logits_sha256": "70f59a64814a869cfef3e0aeea4b88b490f70a732324a013f204881318c0c3fc",
+              "offset": 524314,
+              "stop": false,
+              "token": 3078
+            },
+            {
+              "elapsed": 1.796282124996651,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.2412190830000327,
+              "hidden_sha256": "f323b7c6e9e24fe02af16e9148dfed3ad62e4abe428dea0c5b301d35a632efe4",
+              "kv_bytes": 41451520,
+              "logits_sha256": "3163ea59a71774b39f0bc3e05243f861baf89fc61749b68265148bea7c0c1540",
+              "offset": 524315,
+              "stop": false,
+              "token": 332
+            },
+            {
+              "elapsed": 2.083604166000441,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.28730499999801395,
+              "hidden_sha256": "e97fbf5a96c61139ecc890ac9980fbf5396e2fbc1df483d17ef44e581efc7043",
+              "kv_bytes": 41369600,
+              "logits_sha256": "b6c83953b840881f3f31fbd8127c259ea1fd382e059d731e572b8dc63cbd3fd0",
+              "offset": 524316,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 4
+        },
+        {
+          "answer": "Portland",
+          "decode_visible_per_s": null,
+          "first_seconds": 0.8366616249986691,
+          "max_kv_span": 20583,
+          "overall_visible_per_s": 0.910941535685823,
+          "prompt": "What was the departure station for the coral train? Output its name only.",
+          "seconds": 1.0977652909932658,
+          "steps": [
+            {
+              "elapsed": 0.8366616249986691,
+              "expert_bytes": 4375904256,
+              "forward_seconds": 0.8366577920023701,
+              "hidden_sha256": "9a164b9db35e8154d899b68c35a26869e73e3b79d85af43bf3d2970a97a64e47",
+              "kv_bytes": 308379648,
+              "logits_sha256": "97c5a34f6723f273359aeed5998f5d513b41bdb758e0a4c64bb1f83ffdce49a2",
+              "offset": 524311,
+              "stop": false,
+              "token": 91708
+            },
+            {
+              "elapsed": 1.0977386249942356,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.2610652920047869,
+              "hidden_sha256": "cc83f6f042de85dfce473f19a6f4ccacbb6cc9c7be6f0317d10f6cd6693cafc3",
+              "kv_bytes": 41451520,
+              "logits_sha256": "0866b7ab0e7e8fcb2fdfaabd1dccfae3887ba6eba2b27d738ce14c78b41a61a9",
+              "offset": 524312,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 1
+        },
+        {
+          "answer": "Kingston",
+          "decode_visible_per_s": 3.698185531577892,
+          "first_seconds": 1.0061924580004415,
+          "max_kv_span": 21516,
+          "overall_visible_per_s": 1.28991424622711,
+          "prompt": "What was the departure station for the indigo train? Output its name only.",
+          "seconds": 1.5504906669957563,
+          "steps": [
+            {
+              "elapsed": 1.0061924580004415,
+              "expert_bytes": 4574085120,
+              "forward_seconds": 1.0061894160025986,
+              "hidden_sha256": "36ca88d83a8a2c8b8336994ca5a501dce88de0ea19c8da290f5ef37fcd090e82",
+              "kv_bytes": 324919296,
+              "logits_sha256": "93a7a074f4a21927933a1f325119b8da0833d1b96504bc8f97f771f732942cbc",
+              "offset": 524312,
+              "stop": false,
+              "token": 32443
+            },
+            {
+              "elapsed": 1.276595332994475,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.2703880830013077,
+              "hidden_sha256": "20673b0556c24b1441ba629bcb8b8877fc1faaafc9c09673d65ad5f8a0f2bfcf",
+              "kv_bytes": 41451520,
+              "logits_sha256": "db1052e593e37497d5550ac21db0df46312164d1d588de9242218ab41468a470",
+              "offset": 524313,
+              "stop": false,
+              "token": 7476
+            },
+            {
+              "elapsed": 1.550469374997192,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.2738532090006629,
+              "hidden_sha256": "762f38346e34141256d91e89f5bcac57577056c1d1ad7cd066e44aa06a96cc29",
+              "kv_bytes": 41451520,
+              "logits_sha256": "46344057d7750baaed5f26f5324620f0e2910e5e693179e3ce99d0076360735f",
+              "offset": 524314,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 2
+        },
+        {
+          "answer": "Oxford",
+          "decode_visible_per_s": 3.9394842586299323,
+          "first_seconds": 0.8221752909958013,
+          "max_kv_span": 20343,
+          "overall_visible_per_s": 1.482958856725194,
+          "prompt": "What was the departure station for the ivory train? Output its name only.",
+          "seconds": 1.348655082998448,
+          "steps": [
+            {
+              "elapsed": 0.8221752909958013,
+              "expert_bytes": 4446683136,
+              "forward_seconds": 0.8221673749940237,
+              "hidden_sha256": "4043a7a34974efd79985693304a7ef31ce61289af0989019507546729ee5593f",
+              "kv_bytes": 316686336,
+              "logits_sha256": "1f52ba38a869e76b51ecc9503556f3886f1cdf9d16dc819abe7ea2899f71d321",
+              "offset": 524311,
+              "stop": false,
+              "token": 46
+            },
+            {
+              "elapsed": 1.0760156249962165,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.25382429199817125,
+              "hidden_sha256": "d8c915adad667bc9ceee0e839e0c97bd8936b1be2070d72c5968170207187234",
+              "kv_bytes": 41451520,
+              "logits_sha256": "943c8b85e2d75ef4f765db342381d9118b629d9d6fb4bef07388b1db8361bdab",
+              "offset": 524312,
+              "stop": false,
+              "token": 21866
+            },
+            {
+              "elapsed": 1.348631499997282,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.27259808300004806,
+              "hidden_sha256": "86be50c91deeb61c51295de99934081f66c2db52c8d462d581c6afa8ca91814a",
+              "kv_bytes": 41451520,
+              "logits_sha256": "7e8d0e21d322541878ef06d5f6462cdf71e4ab56fc8146f07d29da4054c41727",
+              "offset": 524313,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 2
+        },
+        {
+          "answer": "Preston",
+          "decode_visible_per_s": 3.1454253997671344,
+          "first_seconds": 1.0143292079956154,
+          "max_kv_span": 20611,
+          "overall_visible_per_s": 1.5394779886766339,
+          "prompt": "What was the departure station for the crimson train? Output its name only.",
+          "seconds": 1.9487124999941443,
+          "steps": [
+            {
+              "elapsed": 1.0143292079956154,
+              "expert_bytes": 4395368448,
+              "forward_seconds": 1.014325292002468,
+              "hidden_sha256": "4becc3cbfc2d9013b3fd345cf00626b0bbe216ba4db95c79ebb09ea53b1fac50",
+              "kv_bytes": 315432960,
+              "logits_sha256": "7669f35fa25c60713dbca830dff129f94cbe598a9b0b5a51cdab3a5e11fb1413",
+              "offset": 524311,
+              "stop": false,
+              "token": 47
+            },
+            {
+              "elapsed": 1.3815604169940343,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.3672143750009127,
+              "hidden_sha256": "eabf29977e0d6b3a6a59caf17f20b1d486d3acec14cebfa416a1a64df7748777",
+              "kv_bytes": 41451520,
+              "logits_sha256": "6fe593c10ce0941237428660161f108d4895ca7b4c5814d2699fd73883911954",
+              "offset": 524312,
+              "stop": false,
+              "token": 3795
+            },
+            {
+              "elapsed": 1.6501732499964419,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.26859695900202496,
+              "hidden_sha256": "22e013c0d6fb50630517a4895914e3c5aee6ff91afa44132472f63cc0ba49538",
+              "kv_bytes": 41451520,
+              "logits_sha256": "5013e92b4727d199fa9ae4574a9674069422d01de29ecb6bd595d0dd9e21fbbb",
+              "offset": 524313,
+              "stop": false,
+              "token": 263
+            },
+            {
+              "elapsed": 1.9486866669976735,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.298478917000466,
+              "hidden_sha256": "baae6114ecd94151c2f115498b503cba5b916d16507274fd25c6a5baabb99af9",
+              "kv_bytes": 41451520,
+              "logits_sha256": "a6a8add678c80467ba9934b41e348c3e44bee0a987b0acd8de4059f45a2d2659",
+              "offset": 524314,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 3
+        },
+        {
+          "answer": "Dover",
+          "decode_visible_per_s": 2.2796417525977604,
+          "first_seconds": 1.0127228750061477,
+          "max_kv_span": 20583,
+          "overall_visible_per_s": 1.124738621077519,
+          "prompt": "What was the departure station for the violet train? Output its name only.",
+          "seconds": 1.7781909170007566,
+          "steps": [
+            {
+              "elapsed": 1.0127228750061477,
+              "expert_bytes": 4404215808,
+              "forward_seconds": 1.0127196250032284,
+              "hidden_sha256": "1ae9633b06e50ca872114b69eebb827d1fa0772c88f25dc589a9c26ed5aac37a",
+              "kv_bytes": 317300736,
+              "logits_sha256": "444b66ae4d41ba866f5a3b60b7680138cb750b280713972019924fa0c31b9bc8",
+              "offset": 524311,
+              "stop": false,
+              "token": 35
+            },
+            {
+              "elapsed": 1.451388292000047,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.43864454200229375,
+              "hidden_sha256": "a26041f593e4c352bdf21c14ef2606467a2170ad63b73dff2b129830fbc49cca",
+              "kv_bytes": 41451520,
+              "logits_sha256": "afbf9c437d8eceb712039d096850247b2656bdd2e986ac6c452344d137cdc1c7",
+              "offset": 524312,
+              "stop": false,
+              "token": 1908
+            },
+            {
+              "elapsed": 1.778160250003566,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.326747166000132,
+              "hidden_sha256": "ad3bb4147ce2c9abb2439a12549e7ad63888e36a814930b273319648467a0e64",
+              "kv_bytes": 41451520,
+              "logits_sha256": "df2453185a690c3e851f41fa6b27bb7b5ba0861a7d82a6d700bbd7d2da918649",
+              "offset": 524313,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 2
+        },
+        {
+          "answer": "Kent",
+          "decode_visible_per_s": null,
+          "first_seconds": 0.9541677499946672,
+          "max_kv_span": 20499,
+          "overall_visible_per_s": 0.7719663757889971,
+          "prompt": "What was the departure station for the silver train? Output its name only.",
+          "seconds": 1.2953932079981314,
+          "steps": [
+            {
+              "elapsed": 0.9541677499946672,
+              "expert_bytes": 4455530496,
+              "forward_seconds": 0.9541640829993412,
+              "hidden_sha256": "a274a69a12476099989ac8829476f4006994292ae90b76a86ca1192fff5e487a",
+              "kv_bytes": 313671680,
+              "logits_sha256": "cd4bb7bf9a6626ed60fff46404131a9ab1afa5ce759f42b49ee426ff7e57bb18",
+              "offset": 524311,
+              "stop": false,
+              "token": 81831
+            },
+            {
+              "elapsed": 1.2953537499997765,
+              "expert_bytes": 566231040,
+              "forward_seconds": 0.34116979100508615,
+              "hidden_sha256": "c7ea33c899e36a7d9432175976cc150ff2aa91f2a394bd5f02d06846309168e5",
+              "kv_bytes": 41451520,
+              "logits_sha256": "e618254b8095a995d59d428f38070e39234673d397d6d651cb4a2ffffb10efb5",
+              "offset": 524312,
+              "stop": true,
+              "token": 248046
+            }
+          ],
+          "visible_tokens": 1
+        }
+      ],
+      "unavailable_samples": 0
+    }
+  ],
+  "setup_seconds": 1.7638004580003326,
+  "workers": 4
+}

@@ -1,0 +1,121 @@
+{
+  "cases": [
+    {
+      "expected": "London",
+      "kind": "ordinary",
+      "prompt": "What was the departure city for train 77650? Output the city name only.",
+      "tokens": [
+        966
+      ]
+    },
+    {
+      "expected": "Nantes",
+      "kind": "ordinary",
+      "prompt": "What was the destination city for train 75808? Output the city name only.",
+      "tokens": [
+        110031
+      ]
+    },
+    {
+      "expected": "London",
+      "kind": "ordinary",
+      "prompt": "What was the departure city for train 65465? Output the city name only.",
+      "tokens": [
+        219893
+      ]
+    },
+    {
+      "expected": "Lisbon",
+      "kind": "ordinary",
+      "prompt": "What was the destination city for train 84133? Output the city name only.",
+      "tokens": [
+        329903
+      ]
+    },
+    {
+      "expected": "Milan",
+      "kind": "ordinary",
+      "prompt": "What was the departure city for train 22869? Output the city name only.",
+      "tokens": [
+        439834
+      ]
+    },
+    {
+      "expected": "Denver",
+      "kind": "ordinary",
+      "prompt": "What was the destination city for train 72608? Output the city name only.",
+      "tokens": [
+        549892
+      ]
+    },
+    {
+      "expected": "Swansea",
+      "kind": "ordinary",
+      "prompt": "What was the departure city for train 48507? Output the city name only.",
+      "tokens": [
+        659889
+      ]
+    },
+    {
+      "expected": "London",
+      "kind": "ordinary",
+      "prompt": "What was the destination city for train 67569? Output the city name only.",
+      "tokens": [
+        769916
+      ]
+    },
+    {
+      "expected": "Nantes",
+      "kind": "ordinary",
+      "prompt": "What was the departure city for train 11985? Output the city name only.",
+      "tokens": [
+        880028
+      ]
+    },
+    {
+      "expected": "Lisbon",
+      "kind": "ordinary",
+      "prompt": "What was the destination city for train 67242? Output the city name only.",
+      "tokens": [
+        994991
+      ]
+    },
+    {
+      "expected": "London, Leeds",
+      "kind": "cross",
+      "prompt": "In the order shown, give the arrival cities of trains 77579 and 24097. Answer only with the two cities separated by a comma.",
+      "tokens": [
+        80043,
+        920013
+      ]
+    },
+    {
+      "expected": "UNKNOWN",
+      "kind": "absent",
+      "prompt": "From which city did train 72937 depart? Reply with only the city name, or UNKNOWN if this train number does not appear.",
+      "tokens": []
+    },
+    {
+      "expected": "UNKNOWN",
+      "kind": "absent",
+      "prompt": "From which station did the turquoise train depart? Reply with only the station name, or UNKNOWN if there is no such entry.",
+      "tokens": []
+    },
+    {
+      "expected": "ivory",
+      "kind": "reverse",
+      "prompt": "What color was the special service that departed from Oxford? Answer only with its color.",
+      "tokens": [
+        64010
+      ]
+    },
+    {
+      "expected": null,
+      "kind": "length",
+      "prompt": "Write a 120-word training note for a new dispatcher. Explain how to read the timestamps, city pairs, platform numbers, and status notes in this log. Write in full sentences. Use plain English.",
+      "tokens": []
+    }
+  ],
+  "count": 1000000,
+  "sha256": "ae2d962b4a132a40a52953bd85934c9c117e865a5a50178bcdd45d9f5616b7cf"
+}

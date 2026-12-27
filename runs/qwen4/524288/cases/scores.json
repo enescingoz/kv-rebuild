@@ -1,0 +1,43 @@
+{
+  "correct": [
+    true,
+    true,
+    false,
+    true,
+    true,
+    false,
+    false,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "parity": {
+    "hidden_values": 516096,
+    "logits": 15644160,
+    "predictions": 63,
+    "prompts": 14,
+    "visible_tokens": 49
+  },
+  "scores": {
+    "absent": [
+      2,
+      2
+    ],
+    "cross": [
+      1,
+      1
+    ],
+    "ordinary": [
+      7,
+      10
+    ],
+    "reverse": [
+      1,
+      1
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "index_bytes": 1677721600,
+  "kv_bytes": 10737418240,
+  "position_bytes": 20971520,
+  "prefix": 524288,
+  "resident_bytes": 34022239400,
+  "resident_with_ngram_bytes": 46822526122,
+  "state_bytes": 12500647952,
+  "tensor_bytes": {
+    "language_model": 21011529240,
+    "mtp": 510062208,
+    "ngram": 12800286722,
+    "recurrent": 64536592
+  },
+  "weights_bytes": 21521591448
+}

@@ -1,12 +1,28 @@
 # KV Rebuild
 
+Run long-context models on Apple Silicon with less RAM. KV Rebuild saves model state to disk and loads it as the model answers. **Open source. Reproducible. No retraining required.**
+
+[Qwen4 chat](#qwen4-35b-a3b) · [Qwen2.5 experiments](#qwen25-15b) · [Benchmarks and proof](#what-have-we-verified)
+
+## Qwen4-35B-A3B
+
+> We chatted with **Qwen4 over 524,288 tokens** on a 32 GB M5 MacBook Air. Long replies ran at **10.04–11.38 tokens/s** with **7.14 GB peak process memory**. All **771 predictions** across three chats matched Qwen4’s full-cache reference bit for bit.
+
+| Tokens · attention | Weights + cache in RAM (est.) | KV Rebuild peak RAM | Context storage |
+|---|---:|---:|---|
+| [524,288 · Native sparse](docs/qwen4-chat.md#three-chats-at-512k) | 🔴 [**34.02 GB**](docs/qwen4-readers.md#memory-at-512k) | 🟢 [**7.14 GB**](runs/qwen4/524288/chat/joint) | [**12.48 GB**](runs/qwen4/524288/chat/audit.json) on disk |
+
+- **How it works** · Qwen4 picks which past blocks and experts to use as it generates. We load those from disk without processing the entire history again.
+- **Memory** · The estimate counts the oQ4e text weights, prediction head and native cache. Both setups leave the 12.80 GB lookup table on disk. Process peaks exclude the OS file cache.
+- **Try it** · [Build the history](docs/qwen4.md#repeat-on-apple-silicon) · [Start a chat](docs/qwen4-chat.md) · [Use your own text](docs/qwen4-chat.md#chat-with-a-local-text-file)
+
+## Qwen2.5-1.5B
+
 [@tactical_nook’s 4M test](https://x.com/tactical_nook/status/2135265493003153598) reported [7 MB of active key–value (KV) cache](https://pbs.twimg.com/media/HaH8gDoWEAAR2pd.png?name=orig). We built KV Rebuild to test that target on a laptop and keep old passages searchable after they leave the cache.
 
 > We streamed **4,194,304 tokens** of Python through **Qwen2.5-1.5B on an M5 MacBook Air** at **3.44 GB peak RAM**. With local attention, the active cache and archive together used **5.57 MB**, below the **7 MB** target. We recovered **every input token** and rebuilt past local KV states on demand.
 >
 > With **full attention at 2,097,152 tokens**, our reader matched **all 12 reference predictions bit for bit**. Keeping the weights and full cache in RAM would take an estimated **63.22 GB**. We kept **45.12 GB of KV on disk** and loaded one layer at a time. Inference peaked at **2.48 GB of RAM** without rerunning the history for each query.
->
-> **Open source. Reproducible. No retraining required.**
 
 > [!NOTE]
 > - **Full attention (up to 2M)** · Run inference over the entire history with much less RAM by loading the KV cache from disk one layer at a time.
@@ -26,6 +42,18 @@
 
 ## What have we verified?
 
+### Qwen4-35B-A3B
+
+| Feature | Evidence | Status | Proof |
+|---|---|---|---|
+| **512K chat** | • **3 chats · 14 turns** over one saved railway log<br>• **1.42–1.82 s** median to first token per chat<br>• **7.48–8.45 tok/s** including questions and first tokens | 🟢 **771/771** token IDs, hidden rows and logit digests matched | [Timings](docs/qwen4-chat.md#three-chats-at-512k) · [Raw runs](runs/qwen4/524288/chat/joint) · [Verify](docs/qwen4.md#check-the-saved-evidence) |
+| **Cache in RAM vs. on disk** | • Same model and expert reader on 7 short questions<br>• **16.79 GB → 3.56 GB** measured peak | 🟢 **22/22** predictions matched per pass | [Comparison](docs/qwen4-readers.md#isolating-the-kv-cache) |
+| **Factual recall** | • **11/14** harder questions answered correctly<br>• Both readers gave the same three wrong cities | 🟡 Recall varies | [Questions and scores](docs/qwen4-questions.md) |
+
+The three chats reused one synthetic log. [Building the 512K history](runs/qwen4/524288/chat/audit.json) took **83 minutes** once. Chat rates exclude setup and typing time. Long-reply rates count visible tokens after the first. [Check the prefix](docs/qwen4.md#what-matched).
+
+### Qwen2.5-1.5B
+
 | Feature | Evidence | Status | Proof |
 |---|---|---|---|
 | **Full attention** | • Baseline reader · **28/28** layers matched at 2M<br>• **12/12** predictions and **1,823,232** logits matched<br>• [**27.65 s**](runs/research/probe-2097152-after.json) median to first prediction after setup<br>• [**0.072 tok/s**](docs/full_reference.md#measured-reader-costs) median generation speed for tokens 2–4<br>• **45.12 GB** of packed KV read per prediction | 🟢 2M verified<br>🔴 Too slow for interactive use<br>🟡 [4M pending](docs/status-attention.md) | [Results](docs/full_reference.md#dense-extensions-beyond-the-1m-anchor) · [No replay](docs/attention_checks.md#queries-without-the-token-archive) · [Run](docs/full_reference.md#run-a-checked-build-with-one-command) |
@@ -34,14 +62,20 @@
 | **Lossless storage** | • **4,194,304/4,194,304** IDs restored in order<br>• Checked against **961** Python files | 🟢 Verified | [Results](runs/research/inputs-4194304.json) · [Run](docs/full_reference.md#verify-the-4m-input-without-a-model-forward-pass) |
 | **Local KV replay** | • **71/71** sampled states matched bit for bit<br>• At most **1,920** positions replayed per block | 🟢 Verified | [Results](docs/method.md#full-run-on-python-source) · [Run](docs/method.md#continuous-audit-and-restart) |
 | **Search across 4M** | • **32/32** synthetic job-ID questions answered correctly<br>• [**552 ms**](docs/replay.md#time-from-question-to-answer) median to answer with Qwen loaded and archive ready<br>• [**61/64**](runs/overnight/semantic-stream.json) passages found by paraphrase (**95.3%**) | 🟢 Tested | [IDs](docs/replay.md) · [Paraphrases](docs/semantic_rewind.md) |
-| **Conversation history** | • Private archive · **28,675 messages**, **8.22M tokens**<br>• Citations reopen the original text byte for byte | 🟢 Verified | [Results](docs/memory_system.md#benchmark-snapshot) · [Try it](docs/memory_system.md#quick-start) |
-| **Answers from memory** | • **84.4%** on LongMemEval-S<br>• **71.7%** on LoCoMo | 🟢 Benchmarked | [Scores](docs/benchmarks.md#reliable-long-term-memory-goal-1) · [Run](docs/memory_system.md#strong-reader-evaluation-through-codex-cli-public-benchmarks-only) |
 
-- **Memory scores** · LongMemEval-S and LoCoMo used an external reader and a separate judge. The 95.3% result measures passage retrieval.
 - **Full attention** · We extrapolated beyond Qwen’s 131,072 positions. The test measures numerical agreement. At 2M, [one of three prompts](docs/full_reference.md#what-did-qwen-generate-after-2097152-tokens) produced an immediate end-of-text token.
 - **2M dynamic retrieval** · Median time to first output was **15.81 s** and **16.85 s**. Rates count visible tokens and include prompt processing, verification and cleanup. Each set of eight questions excludes setup and one warmup. The 210 matches include 10 stop tokens.
 - **[Fast reader at 65K and 130K](docs/fast_reader.md)** · At 130K, selecting pages and rereading source lines reached **19.06 tokens/s** at **3.83 GB peak**. It answered **96/96** synthetic ID lookups and guessed on **8/8** missing IDs. Outputs differ from full attention.
 - **[Verified generation at 65K and 130K](docs/dynamic_kv.md#four-prompts-inside-qwens-context-window)** · **19.90 tok/s** at 65K and **12.78 tok/s** at 130K. Medians cover tokens 2–64 on three prompts per size, including positions after a stop. With a fourth control prompt, **512/512** IDs and logit digests matched stock Qwen.
+
+### Long-term memory
+
+| Feature | Evidence | Status | Proof |
+|---|---|---|---|
+| **Conversation history** | • Private archive · **28,675 messages**, **8.22M tokens**<br>• Citations reopen the original text byte for byte | 🟢 Verified | [Results](docs/memory_system.md#benchmark-snapshot) · [Try it](docs/memory_system.md#quick-start) |
+| **Answers from memory** | • **84.4%** on LongMemEval-S<br>• **71.7%** on LoCoMo | 🟢 Benchmarked | [Scores](docs/benchmarks.md#reliable-long-term-memory-goal-1) · [Run](docs/memory_system.md#strong-reader-evaluation-through-codex-cli-public-benchmarks-only) |
+
+- **Memory scores** · LongMemEval-S and LoCoMo used an external reader and a separate judge. The 95.3% result measures passage retrieval.
 
 ## Citation
 

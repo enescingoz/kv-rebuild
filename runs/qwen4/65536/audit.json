@@ -1,0 +1,36 @@
+{
+  "archive": {
+    "all_recurrent_bytes": 193673868,
+    "build_peak_bytes": 2243930456,
+    "build_seconds": 375.9565838330018,
+    "checkpoint_sha256": "dffde72ab7795b7cafac5b8a6c0fe0fbd592dd65ff3c6b184f1b469f81c7c4ef",
+    "index_bytes": 167772160,
+    "kv_bytes": 1342177280,
+    "pool_bytes": 41943040,
+    "prefix": 65536,
+    "prefix_sha256": "91f73389143f36b2602623fdad6ff9ec99e547db01f4ca744a2ebe3f51bf972c",
+    "recurrent_bytes": 64557956,
+    "segments": 3,
+    "tape_bytes": 35355
+  },
+  "continuation": {
+    "hidden_values": 155648,
+    "logits": 4718080,
+    "predictions": 19,
+    "prompts": 4,
+    "visible_tokens": 15
+  },
+  "direct_prefix": {
+    "hidden_values": 536870912,
+    "layers": 40,
+    "tensors": 112,
+    "token_ids": 65536
+  },
+  "direct_question": {
+    "hidden_values": 40960,
+    "logits": 1241600,
+    "predictions": 5,
+    "prompts": 1,
+    "visible_tokens": 4
+  }
+}
