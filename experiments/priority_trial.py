@@ -123,8 +123,9 @@ def trial(
     table_verify=False,
     tile_rows=None,
     until_eos=False,
+    joint=False,
 ):
-    pipeline = pipeline or large or bool(rank_rows)
+    pipeline = pipeline or large or bool(rank_rows) or joint
     mx.set_cache_limit(8 << 20)
     t = perf_counter()
     if n in (FIRST, LAST):
@@ -158,19 +159,33 @@ def trial(
         if n not in (FIRST, LAST):
             tape = Tape((directory / "history.qbc").read_bytes())
         tokenizer = Tokenizer.from_file(str(DEFAULT_MODEL / "tokenizer.json"))
-        reader = SegmentReader(
-            archive,
-            pool,
-            tape.read(0, n),
-            buffers,
-            tiled=tiled,
-            pipeline=pipeline,
-            large=large,
-            band=band,
-            rank_rows=rank_rows,
-            table_verify=table_verify,
-            tile_rows=tile_rows,
-        )
+        if joint:
+            from joint_prompt import JointReader
+
+            reader = JointReader(
+                archive,
+                pool,
+                tape.read(0, n),
+                buffers,
+                rank_rows=rank_rows or 65536,
+                band=band or 16384,
+                tile_rows=tile_rows or 65536,
+            )
+            metadata["pilot"] = reader.pilot
+        else:
+            reader = SegmentReader(
+                archive,
+                pool,
+                tape.read(0, n),
+                buffers,
+                tiled=tiled,
+                pipeline=pipeline,
+                large=large,
+                band=band,
+                rank_rows=rank_rows,
+                table_verify=table_verify,
+                tile_rows=tile_rows,
+            )
     else:
         model, tokenizer = load_qwen(DEFAULT_MODEL)
         reader = PriorityReader(archive, model)
@@ -304,6 +319,11 @@ if __name__ == "__main__":
         action="store_true",
         help="End each extended request at Qwen’s first verified end token",
     )
+    p.add_argument(
+        "--joint",
+        action="store_true",
+        help="Warm a sample from history once, then check the prompt and first guesses together",
+    )
     p.add_argument("--control", type=Path)
     args = p.parse_args()
     if args.output.exists():
@@ -343,6 +363,7 @@ if __name__ == "__main__":
             table_verify=args.verify_table,
             tile_rows=args.tile_rows,
             until_eos=args.until_eos,
+            joint=args.joint,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)

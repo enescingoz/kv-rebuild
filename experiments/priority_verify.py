@@ -142,6 +142,11 @@ class PriorityReader(GroupedReader):
             1 + rounds
         )
 
+    def _start(self, ids, steps, width, fan, temperature, stops):
+        """Return scores already verified by the prompt scan and their suffix."""
+        first, cache, bank, sig = self._prepare(ids)
+        return [first], cache, bank, sig
+
     def generate(
         self,
         ids,
@@ -170,14 +175,23 @@ class PriorityReader(GroupedReader):
         start = perf_counter()
         before = self.archive.bytes_read
         prior = getattr(self.archive, "packed_read", 0)
-        first, cache, bank, sig = self._prepare(ids)
-        scores = [first]
+        stops = set(stop_ids)
+        scores, cache, bank, sig = self._start(
+            ids, steps, width, fan, temperature, stops
+        )
+        initial = len(scores)
+        if (
+            not 1 <= initial <= steps
+            or any(row["token"] in stops for row in scores[:-1])
+            or len(cache) != LAYERS
+            or any(c.offset != n + len(ids) + initial - 1 for c in cache)
+        ):
+            raise RuntimeError("Prompt scan committed an invalid suffix")
         if on_tokens:
-            on_tokens((first["token"],))
+            on_tokens(tuple(row["token"] for row in scores))
         first_s = perf_counter() - start
         rounds = []
-        stops = set(stop_ids)
-        if steps > 1 and first["token"] not in stops:
+        if initial < steps and scores[-1]["token"] not in stops:
             with self._workspace(n + len(ids) + steps - 1, bank) as work:
                 while len(scores) < steps:
                     t0 = perf_counter()
@@ -255,8 +269,8 @@ class PriorityReader(GroupedReader):
             "sample_sha256": sig,
             "first_s": first_s,
             "total_s": total,
-            "decode_tps": (len(scores) - 1) / (total - first_s)
-            if len(scores) > 1
+            "decode_tps": (len(scores) - initial) / (total - first_s)
+            if len(scores) > initial
             else None,
             "end_to_end_tps": len(scores) / total,
             "kv_bytes_read": read,

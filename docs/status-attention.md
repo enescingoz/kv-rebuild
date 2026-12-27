@@ -15,6 +15,8 @@
 
 ## Verified decoding at 2M
 
+[Checking the prompt and draft together](live_verification.md#can-one-scan-finish-a-request) reduced logical reads for four requests from **398.02 GB to 312.63 GB**, including the extra setup scan. The smaller sample peaked at **4.84 GB**. Median completion after setup was **20.70 s**. The cold first release took **30.59 s**, up from 18.82 s. Both variants matched all 26 predictions through the first stop. Interactive speed and answer quality remain open.
+
 [Stopping at the first verified end token](live_verification.md#when-would-a-real-request-finish) took **26.90 s median** after setup across four prompts. All 22 text tokens and four stops matched the reference. None of the answers solved the task.
 
 [Wider GPU tiles](live_verification.md#how-much-time-does-verification-take) preserved all 41 trees and **256/256** scores. The three newer prompts reached **0.434 tokens/s median** at **6.10 GB peak**, up from 0.345. The longest gap between releases was 14.31 s. The separate check with supplied continuations measures verifier cost only.

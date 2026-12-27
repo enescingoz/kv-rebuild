@@ -139,3 +139,25 @@ The [early-stop trial](../runs/dynamic/eos-2097152.json) ended each 2M request a
 - **Disk reads** · Each request read 45.12 GB for the prompt and 43.51 GB per verification round. Only the sequence request needed a second round, so only that request used live rows selected during generation for a subsequent draft.
 
 To reproduce, add `--until-eos` to the four-prompt generation command above and use a fresh report path. The [negative control](../experiments/test_priority_verify.py) makes every draft predict a false stop and verifies that the decoder still releases the original sequence.
+
+## Can one scan finish a request?
+
+**Two of four requests finished in the prompt scan.** The [joint reader](../experiments/joint_prompt.py) uses the last 24 archived IDs as a temporary prompt to sample historical KV once. It discards that temporary suffix. For each new request it drafts a tree, checks the actual prompt and every candidate together, and releases only the path chosen by full attention. A wrong guess triggers a correction and, if needed, another scan.
+
+| Reader at 2M | Peak RAM | Cold first release | Median completion after setup | Four requests incl. setup | Logical KV reads in total |
+|---|---:|---:|---:|---:|---:|
+| [Separate passes](../runs/dynamic/eos-2097152.json) | 6.10 GB | 18.82 s | 26.90 s | 117.14 s | 398.02 GB |
+| [Joint, same sample size](../runs/dynamic/joint-2097152.json) | 6.07 GB | 31.87 s | 19.29 s | 92.54 s | 312.63 GB |
+| [Joint, half the rows](../runs/dynamic/joint-small-2097152.json) | 4.84 GB | 30.59 s | 20.70 s | 105.74 s | 312.63 GB |
+
+- **Cost of reuse** · Joint setup includes an extra 45.12 GB pass. That delays the first request. Both joint runs used seven scans in total, down from nine. Each fallback reads 43.51 GB. Timings are single runs on the same four prompts. Totals sum setup, sequential generation and cleanup.
+- **Exactness** · All 26 predictions, including four stops, matched the [independent reference](../runs/dynamic/extended-2097152.json) in token ID, hidden-state digest and logit digest. The answers were still wrong. A first release can include several predictions. No sustained rate is reported for a single release.
+- **Controls** · [65K](../runs/dynamic/joint-small-65536.json) and [130K](../runs/dynamic/joint-small-130560.json) each matched stock Qwen for 32 tokens and logit digests. [Model tests](../experiments/test_joint_prompt.py) force a wrong first guess, a correct sibling, a partially correct path and cancellation.
+
+Use the checked 2M prefix and a fresh filename per run. The command opens the reference scores only after generation. Use `--fused-rank 65536` to repeat the larger sample.
+
+```bash
+python experiments/priority_trial.py "$cache" 2097152 "$out/joint-small.json" \
+  --extended --until-eos --joint --width 16 --fan 2 --temperature 0.1 --fused-rank 32768
+PYTHONPATH=experiments python3 -m unittest test_joint_results
+```
