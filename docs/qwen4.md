@@ -20,7 +20,8 @@ This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggin
 ## What matched?
 
 - **65K from scratch** · The installed language model evaluated the same input in 2,048-token chunks with all experts and full caches, staging one layer at a time. All 65,536 input IDs, 112 cached tensors across 40 layers, and 536,870,912 final hidden values matched. One question also matched all five steps of this run. [Direct control](../runs/qwen4/65536/direct.json) · [Candidate prefix](../runs/qwen4/65536/prefix.json)
-- **65K, 131K and 262K continuations** · A separate reader loaded full-width KV and all experts, rebuilt pooled keys from the raw index and checked the next token at every emitted prefix, including stops. It matched the greedy IDs and digests of every final hidden row and all 4,718,080, 6,208,000 and 6,952,960 logits respectively. This check shares the saved prefix. It cannot independently establish prefill equivalence beyond 65K.
+- **131K prefix** · Starting at 65,536, a second pass recomputed two 32,768-token extensions. The control used the standard KV caches, full-width selection with all 2,048 query rows and a fresh index derived from raw keys. All 40 layers' cache digests matched at both boundaries, along with every final hidden row. [Recomputation record](../runs/qwen4/chain.json)
+- **65K, 131K and 262K continuations** · A separate reader loaded full-width KV and all experts, rebuilt pooled keys from the raw index and checked the next token at every emitted prefix, including stops. It matched the greedy IDs and digests of every final hidden row and all 4,718,080, 6,208,000 and 6,952,960 logits respectively. The continuation control shares the saved prefix. A separate recomputation checks prefill.
 - **Failure caught** · Starting the first question at position zero after reopening kept the station name correct while changing the hidden states and logits. The reader now passes absolute positions explicitly.
 
 ## How it works
@@ -40,6 +41,8 @@ python -m unittest tests.test_qwen4_lowram
 D=runs/qwen4/65536
 python -m qwen4_lowram.audit --query "$D/query.json" --reference "$D/reference.json" \
   --direct "$D/direct.json" --prefix-evidence "$D/prefix.json"
+python -m qwen4_lowram.certificate --certificate runs/qwen4/chain.json \
+  --direct "$D/direct.json" --initial "$D/prefix.json" --query runs/qwen4/131072/query.json
 ```
 
 ## Repeat on Apple Silicon
@@ -75,8 +78,13 @@ probe() {
 }
 probe 65536 emerald coral indigo ivory
 python -m qwen4_lowram.audit --root "$R" --query "$R/query-65536.json" \
-  --reference "$R/ref-65536.json" --direct "$R/direct.json"
+  --reference "$R/ref-65536.json" --direct "$R/direct.json" --prefix-evidence "$R/prefix.json"
 probe 131072 emerald coral indigo ivory crimson
+python -m qwen4_lowram.chain --model "$M" --root "$R" --direct "$R/direct.json" \
+  --output "$R/chain.json" --through 131072
+python -m qwen4_lowram.certificate --root "$R" --source "$R/chain.json" \
+  --certificate "$R/certificate.json" --direct "$R/direct.json" \
+  --initial "$R/prefix.json" --query "$R/query-131072.json"
 build --through 262144 --grouped
 probe 262144 emerald coral indigo ivory crimson violet
 ```

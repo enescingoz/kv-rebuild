@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from qwen4_lowram.audit import compare_predictions, compare_states
+from qwen4_lowram.certificate import verify
 from qwen4_lowram.history import (
     append,
     check_span,
@@ -110,6 +111,30 @@ class EvidenceTest(unittest.TestCase):
             },
         )
         self.assertEqual(proof["direct_question"]["predictions"], 5)
+
+    def test_prefix_chain(self):
+        report = json.loads((ROOT / "chain.json").read_bytes())
+        direct = (ROOT / "65536" / "direct.json").read_bytes()
+        initial = read(65536, "prefix")
+        last = report["extensions"][-1]["end"]
+        endpoint = read(last, "query")
+        lengths = verify(report, direct, initial, endpoint)
+        self.assertEqual(lengths[:2], [98304, 131072])
+        self.assertEqual(lengths[-1], last)
+        self.assertEqual(report["extensions"][0]["tile"], 2048)
+        self.assertEqual(report["extensions"][1]["tile"], 2048)
+        for key in (
+            "previous_checkpoint",
+            "build_hidden_sha256",
+            "build_states_sha256",
+        ):
+            bad = json.loads((ROOT / "chain.json").read_bytes())
+            bad["extensions"][1][key] = "f" * 64
+            with self.assertRaises(ValueError):
+                verify(bad, direct, initial, endpoint)
+        report["extensions"][0]["state"][39][0] = "a" * 64
+        with self.assertRaises(ValueError):
+            verify(report, direct, initial, endpoint)
 
     def test_published_continuations(self):
         for n, questions, count, first, decode in (
