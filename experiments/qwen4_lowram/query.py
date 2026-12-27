@@ -1,6 +1,7 @@
 """Ask a text question after a saved Qwen4 prefix without running prefill again."""
 
 import argparse
+import json
 import resource
 import time
 from pathlib import Path
@@ -136,6 +137,9 @@ def main():
     p.add_argument("--limit", type=int, default=8)
     p.add_argument("--colors", nargs="+", choices=[x[1] for x in ANCHORS])
     p.add_argument("--question", action="append")
+    p.add_argument(
+        "--question-file", type=Path, help="Prefix-bound questions, without answers"
+    )
     p.add_argument("--wide", action="store_true")
     p.add_argument(
         "--workers",
@@ -145,6 +149,18 @@ def main():
     )
     add_index_option(p)
     args = p.parse_args()
+    if args.question_file:
+        from .history import read_report
+        from .probes import verify_prompts
+
+        if args.colors or args.question:
+            p.error("Use --question-file on its own")
+        if args.question_file.resolve() == args.output.resolve():
+            p.error("Choose a separate output file")
+        token_digest = read_report(args.root, args.at)["tokens"]["sha256"]
+        args.question = verify_prompts(
+            json.loads(args.question_file.read_bytes()), args.at, token_digest
+        )
     if args.limit < 1:
         p.error("Positive token limit required")
     start = time.perf_counter()
