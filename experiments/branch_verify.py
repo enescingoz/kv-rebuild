@@ -68,6 +68,8 @@ def choose(output, states, nodes):
 class BranchReader(DynamicReader):
     """Propose a main path and alternative next tokens, then verify in one pass."""
 
+    select_rows = staticmethod(history)
+
     def draft_nodes(self, cache, sparse, token, depth, breadth):
         local = []
         for (k, v), c in zip(sparse, cache, strict=True):
@@ -115,7 +117,7 @@ class BranchReader(DynamicReader):
                 workspace.load(self.archive, layer, head, n)
                 group = slice(head * GROUP, (head + 1) * GROUP)
                 if budget:
-                    kv, picked = history(
+                    kv, picked = self.select_rows(
                         workspace.live, queries[0][:, group], n, budget
                     )
                     selected.append(kv)

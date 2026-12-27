@@ -13,6 +13,10 @@
 | [Longer 2M control](dynamic_kv.md#longer-2m-control) | Recorded 32 consecutive predictions from the two-head decoder on the checked prefix. The full run took 348.37 s after setup. |
 | Full attention at 4M | [Layer 1 checked](attention_checks.md#what-passed-at-4m). Whole-model predictions and peak reader memory remain unverified. |
 
+## Verified decoding at 2M
+
+The [grouped reader](dynamic_kv.md#checking-several-candidates-together-on-the-m5) matched all 32 predictions and BF16 state and logit digests on a longer continuation. It read 23.97 GB of packed KV per prediction and peaked at 6.27 GB. At 0.145 tokens/s, interactive full-attention generation remains open. The existing low-memory reader and its 2.48 GB measurement are unchanged.
+
 ## What still needs to pass?
 
 1. Extend the verified 2M prefix rooted in the [independently built 1M prefix](full_reference.md#two-independent-builds-at-1048576-tokens) in 262,144-token steps. Each [link](../runs/research/chain-2097152.json) reuses checked KV and independently recomputes the new positions. The anchor sampled hidden states. Each extension checks every new final row.

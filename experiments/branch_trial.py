@@ -75,7 +75,12 @@ def run(args, pool):
     else:
         model = head(DEFAULT_MODEL)
         layers = [decoder(DEFAULT_MODEL, i) for i in range(args.layers)]
-    reader = BranchReader(archive, model, layers=layers)
+    reader_type = BranchReader
+    if getattr(args, "grouped", False):
+        from grouped_verify import GroupedReader
+
+        reader_type = GroupedReader
+    reader = reader_type(archive, model, layers=layers)
     ready = perf_counter()
     print("open", archive.size, round(ready - start, 2), peak_bytes(), flush=True)
 
@@ -101,6 +106,8 @@ def run(args, pool):
         setup_s=ready - start,
         peak_bytes=peak_bytes(),
     )
+    if reader_type is not BranchReader:
+        result["method"] = "grouped_metal"
     validate(result, json.loads(reference.read_bytes()))
     result["reference_sha256"] = digest(reference)
     return result
@@ -115,6 +122,9 @@ if __name__ == "__main__":
     p.add_argument("--rows", type=int, default=4096)
     p.add_argument("--layers", type=int, default=LAYERS, choices=range(LAYERS + 1))
     p.add_argument("--packed", action="store_true")
+    p.add_argument(
+        "--grouped", action="store_true", help="Use the M5 single-token Metal kernels"
+    )
     args = p.parse_args()
     if args.output.exists():
         p.error("Use a fresh output path")

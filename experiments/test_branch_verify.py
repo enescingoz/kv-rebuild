@@ -71,56 +71,69 @@ class BranchTests(unittest.TestCase):
 class Results(unittest.TestCase):
     def test_accepted_paths_match_frozen_greedy(self):
         for n in (65536, 130560, TOKENS):
-            d = json.loads((RUNS / f"dynamic/branch-{n}.json").read_bytes())
-            ref = RUNS / (
-                f"dynamic/reference-{n}.json"
-                if n == TOKENS
-                else f"reader/parity-stock-{n}.json"
-            )
-            self.assertEqual(digest(ref), d["reference_sha256"])
-            original = json.loads(ref.read_bytes())
-            validate(d, original)
-            for field in ("token", "logits_sha256"):
-                fake = deepcopy(d)
-                fake["scores"][-1][field] = None
-                with self.assertRaises(ValueError):
-                    validate(fake, original)
-            self.assertEqual(len(d["scores"]), 32)
-            self.assertEqual(d["tokens"], n)
-            self.assertEqual(d["first_s"], d["rounds"][0]["emitted_s"])
-            self.assertAlmostEqual(d["decode_tps"], 31 / (d["total_s"] - d["first_s"]))
-            self.assertAlmostEqual(d["end_to_end_tps"], 32 / d["total_s"])
-            self.assertLess(d["peak_bytes"], 5_000_000_000)
-            scans = len(d["rounds"])
-            self.assertEqual(d["decoded_bytes"], scans * n * 28672)
+            self.check_trace(n, "branch", 5_000_000_000)
+
+    def test_grouped_matches_one_row_reference(self):
+        for n in (65536, 130560, TOKENS):
+            self.check_trace(n, "grouped", 7_000_000_000)
+
+    def check_trace(self, n, variant, limit):
+        d = json.loads((RUNS / f"dynamic/{variant}-{n}.json").read_bytes())
+        if variant == "grouped":
+            self.assertEqual(d["method"], "grouped_metal")
             self.assertEqual(
-                d["kv_bytes_read"], scans * d.get("packed_bytes", n * 28672)
+                (d["depth"], d["width"], d["rows"], d["resident_layers"]),
+                (2, 7, 12288, 28),
             )
-            pos = 0
-            renewed = 0
-            for j, r in enumerate(d["rounds"]):
-                edges = {}
-                for i, (parent, tok) in enumerate(r["nodes"], 1):
-                    self.assertTrue(0 <= parent < i)
-                    self.assertNotIn((parent, tok), edges)
-                    edges[parent, tok] = i
-                idx = 0
-                start = pos
-                while True:
-                    expected = d["scores"][pos]["token"]
-                    pos += 1
-                    if (idx, expected) not in edges:
-                        break
-                    idx = edges[idx, expected]
-                self.assertEqual(r["released"], pos - start)
-                self.assertEqual(r["selected"], idx)
-                if r["nodes"]:
-                    prev = d["rounds"][j - 1]
-                    self.assertEqual(len(prev["rows_sha256"]), 64)
-                    if prev.get("new_rows", 0) > 0:
-                        renewed += 1
-                        self.assertNotEqual(
-                            prev["rows_sha256"], d["rounds"][j - 2]["rows_sha256"]
-                        )
-            self.assertEqual(pos, 32)
-            self.assertGreater(renewed, 0)
+            other = json.loads((RUNS / f"dynamic/branch-{n}.json").read_bytes())
+            self.assertEqual(d["scores"], other["scores"])
+        self.assertLess(d["peak_bytes"], limit)
+        ref = RUNS / (
+            f"dynamic/reference-{n}.json"
+            if n == TOKENS
+            else f"reader/parity-stock-{n}.json"
+        )
+        self.assertEqual(digest(ref), d["reference_sha256"])
+        original = json.loads(ref.read_bytes())
+        validate(d, original)
+        for field in ("token", "logits_sha256"):
+            fake = deepcopy(d)
+            fake["scores"][-1][field] = None
+            with self.assertRaises(ValueError):
+                validate(fake, original)
+        self.assertEqual(len(d["scores"]), 32)
+        self.assertEqual(d["tokens"], n)
+        self.assertEqual(d["first_s"], d["rounds"][0]["emitted_s"])
+        self.assertAlmostEqual(d["decode_tps"], 31 / (d["total_s"] - d["first_s"]))
+        self.assertAlmostEqual(d["end_to_end_tps"], 32 / d["total_s"])
+        scans = len(d["rounds"])
+        self.assertEqual(d["decoded_bytes"], scans * n * 28672)
+        self.assertEqual(d["kv_bytes_read"], scans * d.get("packed_bytes", n * 28672))
+        pos = 0
+        renewed = 0
+        for j, r in enumerate(d["rounds"]):
+            edges = {}
+            for i, (parent, tok) in enumerate(r["nodes"], 1):
+                self.assertTrue(0 <= parent < i)
+                self.assertNotIn((parent, tok), edges)
+                edges[parent, tok] = i
+            idx = 0
+            start = pos
+            while True:
+                expected = d["scores"][pos]["token"]
+                pos += 1
+                if (idx, expected) not in edges:
+                    break
+                idx = edges[idx, expected]
+            self.assertEqual(r["released"], pos - start)
+            self.assertEqual(r["selected"], idx)
+            if r["nodes"]:
+                prev = d["rounds"][j - 1]
+                self.assertEqual(len(prev["rows_sha256"]), 64)
+                if prev.get("new_rows", 0) > 0:
+                    renewed += 1
+                    self.assertNotEqual(
+                        prev["rows_sha256"], d["rounds"][j - 2]["rows_sha256"]
+                    )
+        self.assertEqual(pos, 32)
+        self.assertGreater(renewed, 0)

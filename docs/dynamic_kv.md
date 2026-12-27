@@ -1,10 +1,10 @@
 # Dynamic KV retrieval with full-attention verification
 
-**2,097,152 tokens · 4.22 GB peak · 12/12 predictions matched · 0.084 tokens/s**
+**2,097,152 tokens · 32/32 predictions matched · 6.27 GB peak · 0.145 verified tokens/s**
 
-The reader uses real historical keys and values to propose tokens during generation. Qwen checks each proposal against the entire prefix before releasing any text. At 2M this saved two scans across three prompts. **Interactive generation remains open.**
+The reader uses real historical keys and values to propose tokens during generation. Qwen checks each proposal against the entire prefix before releasing any text. At 2M the [grouped verifier](#checking-several-candidates-together-on-the-m5) reduced 32 full scans to 17 on a code prompt. **Interactive generation remains open.**
 
-## Results on an M5 MacBook Air
+## Original reader on an M5 MacBook Air
 
 | Prefix | Peak process RAM | Proposals accepted | Full scans | First prediction | Verified tokens/s | Control tokens/s |
 |---|---:|---:|---:|---:|---:|---:|
@@ -103,4 +103,47 @@ for n in 65536 130560; do
 done
 python experiments/branch_trial.py results/checked-4m/cache results/dynamic/branch-2097152.json --packed --layers 10
 CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_branch_verify
+```
+
+### Checking several candidates together on the M5
+
+**2M · 32/32 verified · 17 scans · 6.27 GB peak · 0.145 tokens/s.** The [grouped reader](../experiments/grouped_verify.py) keeps all 28 decoder layers in memory and reads one KV head while processing another. Its [Metal kernels](../experiments/grouped_metal.py) share loaded keys and values across six query heads and keep the reduction order of single-token MLX calls.
+
+| Same 32-token code task | Full scans | KV read per prediction | Process peak | First token | Verified tokens/s |
+|---|---:|---:|---:|---:|---:|
+| [65,536](../runs/dynamic/grouped-65536.json) | 12 | 0.70 GB | 4.20 GB | 0.49 s | 5.27 |
+| [130,560](../runs/dynamic/grouped-130560.json) | 12 | 1.40 GB | 4.26 GB | 0.88 s | 3.32 |
+| [2,097,152](../runs/dynamic/grouped-2097152.json) | 17 | 23.97 GB | 6.27 GB | 13.11 s | 0.145 |
+
+- **Draft** · Keep 12,288 original rows per head, selected using the latest committed query. Check up to seven siblings plus one deeper guess on the leading path. A wrong guess and its descendants cannot enter the next round.
+- **Verification** · All 96 greedy IDs and logit digests matched the same references as the two-guess trial. At 2M all 32 hidden digests also matched. Compare with the [one-token MLX reduction](https://github.com/ml-explore/mlx/blob/v0.32.5/mlx/backend/metal/scaled_dot_product_attention.cpp). This experimental kernel targets MLX 0.32.5 on the tested M5.
+- **Tradeoff** · At 2M the 32 predictions took 227.18 s after 23.39 s of setup. The longest gap between batches was 16.98 s. The wider tree improved this 2M timing and lost to the earlier narrow reader on both shorter inputs. These are individual runs with different resident weights, selection and batch sizes. Disk load varies.
+
+### Short checks at intermediate lengths
+
+Each row uses three prompts of four predictions each. The inputs and reference outputs are fixed by the earlier full-attention experiments. Medians cover three requests per length. The short tests check parity and give a first look at latency. They do not measure sustained generation.
+
+| Prefix | IDs, hidden and logits | Scans | Peak RAM | Median first token | Median tokens/s |
+|---|---:|---:|---:|---:|---:|
+| [262,144](../runs/dynamic/probes-262144.json) | 12/12 | 8 | 4.37 GB | 1.70 s | 1.155 |
+| [524,288](../runs/dynamic/probes-524288.json) | 12/12 | 8 | 4.59 GB | 3.22 s | 0.635 |
+| [1,048,576](../runs/dynamic/probes-1048576.json) | 12/12 | 9 | 5.13 GB | 6.38 s | 0.288 |
+| [1,572,864](../runs/dynamic/probes-1572864.json) | 12/12 | 8 | 5.68 GB | 10.11 s | 0.192 |
+| [2,097,152](../runs/dynamic/probes-2097152.json) | 12/12 | 8 | 6.20 GB | 13.43 s | 0.141 |
+
+[Prefix trial](../experiments/prefix_trial.py) reconstructs the manifest for each checkpoint from the final archive, verifies its checksum, the source tokens and every selected file, then runs the queries. The 2M archive remains read-only. The longest prefix in this table is sixteen times Qwen’s configured context. These outputs test the arithmetic of the extrapolated model.
+
+```bash
+# Run after preparing the checked sessions above, with MLX 0.32.5 on an M5.
+for n in 65536 130560; do
+  python experiments/branch_trial.py "results/kv-rebuild/$n-265130/session" \
+    "results/dynamic/grouped-$n.json" --grouped --depth 2 --width 7 --rows 12288
+done
+cache=results/checked-4m/cache
+python experiments/branch_trial.py "$cache" results/dynamic/grouped-2097152.json \
+  --packed --grouped --depth 2 --width 7 --rows 12288
+for n in 262144 524288 1048576 1572864 2097152; do
+  python experiments/prefix_trial.py "$cache" "$n" "results/dynamic/probes-$n.json"
+done
+CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_grouped_verify test_branch_verify test_prefix_trial
 ```
