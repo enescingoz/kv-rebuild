@@ -69,8 +69,16 @@ def main():
         action="store_true",
         help="Record device-wide GPU activity and process disk traffic in the transcript",
     )
+    p.add_argument(
+        "--scratch-mib",
+        type=int,
+        default=16,
+        help="MLX allocation cache in MiB. Counts toward process footprint",
+    )
     add_reader_options(p)
     args = p.parse_args()
+    if not 0 <= args.scratch_mib <= 2048:
+        p.error("Use 0 to 2048 MiB for scratch")
     if args.limit < 1:
         p.error("Use a positive token limit")
     if args.measure and not args.output:
@@ -78,7 +86,7 @@ def main():
     if args.output and args.output.exists():
         p.error("Choose a new transcript file")
     tic = time.perf_counter()
-    mx.set_cache_limit(16 << 20)
+    mx.set_cache_limit(args.scratch_mib << 20)
     enc = encoder(args.model)
     store, network, source = reader(
         args.model,
@@ -101,6 +109,7 @@ def main():
             "workers": args.workers,
             "index": args.index,
             "expert_slots": args.expert_slots,
+            "scratch_mib": args.scratch_mib,
             "limit": args.limit,
             "architecture": mx.device_info()["architecture"],
             "setup_seconds": time.perf_counter() - tic,

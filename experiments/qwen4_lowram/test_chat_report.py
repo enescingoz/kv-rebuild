@@ -55,6 +55,18 @@ class ChatReportTest(TestCase):
                 self.assertEqual(round(stats["decode_requested_kv_mb"], 2), 37.94)
                 self.assertEqual(round(stats["decode_requested_experts_mb"], 2), 566.23)
 
+    def test_repeated_sessions(self):
+        for i, expected in enumerate((5.80, 3.46, 3.69), 1):
+            with self.subTest(i=i):
+                sample = saved(f"repeat/{i}")
+                self.assertEqual(sample["expert_slots"], 32)
+                self.assertEqual(sample["scratch_mib"], 384)
+                self.assertEqual(sample["index"], "fused")
+                stats = summarize(sample, self.reference)
+                self.assertEqual(stats["matched_predictions"], 176)
+                self.assertEqual(round(stats["reply_decode_tok_s"], 2), expected)
+                self.assertLess(stats["process_gb"], 6.55)
+
     def test_negative_controls(self):
         original = saved("s80")
         for target, field, value in (

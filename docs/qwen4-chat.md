@@ -31,6 +31,8 @@ The model found Portland in the log, repeated a new shift code, drafted a handov
 
 **Why more RAM can hurt.** With 192 slots, file requests for expert weights fell from 566.23 to 13.19 MB per decode step. The Mac was also under memory pressure during this run. The long gaps make the larger configuration a poor choice here. OS caching, other apps and available RAM can change these timings.
 
+**How much does speed vary?** Three more runs used `--index fused --expert-slots 32 --scratch-mib 384`. Decode reached [5.80](../runs/qwen4/524288/chat/repeat/1.json), [3.46](../runs/qwen4/524288/chat/repeat/2.json) and [3.69](../runs/qwen4/524288/chat/repeat/3.json) tok/s. All three matched the same 176 predictions and peaked at 6.54 GB. The median was **3.69 tok/s**. The fastest run alone overstates repeatable performance.
+
 <details>
 <summary>Repeat the four turns and check the predictions</summary>
 
@@ -59,6 +61,7 @@ Run `PYTHONPATH=experiments python -m unittest qwen4_lowram.test_chat_report` to
 - **Default** · Keep the shared weights and block summaries in memory. Read the expert rows chosen by Qwen4 and fetch selected historical KV blocks from disk.
 - **Expert cache** · Add `--expert-slots 80` to keep up to 80 of 256 experts per layer, or `--expert-slots 192` for a larger cache. The panels add 5.66 GB or 13.59 GB respectively when allocated across all 40 layers. These are capacities, separate from total process memory.
 - **What gets reused** · The router runs on every token. Keep frequently selected weight rows in their original format. A miss reads the exact row. Questions that need more distinct rows than the panel holds use the ordinary reader for that layer. No answer is cached.
+- **Scratch space** · `--scratch-mib` lets MLX retain temporary buffers for reuse. It defaults to 16 MiB. It limits reusable buffers only, and the process peak includes them.
 - **Index scoring** · `--index fused` uses the [M5 kernel](qwen4-readers.md#single-token-index-check). `--index audit` runs both scorers for correctness checks.
 - **Measurements** · Add `--measure --output "$R/session.json"` to include disk reads and device-wide GPU activity. Avoid recording private sessions.
 
