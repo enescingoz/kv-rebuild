@@ -140,8 +140,9 @@ def trial(
     until_eos=False,
     joint=False,
     overlap=False,
+    pilot_file=None,
 ):
-    joint = joint or overlap
+    joint = joint or overlap or pilot_file is not None
     pipeline = pipeline or large or bool(rank_rows) or joint
     mx.set_cache_limit(8 << 20)
     t = perf_counter()
@@ -188,6 +189,7 @@ def trial(
                 band=band or 16384,
                 tile_rows=tile_rows or 65536,
                 overlap=overlap,
+                pilot_file=pilot_file,
             )
             metadata["pilot"] = reader.pilot
         else:
@@ -356,6 +358,11 @@ if __name__ == "__main__":
         action="store_true",
         help="Submit prompt, live KV sampling and draft verification together. Implies --joint",
     )
+    p.add_argument(
+        "--pilot-file",
+        type=Path,
+        help="Save a private historical draft sample once and reuse it on later launches. Implies --joint",
+    )
     p.add_argument("--control", type=Path)
     p.set_defaults(suite="code")
     args = p.parse_args()
@@ -400,6 +407,7 @@ if __name__ == "__main__":
             until_eos=args.until_eos,
             joint=args.joint,
             overlap=args.overlap,
+            pilot_file=args.pilot_file,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)

@@ -4,12 +4,14 @@ import os
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
 
 import mlx.core as mx
 import numpy as np
 
+import proposal_bank
 from dense_reference import fingerprint, raw
 from experiment import encode
 from joint_prompt import JointReader, prompt_paths
@@ -37,6 +39,52 @@ class Paths(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 prompt_paths(bad, {9})
+
+
+class ProposalFile(unittest.TestCase):
+    def test_private_contents_checked_and_existing_file_preserved(self):
+        with tempfile.TemporaryDirectory() as temp:
+            bank = [None]
+            base = {}
+            n = 5
+            expected = sha256()
+            for l in range(1, 28):
+                k = mx.full((1, 2, n, 128), l, mx.bfloat16)
+                bank.append((k, -k, mx.zeros((1, 2, n), mx.float32)))
+                for h in range(2):
+                    pos = np.arange(n, dtype="<i4")
+                    base[l, h] = (pos, np.zeros(n, dtype=np.float32))
+                    expected.update(pos.tobytes())
+            path = Path(temp) / "private.safetensors"
+            key = {"format": "test", "manifest": "abc"}
+            checksum = proposal_bank.save(path, key, bank, base)
+            self.assertFalse(path.stat().st_mode & 0o077)
+            with self.assertRaises(FileExistsError):
+                proposal_bank.save(path, key, bank, base)
+            with self.assertRaisesRegex(ValueError, "archive"):
+                proposal_bank.load(path, dict(key, manifest="different"), n, 32768)
+            with self.assertRaisesRegex(ValueError, "dimensions"):
+                proposal_bank.load(path, key, n + 1, 32768)
+            loaded, positions, sample, verified = proposal_bank.load(
+                path, key, n, 32768
+            )
+            self.assertEqual((verified, sample), (checksum, expected.hexdigest()))
+            for l in range(1, 28):
+                for a, b in zip(loaded[l], bank[l], strict=True):
+                    self.assertTrue(mx.array_equal(a, b).item())
+                for h in range(2):
+                    np.testing.assert_array_equal(positions[l, h][0], base[l, h][0])
+            data, meta = mx.load(path, return_metadata=True)
+            data["k1"] = data["k1"] + 1
+            bad = path.with_name("changed.safetensors")
+            mx.save_safetensors(bad, data, meta)
+            with self.assertRaisesRegex(ValueError, "contents"):
+                proposal_bank.load(bad, key, n, 32768)
+            data["p1"] = mx.zeros((2, n), mx.int32)
+            duplicate = path.with_name("duplicate.safetensors")
+            mx.save_safetensors(duplicate, data, meta)
+            with self.assertRaisesRegex(ValueError, "ordered"):
+                proposal_bank.load(duplicate, key, n, 32768)
 
 
 class OverlappedPrompt(unittest.TestCase):
@@ -134,6 +182,68 @@ class OverlappedPrompt(unittest.TestCase):
 
 @unittest.skipUnless(os.getenv("CHECK_MODEL") == "1", "Needs local Qwen")
 class VerifyJoint(unittest.TestCase):
+    def test_saved_sample_never_bypasses_archive_checks(self):
+        with tempfile.TemporaryDirectory() as temp, ThreadPoolExecutor(2) as pool:
+            store = Session(mode="stock")
+            store.ingest_ids(
+                encode(store.tok, "Window seats face the lake. " * 1024)[:4131]
+            )
+            store.save_session(Path(temp) / "kv")
+            path = Path(temp) / "draft.safetensors"
+
+            def open_reader():
+                return JointReader(
+                    store.archive,
+                    pool,
+                    store.ids,
+                    rank_rows=32768,
+                    overlap=True,
+                    pilot_file=path,
+                )
+
+            a = open_reader()
+            self.assertEqual(a.pilot["bank_mode"], "write")
+            prompt = encode(store.tok, "Which seats face the lake?")
+            ref = a.generate(prompt, 5, 4, 2, 0.1)
+            b = open_reader()
+            self.assertEqual(b.pilot["bank_mode"], "read")
+            self.assertEqual(b.pilot["kv_bytes_read"], 0)
+            self.assertEqual(b.table.checked, set())
+            events = []
+            with patch.object(
+                store.archive,
+                "finish_prompt",
+                side_effect=lambda: events.append("checked"),
+                create=True,
+            ):
+                result = b.generate(
+                    prompt, 5, 4, 2, 0.1, on_tokens=lambda _: events.append("emit")
+                )
+            self.assertEqual(events[:2], ["checked", "emit"])
+            self.assertEqual(events.count("checked"), 1)
+            self.assertEqual(b.table.checked, {0, 1})
+            self.assertEqual(b.signature, a.signature)
+            for key in ("scores", "kv_bytes_read", "decoded_bytes", "refresh"):
+                self.assertEqual(result[key], ref[key])
+            self.assertEqual(
+                b.generate([42], 1)["scores"], a.generate([42], 1)["scores"]
+            )
+            broken = open_reader()
+            emitted = []
+            with (
+                patch.object(
+                    store.archive,
+                    "finish_prompt",
+                    side_effect=ValueError("damaged archive"),
+                    create=True,
+                ),
+                self.assertRaisesRegex(ValueError, "damaged archive"),
+            ):
+                broken.generate(prompt, 1, on_tokens=emitted.extend)
+            with self.assertRaisesRegex(RuntimeError, "Reopen"):
+                broken.generate(prompt, 1, on_tokens=emitted.extend)
+            self.assertFalse(emitted)
+
     def test_wrong_first_guess_true_sibling_and_partial_fallback(self):
         with tempfile.TemporaryDirectory() as temp, ThreadPoolExecutor(2) as pool:
             store = Session(mode="stock")

@@ -46,6 +46,9 @@ def proposals(reader, ids, steps, width, fan, temperature, stops):
     model = head(DEFAULT_MODEL)
     model.layers = list(_LazyBlocks())
     x = model.embed_tokens(mx.array(ids, mx.int32)[None])
+    # Until the first prompt finishes, the table can propose IDs only.
+    # The prompt verifier checks all rows and uses the original KV directly.
+    draft_first = reader.table.proposal if reader.reopen else reader.table.attend
     tail = []
     for layer, block in enumerate(model.layers):
         c = SimpleNamespace(tail=None, offset=n)
@@ -61,7 +64,7 @@ def proposals(reader, ids, steps, width, fan, temperature, stops):
         else:
             for j in range(len(ids)):
                 suffix = tuple(a[:, :, : j + 1] for a in c.tail)
-                pieces.append(reader.table.attend(q[j : j + 1], suffix))
+                pieces.append(draft_first(q[j : j + 1], suffix))
         x = _prompt_block(block, x, mx.concatenate(pieces, axis=0))
         mx.eval(x, c.tail)
     logits = (
@@ -78,7 +81,7 @@ def proposals(reader, ids, steps, width, fan, temperature, stops):
         if token == -1:
             return initial
         return forecast(
-            model, reader.bank, reader.table.attend, cache, n, token, fan, temperature
+            model, reader.bank, draft_first, cache, n, token, fan, temperature
         )
 
     nodes = propose_tree(-1, None, predict, steps, width + 1, stop_ids=stops)
@@ -140,6 +143,8 @@ def verify_prompt(reader, nodes, stops):
                     stream.attend(q[:, group], block.self_attn.scale, n, c.tail)
                 )
                 k, v = (z[0, 0, :n].view(mx.bfloat16) for z in stream.live.arrays)
+                if reader.reopen and layer == 0:
+                    reader.table.check(idx, (k, v))
                 # Only the true prompt's final query may refresh the sample.
                 for start in range(0, n, 131072):
                     chunk = slice(start, start + 131072)
@@ -206,6 +211,7 @@ class JointReader(SegmentReader):
         band=16384,
         tile_rows=65536,
         overlap=False,
+        pilot_file=None,
     ):
         super().__init__(
             archive,
@@ -224,16 +230,38 @@ class JointReader(SegmentReader):
         begin = perf_counter()
         start = getattr(archive, "packed_read", archive.bytes_read)
         pilot = list(map(int, ids[-24:]))
-        first, cache, self.bank, self.signature = self._prepare(pilot)
-        del first, cache
-        self.base = self.tracker.base
-        self.tracker = None
+        self.reopen = False
+        extra = {}
+        if pilot_file is not None:
+            import proposal_bank
+
+            key = proposal_bank.labels(archive, ids, rank_rows)
+            self.reopen = pilot_file.exists()
+        if self.reopen:
+            self.bank, self.base, self.signature, checksum = proposal_bank.load(
+                pilot_file, key, archive.size, rank_rows
+            )
+        else:
+            first, cache, self.bank, self.signature = self._prepare(pilot)
+            del first, cache
+            self.base = self.tracker.base
+            self.tracker = None
+            if pilot_file is not None:
+                checksum = proposal_bank.save(pilot_file, key, self.bank, self.base)
+        if pilot_file is not None:
+            extra = {
+                "bank_mode": "read" if self.reopen else "write",
+                "bank_bytes": pilot_file.stat().st_size,
+                "bank_sha256": checksum,
+            }
+        self.checking = False
         self.busy = False
         _clear()
         used = getattr(archive, "packed_read", archive.bytes_read) - start
-        if used != self._expected_reads(0)[1]:
+        if used != (0 if self.reopen else self._expected_reads(0)[1]):
             raise RuntimeError("Incomplete historical pilot")
         self.pilot = {
+            **extra,
             "tokens": len(pilot),
             "prompt_sha256": sha256(np.asarray(pilot, "<u4").tobytes()).hexdigest(),
             "sample_sha256": self.signature,
@@ -246,10 +274,17 @@ class JointReader(SegmentReader):
         before = getattr(self.archive, "packed_read", self.archive.bytes_read)
         self.tracker = LiveRows(self.archive.size, self.band)
         self.tracker.base = self.base
+        if self.checking:
+            raise RuntimeError("Incomplete first request. Reopen the archive")
+        self.checking = self.reopen
         nodes = proposals(self, ids, steps, width, fan, temperature, stops)
         _clear()
         t1 = perf_counter()
         scores, cache, selected = verify_prompt(self, nodes, stops)
+        if self.table.checked != {0, 1}:
+            raise RuntimeError("Unchecked first layer")
+        if self.reopen and hasattr(self.archive, "finish_prompt"):
+            self.archive.finish_prompt()
         read = getattr(self.archive, "packed_read", self.archive.bytes_read) - before
         if read != self._expected_reads(0)[1]:
             raise RuntimeError("Incomplete joint prompt scan")
@@ -261,6 +296,7 @@ class JointReader(SegmentReader):
             "verify_s": perf_counter() - t1,
             "refresh": self.tracker.history.pop(),
         }
+        self.reopen = self.checking = False
         self.wait_s = 0.0
         self.reused = []
         return scores, cache, self.bank, self.signature

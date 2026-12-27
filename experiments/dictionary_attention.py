@@ -186,6 +186,15 @@ class FirstLayerTable:
     def attend(self, q, tail):
         if self.checked != {0, 1}:
             raise ValueError("Validate both first-layer heads before drafting")
+        return self.proposal(q, tail)
+
+    def proposal(self, q, tail):
+        """Score an untrusted suggestion. Never use it to release a token.
+
+        A restored draft sample can propose before its first full verification
+        scan. The verified reader and its memoization cache still use attend(),
+        which requires bitwise checks against both actual historical heads.
+        """
         if not (
             q.shape == (1, 12, 128)
             and q.dtype == mx.bfloat16

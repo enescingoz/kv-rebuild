@@ -18,6 +18,20 @@ def volume(report):
     )
 
 
+def evidence(obj):
+    # Compare every field except clocks, peak memory and the new switch.
+    if isinstance(obj, dict):
+        return {
+            k: evidence(v)
+            for k, v in obj.items()
+            if not k.endswith(("_s", "_tps"))
+            and k not in ("joint_dispatch", "seconds", "peak_bytes")
+        }
+    if isinstance(obj, list):
+        return [evidence(item) for item in obj]
+    return obj
+
+
 class JointEvidence(unittest.TestCase):
     def walk(self, scores, start, row, width, stop):
         # The initial tree has an implicit prompt root. Fallback rounds
@@ -45,12 +59,12 @@ class JointEvidence(unittest.TestCase):
         self.assertEqual((row["chosen"], row["released"]), (cursor, j - start))
         return j
 
-    def check_reader(self, r, n, size):
+    def check_reader(self, r, n, size, *, reopened=False):
         self.assertEqual(r["identity"]["tokens"], n)
         pilot = r["pilot"]
         packed = r.get("packed_bytes", n * 28672)
         layer = 1618679108 if n == N else n * 1024
-        self.assertEqual(pilot["kv_bytes_read"], packed)
+        self.assertEqual(pilot["kv_bytes_read"], 0 if reopened else packed)
         self.assertTrue(0 < pilot["seconds"] < r["setup_s"])
         self.assertEqual(pilot["tokens"], 24)
         self.assertEqual(len(bytes.fromhex(pilot["prompt_sha256"])), 32)
@@ -233,19 +247,6 @@ class JointEvidence(unittest.TestCase):
             )
 
     def test_overlap_preserves_trees_scores_and_reads(self):
-        def evidence(obj):
-            # Compare every field except clocks, peak memory and the new switch.
-            if isinstance(obj, dict):
-                return {
-                    k: evidence(v)
-                    for k, v in obj.items()
-                    if not k.endswith(("_s", "_tps"))
-                    and k not in ("joint_dispatch", "seconds", "peak_bytes")
-                }
-            if isinstance(obj, list):
-                return [evidence(item) for item in obj]
-            return obj
-
         old, _ = load(f"dynamic/requests-joint-{N}.json")
         r, _ = load(f"dynamic/requests-overlap-{N}.json")
         self.check_reader(r, N, 32768)
@@ -260,3 +261,42 @@ class JointEvidence(unittest.TestCase):
         self.assertEqual(round(median(c["total_s"] for c in fresh), 2), 27.26)
         self.assertEqual(round(r["setup_s"] + r["cases"][0]["first_s"], 2), 27.16)
         self.assertEqual(round(duration(r), 2), 242.50)
+
+    def test_reused_pilot_matches_fresh_selection(self):
+        original, _ = load(f"dynamic/requests-overlap-{N}.json")
+        created, _ = load(f"dynamic/pilot-save-{N}.json")
+        restored, _ = load(f"dynamic/requests-reopen-{N}.json")
+        stock, sha = load(f"dynamic/reference-{N}.json")
+        self.check_reader(created, N, 32768)
+        self.check_reader(restored, N, 32768, reopened=True)
+        self.assertEqual(created["suite"], "code")
+        self.assertEqual(created["reference_sha256"], sha)
+        self.assertEqual(created["cases"][0]["scores"], stock["scores"])
+        self.assertEqual(created["cases"][0]["prompt_sha256"], stock["prompt_sha256"])
+        for field in ("identity", "manifest_sha256", "build_sha256", "packed_bytes"):
+            self.assertEqual(created[field], stock[field])
+        start = created["pilot"]
+        reopened = restored["pilot"]
+        self.assertEqual((start["bank_mode"], reopened["bank_mode"]), ("write", "read"))
+        self.assertEqual(len(bytes.fromhex(start["bank_sha256"])), 32)
+        self.assertEqual(start["bank_bytes"], 1158685494)
+        for field in ("bank_sha256", "bank_bytes", "prompt_sha256", "sample_sha256"):
+            self.assertEqual(start[field], reopened[field])
+        # Everything except the pilot's I/O, timings and footprint must match
+        # the fresh run, including all scores after rejections and live rows.
+        a, b = evidence(original), evidence(restored)
+        self.assertEqual(
+            a.pop("pilot"),
+            {k: v for k, v in b.pop("pilot").items() if not k.startswith("bank_")}
+            | {"kv_bytes_read": original["packed_bytes"]},
+        )
+        self.assertEqual(a, b)
+        self.assertEqual(volume(original) - volume(restored), original["packed_bytes"])
+        self.assertEqual(
+            round((volume(restored) + reopened["bank_bytes"]) / 1e9, 2), 755.32
+        )
+        self.assertEqual(
+            round(restored["setup_s"] + restored["cases"][0]["first_s"], 2), 24.06
+        )
+        self.assertEqual(round(duration(restored), 2), 247.42)
+        self.assertEqual(round(restored["peak_bytes"] / 1e9, 2), 4.84)

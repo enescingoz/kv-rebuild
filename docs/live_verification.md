@@ -192,3 +192,28 @@ for mode in separate joint overlap; do
     --refresh-band 16384 --fused-rank 32768 --width 16 --fan 2 --temperature 0.1 "${flags[@]}"
 done
 ```
+
+## Reopening a saved sample at 2M
+
+The optional `--pilot-file` saves the rows used for drafting. It costs **1.16 GB extra on disk** and avoids one 45.12 GB setup read on each restart. The first live request still checks every original KV file before releasing a prediction.
+
+| Single run, same nine requests | [Fresh sample](../runs/dynamic/requests-overlap-2097152.json) | [Reopened sample](../runs/dynamic/requests-reopen-2097152.json) |
+|---|---:|---:|
+| Setup | 14.91 s | 3.50 s |
+| First release including setup | 27.16 s | 24.06 s |
+| Total including setup and cleanup | 242.50 s | 247.42 s |
+| Logical KV and sample reads | 799.28 GB | 755.32 GB |
+| Peak RAM | 4.85 GB | 4.84 GB |
+
+- **Identical** · All 107 predictions, hidden and logit digests, draft trees and live row selections matched, including the calibration request.
+- **Tradeoff** · Setup got faster. The full run took 4.92 s longer. Reopening moves checksum work into the first request and leaves generation scans unchanged.
+- **Privacy** · The file contains historical KV rows and sample weights. Keep it private. It can be deleted and rebuilt from the archive.
+
+Use a new sample path. The [first command](../runs/dynamic/pilot-save-2097152.json) also checks 32 positions on the code control. The second command reopens the file in a new process.
+
+```bash
+flags=(--overlap --pilot-file "$out/pilot.safetensors" --fused-rank 32768 --width 16 --fan 2 --temperature 0.1)
+python experiments/priority_trial.py "$cache" 2097152 "$out/pilot-save.json" "${flags[@]}"
+python experiments/priority_trial.py "$cache" 2097152 "$out/requests-reopen.json" "${flags[@]}" --requests
+PYTHONPATH=experiments python3 -m unittest test_joint_results
+```

@@ -15,6 +15,8 @@
 
 ## Verified decoding at 2M
 
+[Reopening a saved sample](live_verification.md#reopening-a-saved-sample-at-2m) saved **43.97 GB of reads** across nine requests. The sample uses 1.16 GB of extra disk. All 107 predictions matched at 4.84 GB peak. Setup fell from 14.91 s to 3.50 s, while the full run rose from 242.50 s to 247.42 s.
+
 [Eight new requests](live_verification.md#eight-new-requests-at-2m) matched **100/100** reference predictions at **4.85 GB peak**. The joint reader with overlapping GPU work took 15 scans versus 23, with 0.473 versus 0.329 text tokens/s including prompt processing and cleanup after warmup. Six requests reached the 16-prediction limit. The reference itself missed simple questions.
 
 [Checking the prompt and draft together](live_verification.md#can-one-scan-finish-a-request) reduced logical reads for four requests from **398.02 GB to 312.63 GB**, including the extra setup scan. The smaller sample peaked at **4.84 GB**. Median completion after setup was **20.70 s**. The cold first release took **30.59 s**, up from 18.82 s. Both variants matched all 26 predictions through the first stop. Interactive speed and answer quality remain open.
