@@ -12,7 +12,13 @@ import numpy as np
 from dense_reference import fingerprint, raw
 from experiment import encode
 from fused_metal import pair_attention
-from fused_resident import FusedReader, propose, verified_count
+from fused_resident import (
+    FusedReader,
+    progression,
+    propose,
+    propose_adaptive,
+    verified_count,
+)
 from grouped_metal import check_backend
 from kv_rebuild import PageIndex, Session
 from resident_kv import build, pack
@@ -25,6 +31,29 @@ class Copies(unittest.TestCase):
         self.assertEqual(propose(index, [1, 2, 3, 2, 3, 2, 3], 5), [2, 3, 2, 3, 2])
         self.assertEqual(propose(index, [2, 3, 4], 0), [])
         self.assertEqual(propose(index, [0, 1, 11], 2), [])
+
+    def test_progression_requires_four_groups_and_stays_in_vocab(self):
+        self.assertEqual(progression([1, 3, 5], 4, 20), [])
+        self.assertEqual(progression([1, 3, 5, 7], 5, 14), [9, 11, 13])
+        self.assertEqual(progression([9, 7, 5, 3], 4, 10), [1])
+        self.assertEqual(progression([8, 2, 7, 2, 6, 2, 5, 2], 5, 10), [4, 2, 3, 2, 2])
+        self.assertEqual(progression([5, 9] * 4, 3, 10), [5, 9, 5])
+        self.assertEqual(progression([9, 1, 3, 6, 9], 4, 12), [])
+
+    def test_limit_candidates_and_resolve_conflicting_history(self):
+        def offer(ids, tail, length=12):
+            return propose_adaptive(
+                PageIndex(np.array(ids, dtype=np.int32), None), tail, length, 100
+            )
+
+        self.assertEqual(offer([9, 1, 3, 8, 9, 1, 3, 7], [9, 1, 3]), [7])
+        self.assertEqual(offer([9, 1, 3, 4, 9, 1, 3, 7, 9, 1, 3, 4], [9, 1, 3]), [4])
+        self.assertEqual(offer([9, 1, 3, 4, 9, 1, 3, 7, 9, 1, 3, 2], [9, 1, 3]), [])
+        self.assertEqual(offer([2, 8, 5, 1, 2, 3], [2, 8, 5, 1]), [2, 3])
+        self.assertEqual(offer([8, 5, 1], [8, 5, 1]), [])
+        self.assertEqual(offer([8, 5, 1], [9, 1, 3, 4, 6, 7, 9, 1, 3, 4]), [6, 7])
+        self.assertEqual(offer([8, 5, 1], [9, 1, 3, 4, 6, 7, 9, 1, 3, 4], 1), [6])
+        self.assertEqual(offer([8, 5, 1], [2, 4, 6, 8], 0), [])
 
     def test_accept_correction_only(self):
         self.assertEqual(verified_count([1, 2, 3], [1, 8, 3, 4]), 2)
@@ -124,6 +153,13 @@ class DirectDecode(unittest.TestCase):
                 actual = reader.generate(
                     prompt, 12, 5, audit=True, on_tokens=emitted.extend
                 )
+            with patch(
+                "fused_resident.propose_adaptive",
+                side_effect=lambda _i, _t, count, _v: [17] * count,
+            ):
+                amended = reader.generate(prompt, 12, 10, audit=True, adaptive=True)
+            self.assertEqual(amended["ids"], ids)
+            self.assertEqual(amended["logits"], hashes)
             self.assertEqual(ids, emitted)
             self.assertEqual(actual["logits"], hashes)
             self.assertEqual(actual["rounds"][0][:2], (5, 2))

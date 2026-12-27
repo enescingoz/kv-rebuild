@@ -5,6 +5,7 @@ A proposal can save a model pass. It can never decide which token to emit.
 """
 
 import json
+from collections import Counter
 from pathlib import Path
 from time import perf_counter
 
@@ -21,18 +22,94 @@ from kv_rebuild import PageIndex
 from native import DEFAULT_MODEL, LAYERS
 
 
-def propose(index, tail, count):
-    """Use only a matching suffix already in the question, answer or archive."""
-    if not count:
-        return []
-    for width in range(min(30, len(tail) - 1), 2, -1):
+def _copy_match(tail, count, *, adaptive=False):
+    low, high = (4, 64) if adaptive else (3, 30)
+    for width in range(min(high, len(tail) - 1), low - 1, -1):
         start = len(tail) - width
         suffix = tail[start:]
         for at in range(start - 1, -1, -1):
             if tail[at : at + width] == suffix:
                 period = tail[at + width :]
+                if adaptive and width < 10:
+                    count = min(count, width // 2)
                 return (period * ((count + len(period) - 1) // len(period)))[:count]
-    return index.propose(tail, min(count, 4))
+    return []
+
+
+def propose(index, tail, count):
+    """Use only a matching suffix already in the question, answer or archive."""
+    if not count:
+        return []
+    return _copy_match(tail, count) or index.propose(tail, min(count, 4))
+
+
+def progression(tail, count, vocabulary):
+    """Extend four equally spaced groups. A zero step gives ordinary repeats."""
+    for size in range(1, min(len(tail) // 4, 36) + 1):
+        groups = [
+            tail[-4 * size : -3 * size],
+            tail[-3 * size : -2 * size],
+            tail[-2 * size : -size],
+            tail[-size:],
+        ]
+        if not all(b - a == c - b == d - c for a, b, c, d in zip(*groups, strict=True)):
+            continue
+        guesses = []
+        for j in range(count):
+            turns, slot = divmod(j, size)
+            last = int(groups[-1][slot])
+            value = last + (1 + turns) * (last - int(groups[-2][slot]))
+            if not 0 <= value < vocabulary:
+                break
+            guesses.append(value)
+        return guesses
+    return []
+
+
+def propose_adaptive(index, tail, count, vocabulary):
+    """Offer fewer candidates when matches are short or disagree.
+
+    The only inputs are the immutable prefix and tokens the user or exact
+    decoder has already supplied. A guess may be wrong at any position.
+    """
+    if not count or not tail:
+        return []
+    offered = progression(tail, count, vocabulary) or _copy_match(
+        tail, count, adaptive=True
+    )
+    if offered:
+        return offered
+
+    # Find the longest archived suffix with at least one following token.
+    hits = index.hits.get(tail[-1])
+    if hits is None:
+        return []
+    ids = index.ids
+    hits = hits[hits + 1 < len(ids)]
+    following = None
+    matched = 0
+    for width in range(2, min(len(tail), 32) + 1):
+        hits = hits[hits >= width - 1]
+        hits = hits[ids[hits + 1 - width] == tail[-width]]
+        if not len(hits):
+            break
+        following = hits + 1
+        matched = width
+    if matched < 3:
+        return []
+    limit = 1 if matched == 3 else 2 if matched == 4 else 4 if matched < 9 else count
+    result = []
+    for _ in range(min(count, limit)):
+        choices = ids[following]
+        # A tie favors the most recent continuation.
+        value, support = Counter(choices[::-1].tolist()).most_common(1)[0]
+        if 2 * support < len(following):
+            break
+        result.append(value)
+        following = following[(choices == value) & (following + 1 < len(ids))] + 1
+        if not len(following):
+            break
+    return result
 
 
 def verified_count(proposals, targets, stops=()):
@@ -159,11 +236,19 @@ class FusedReader:
         return tails, logits
 
     def generate(
-        self, query, steps, depth=5, *, stop_ids=(), on_tokens=None, audit=False
+        self,
+        query,
+        steps,
+        depth=5,
+        *,
+        stop_ids=(),
+        on_tokens=None,
+        audit=False,
+        adaptive=False,
     ):
         """Generate one greedy stream. Only the verified prefix reaches the callback."""
         n = self.archive.size
-        query = list(query)
+        query = list(map(int, query)) if adaptive else list(query)
         total = len(query) + steps - 1
         if (
             not query
@@ -183,7 +268,16 @@ class FusedReader:
         rounds = []
         while len(ids) < steps and ids[-1] not in stop_ids:
             count = min(depth, steps - len(ids) - 1)
-            proposals = propose(self.index, query + ids, count)
+            proposals = (
+                propose_adaptive(
+                    self.index,
+                    query + ids,
+                    count,
+                    self.model.embed_tokens.weight.shape[0],
+                )
+                if adaptive
+                else propose(self.index, query + ids, count)
+            )
             following, rows = chain(
                 self.model, self.history, tails, [ids[-1], *proposals], n
             )
@@ -202,6 +296,7 @@ class FusedReader:
             "ids": ids,
             "logits": hashes,
             "depth": depth,
+            **({"adaptive": True} if adaptive else {}),
             "rounds": rounds,
             "first_s": first_s,
             "seconds": elapsed,

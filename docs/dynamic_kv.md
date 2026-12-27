@@ -179,6 +179,31 @@ done
 CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_fused_resident test_fused_results
 ```
 
+### Four prompts inside Qwen’s context window
+
+The [paired test](../experiments/fused_extended.py) uses the same **four questions** as the [2M test](live_verification.md#a-longer-check-on-four-prompts) on different histories. The table reports median tokens/s after the first prediction on the three newer prompts. The original code prompt is an independent check against the earlier 256-token run.
+
+| Prefix | Stock | Copy up to 5 | Adaptive, up to 12 | Stock / paired process peak |
+|---|---:|---:|---:|---:|
+| 65,536 | [16.49](../runs/dynamic/within-stock-65536.json) | 17.11 | [**19.90**](../runs/dynamic/within-paired-65536.json) | 5.55 / 5.25 GB |
+| 130,560 | [10.83](../runs/dynamic/within-stock-130560.json) | 8.78 | [**12.78**](../runs/dynamic/within-paired-130560.json) | 7.54 / 6.92 GB |
+
+- **512/512** greedy tokens and BF16 logit digests matched stock for each proposal policy. Each run checked 64 positions per prompt, with zero historical KV reads from disk after setup for the paired reader.
+- **Adaptive proposals** shorten guesses after weak matches and extend repeated or evenly spaced token IDs. Full attention verifies every release. Qwen began both sets of answers with a correct clamp, filename and number sequence, then sometimes continued with unrelated text.
+- **Tradeoff** · The largest gain came on the number sequence. The longest gap between releases rose from 0.22 to 0.70 s at 65K and from 0.33 to 0.48 s at 130K. One trial per setting, alternating the two proposal policies. Setup and first predictions are excluded from generation speed.
+- **RAM** · Both policies share the same resident session with 0 packed layers at 65K and 9 at 130K. The 2M reader streams from disk and has different costs.
+
+```bash
+for n in 65536 130560; do
+  session="results/kv-rebuild/$n-265130/session"
+  out="results/dynamic/within-$n"
+  layers=0
+  if [ "$n" = 130560 ]; then layers=9; fi
+  python experiments/fused_extended.py "$session" "$out-stock.json"
+  python experiments/fused_extended.py "$session" "$out-paired.json" --control "$out-stock.json" --packed-layers "$layers"
+done
+```
+
 ## Checking longer paths per disk read
 
 At **2,097,152 tokens**, the [priority reader](../experiments/priority_verify.py) cut the number of full scans for the 32-token code test from **17 to 8**. Each scan reads the entire 45.12 GB packed prefix. Reusing it across several candidate paths saved reads without changing the verified result.
