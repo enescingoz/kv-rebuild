@@ -31,7 +31,8 @@ class Tail:
 
 
 class History:
-    def __init__(self, root, n):
+    def __init__(self, root, n, *, io=None):
+        self.io = io
         if not 4096 <= n <= 1_000_000 or n % 4:
             raise ValueError("Expected an aligned prefix of at least 4096 positions")
         self.root = Path(root)
@@ -70,6 +71,8 @@ class SelectedCache(lang.QSAKVCache):
         super().__init__()
         self.base = source.n
         self.offset = source.n
+        self.history = source
+        self.layer = layer
         self.source = source.maps[layer]
         self.index_block_keys = source.pool[layer]
         self.index_block_ratio = 4
@@ -95,6 +98,24 @@ class SelectedCache(lang.QSAKVCache):
         self.offset += keys.shape[2]
         return self.keys, self.values
 
+    def _rows(self, historical, k, v):
+        prefix = self.base // 4
+        # Copy just the selected pages. Release each layer mapping promptly.
+        source = np.memmap(
+            self.source, mode="r", dtype="<u2", shape=(prefix, *KV_SHAPE)
+        )
+        blocks = source[historical]
+        del source
+        if blocks.nbytes != len(historical) * BLOCK_BYTES:
+            raise OSError("Incomplete block fetch")
+        count = len(historical) * 4
+        suffix = k.shape[2]
+        data = np.empty((2, 1, 2, count + suffix, 256), dtype="<u2")
+        unpack(blocks, data[0, :, :, :count], data[1, :, :, :count])
+        data[0, :, :, count:] = raw(k)
+        data[1, :, :, count:] = raw(v)
+        return data
+
     def attend(self, native, q, k, v, selected, ends, options):
         if not options["causal"] or options["block_size"] != 4 or q.shape[0] != 1:
             raise ValueError("Only unpadded causal text input is supported")
@@ -104,31 +125,27 @@ class SelectedCache(lang.QSAKVCache):
         if numbers.min() < 0 or numbers.max() >= self.offset // 4:
             raise ValueError("Unexpected QSA block selection")
         historical = np.unique(numbers[numbers < prefix])
-        # Copy just the selected pages. Release each layer mapping promptly.
-        source = np.memmap(
-            self.source, mode="r", dtype="<u2", shape=(prefix, *KV_SHAPE)
-        )
-        blocks = source[historical]
-        del source
-        self.bytes += blocks.nbytes
-        self.calls += 1
-        if blocks.nbytes != len(historical) * BLOCK_BYTES:
-            raise OSError("Incomplete block fetch")
         count = len(historical) * 4
-        suffix = k.shape[2]
-        data = np.empty((2, 1, 2, count + suffix, 256), dtype="<u2")
-        unpack(blocks, data[0, :, :, :count], data[1, :, :, :count])
-        data[0, :, :, count:] = raw(k)
-        data[1, :, :, count:] = raw(v)
+        self.bytes += len(historical) * BLOCK_BYTES
+        self.calls += 1
         shift = self.base - count
+        direct = self.history.io
+        if direct is not None:
+            # Reuse only the immutable prefix from the evaluated concatenation.
+            # This avoids holding two complete indices for the next question.
+            self.history.pool[self.layer] = self.index_block_keys[:, :, :prefix]
         if q.shape[2] > 1:
             mapped = np.where(
                 numbers < prefix,
                 np.searchsorted(historical, numbers),
                 numbers - shift // 4,
             )
-            local = mx.array(data).view(mx.bfloat16)
-            self.max_span = max(self.max_span, data.shape[3])
+            local = (
+                mx.array(self._rows(historical, k, v)).view(mx.bfloat16)
+                if direct is None
+                else direct.prompt(self.source, prefix, historical, k, v)
+            )
+            self.max_span = max(self.max_span, local.shape[3])
             return native(
                 q,
                 local[0],
@@ -146,13 +163,21 @@ class SelectedCache(lang.QSAKVCache):
         if self.offset % 4:
             ordered = np.append(ordered, self.offset // 4)
         positions, mask = compact_mask(ordered, self.offset, compact=self.compact)
-        rel = np.where(
-            ordered < prefix, np.searchsorted(historical, ordered), ordered - shift // 4
-        )
-        rows = (rel[:, None] * 4 + np.arange(4)).reshape(-1)[: len(positions)]
-        buf = mx.zeros((2, 1, 2, len(mask), 256), dtype=mx.bfloat16)
-        mx.eval(buf)
-        raw(buf)[:, :, :, positions] = data[:, :, :, rows]
+        if direct is not None:
+            buf = direct.singleton(
+                self.source, prefix, historical, k, v, ordered, positions, len(mask)
+            )
+        else:
+            data = self._rows(historical, k, v)
+            rel = np.where(
+                ordered < prefix,
+                np.searchsorted(historical, ordered),
+                ordered - shift // 4,
+            )
+            rows = (rel[:, None] * 4 + np.arange(4)).reshape(-1)[: len(positions)]
+            buf = mx.zeros((2, 1, 2, len(mask), 256), dtype=mx.bfloat16)
+            mx.eval(buf)
+            raw(buf)[:, :, :, positions] = data[:, :, :, rows]
         self.max_span = max(self.max_span, len(mask))
         return mx.fast.scaled_dot_product_attention(
             q,

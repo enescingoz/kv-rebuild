@@ -1,0 +1,157 @@
+"""Read the model's chosen rows straight into reusable MLX buffers.
+
+Single outstanding request only. Synchronizing the next layer's selected IDs
+also completes all consumers of the previous layer's panel. A completed step
+waits for its output logits before the next question or generated token.
+"""
+
+import fcntl
+import os
+
+import mlx.core as mx
+import numpy as np
+
+from .experts import SelectedExperts
+from .gather import Panel, Tables, kv_blocks, library
+from .weights import TYPES, Store, raw
+
+
+def random_access(fd):
+    # Darwin F_RDAHEAD. Do this only on descriptors owned by this reader.
+    fcntl.fcntl(fd, getattr(fcntl, "F_RDAHEAD", 45), 0)
+    return fd
+
+
+class Embeddings:
+    """Gather a few quantized token rows, then use the original dequantizer."""
+
+    def __init__(self, store):
+        self.store = store
+        self.name = "language_model.model.embed_tokens"
+        self.params = store.q[self.name]
+        if store.c.tie_word_embeddings:
+            raise ValueError("Requires a separate output head")
+
+    def __call__(self, tokens):
+        ids = np.asarray(tokens).reshape(-1).tolist()
+        parts = []
+        for field in ("weight", "scales", "biases"):
+            file, start, size, shape, dtype = self.store.data[self.name + "." + field]
+            fd = self.store.files[file].fileno()
+            width = size // shape[0]
+            rows = np.empty((len(ids), *shape[1:]), dtype=TYPES[dtype])
+            for j, token in enumerate(ids):
+                if not 0 <= token < shape[0]:
+                    raise ValueError("Bad vocabulary index")
+                if os.preadv(fd, [rows[j]], start + token * width) != width:
+                    raise OSError("Incomplete input embedding")
+            self.store.embedding_bytes += rows.nbytes
+            value = mx.array(rows).reshape(*tokens.shape, *shape[1:])
+            parts.append(value.view(mx.bfloat16) if dtype == "BF16" else value)
+        return mx.dequantize(*parts, **self.params)
+
+
+class ParallelStore(Store):
+    def __init__(self, model, root, *, workers=4):
+        if not 1 <= workers <= 16:
+            raise ValueError("Worker count must be between 1 and 16")
+        library()
+        super().__init__(model, root)
+        self.workers = workers
+        self.embedding_bytes = 0
+        self.tensors = {}
+        self.blocks = {}
+        self.descriptors = {}
+        for f in self.files.values():
+            random_access(f.fileno())
+
+    def embed(self):
+        return Embeddings(self)
+
+    def close(self):
+        for fd in self.descriptors.values():
+            os.close(fd)
+        self.descriptors.clear()
+        super().close()
+
+    def _fd(self, path):
+        if path not in self.descriptors:
+            self.descriptors[path] = os.open(path, os.O_RDONLY)
+            random_access(self.descriptors[path])
+        return self.descriptors[path]
+
+    def prompt(self, path, prefix, historical, k, v):
+        start = len(historical) * 4
+        buf = mx.zeros((2, 1, 2, start + k.shape[2], 256), dtype=mx.bfloat16)
+        mx.eval(buf)
+        view = raw(buf)
+        kv_blocks(
+            self._fd(path), prefix, historical, view, workers=min(16, 2 * self.workers)
+        )
+        view[0, :, :, start:] = raw(k)
+        view[1, :, :, start:] = raw(v)
+        return buf
+
+    def singleton(self, path, prefix, historical, k, v, ordered, positions, length):
+        if length not in self.blocks:
+            # Keep a single layout. An unusually skewed selection can require
+            # more lanes than a usual 4K panel and must not accumulate.
+            self.blocks.clear()
+            buf = mx.zeros((2, 1, 2, length, 256), dtype=mx.bfloat16)
+            mx.eval(buf)
+            self.blocks[length] = (buf, raw(buf))
+        buf, view = self.blocks[length]
+        n = 4 * len(historical)
+        kv_blocks(
+            self._fd(path),
+            prefix,
+            historical,
+            view,
+            positions[:n:4] // 4,
+            workers=min(16, 2 * self.workers),
+        )
+        if n < len(positions):
+            dest = positions[n:]
+            suffix = ordered[len(historical) :] - prefix
+            rows = (suffix[:, None] * 4 + np.arange(4)).reshape(-1)[: len(dest)]
+            view[0, :, :, dest] = raw(k)[:, :, rows].transpose(2, 0, 1, 3)
+            view[1, :, :, dest] = raw(v)[:, :, rows].transpose(2, 0, 1, 3)
+        return buf
+
+
+def allocate(shapes, count):
+    arrays = [
+        mx.zeros((count, *shape), dtype=mx.bfloat16 if dtype == "BF16" else mx.uint32)
+        for shape, dtype in shapes
+    ]
+    mx.eval(arrays)
+    return arrays, Panel([raw(x) for x in arrays])
+
+
+class ParallelExperts(SelectedExperts):
+    def __init__(self, st, base, switch):
+        super().__init__(st, base, switch)
+        self.shards = Tables(self.maps)
+
+    def __call__(self, x, indices, *args, **kwargs):
+        ids, inverse = np.unique(np.asarray(indices), return_inverse=True)
+        # This checkpoint selects eight experts per token. A multi-token
+        # question can use any subset of the 256. Grow the scratch area
+        # geometrically and drop the old one when a larger question arrives.
+        key = "decode" if len(ids) <= 8 else "prompt"
+        item = self.st.tensors.get(key)
+        if item is None or len(ids) > item[1].capacity:
+            capacity = max(8, 1 << (len(ids) - 1).bit_length())
+            self.st.tensors[key] = allocate(self.shards.shapes, capacity)
+        values, panel = self.st.tensors[key]
+        self.st.read += self.shards.read(panel, ids, workers=self.st.workers)
+        self.count += len(ids)
+        self.requests += 1
+        local = mx.array(inverse.reshape(indices.shape), dtype=indices.dtype)
+        try:
+            for data, (module, field, *_) in zip(values, self.maps, strict=True):
+                module[field] = data if len(ids) == panel.capacity else data[: len(ids)]
+            return self.switch(x, local, *args, **kwargs)
+        finally:
+            for module, field, *_ in self.maps:
+                module[field] = None

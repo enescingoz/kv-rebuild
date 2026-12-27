@@ -1,0 +1,84 @@
+"""macOS tests for direct reads, with no MLX or model required."""
+
+import shutil
+import sys
+import unittest
+from tempfile import TemporaryFile
+
+import numpy as np
+
+from .gather import Panel, Tables, kv_blocks
+
+
+@unittest.skipUnless(
+    sys.platform == "darwin" and shutil.which("clang"), "macOS and Clang required"
+)
+class GatherTest(unittest.TestCase):
+    def test_discontiguous_block_reads_and_partial_tail(self):
+        rng = np.random.default_rng(33)
+        blocks = rng.integers(0, 65536, size=(153, 2, 2, 4, 256), dtype=np.uint16)
+        sparse = np.r_[0:45, 49, 62, 101:131, 152]
+        order = rng.choice(100, size=len(sparse), replace=False)
+        with TemporaryFile() as f:
+            blocks.tofile(f)
+            f.flush()
+            for workers in (1, 4, 16):
+                result = np.zeros((2, 1, 2, 403, 256), dtype=np.uint16)
+                expected = result.copy()
+                kv_blocks(
+                    f.fileno(), len(blocks), sparse, result, order, workers=workers
+                )
+                for i, d in zip(sparse, order, strict=True):
+                    expected[:, 0, :, 4 * d : 4 * d + 4] = blocks[i]
+                np.testing.assert_array_equal(result, expected)
+            with self.assertRaises(ValueError):
+                kv_blocks(f.fileno(), 153, [0, 1], result, [5, 5])
+            with self.assertRaises(OSError):
+                kv_blocks(f.fileno(), 153, [152], result, [100])
+            with self.assertRaises(OSError):
+                kv_blocks(f.fileno(), 153, [153], result)
+            f.truncate(8191)
+            with self.assertRaises(OSError):
+                kv_blocks(f.fileno(), 153, [0], result)
+
+    def test_shard_parts_and_shared_slots(self):
+        rng = np.random.default_rng(117)
+        with TemporaryFile() as f:
+            maps = []
+            source = []
+            for part in range(9):
+                dtype = np.uint16 if part % 3 else np.uint32
+                table = rng.integers(0, 65536, size=(256, 4, part + 2), dtype=dtype)
+                f.write(b"nonaligned-header")
+                maps.append(
+                    (
+                        None,
+                        None,
+                        f.fileno(),
+                        f.tell(),
+                        table.shape[1:],
+                        "BF16" if dtype == np.uint16 else "U32",
+                    )
+                )
+                source.append(table)
+                table.tofile(f)
+            f.flush()
+            inp = Tables(maps)
+            dest = Panel([np.zeros_like(x[:10]) for x in source])
+            ids = [0, 3, 8, 254, 255]
+            target = [1, 4, 8, 6, 0]
+            self.assertEqual(inp.read(dest, ids, target), len(ids) * dest.row_size)
+            for a, b in zip(source, dest.views, strict=True):
+                np.testing.assert_array_equal(a[ids], b[target])
+                self.assertFalse(np.any(b[[2, 3, 5, 7, 9]]))
+            with self.assertRaises(ValueError):
+                inp.read(dest, ids, [0] * len(ids))
+            with self.assertRaises(OSError):
+                inp.read(dest, [256])
+            with self.assertRaises(OSError):
+                inp.read(dest, [255], [10])
+            with self.assertRaises(OSError):
+                inp.read(dest, [0], workers=0)
+            f.truncate(f.tell() - 1)
+            with self.assertRaises(OSError):
+                inp.read(dest, [255])

@@ -32,6 +32,14 @@ This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggin
 3. **Preserve numerical order.** For multi-token questions, sort historical blocks and shift the suffix by a multiple of four. For a singleton, the tested M5 kernel accumulates visible tokens in 64 partial sums. The compact layout preserves each token's position modulo 64 and its rank within that partial. Naive packing changes the result.
 4. **Page experts.** Keep the shared weights available and read the original rows chosen by the router. One decode step requested at most 41.46 MB of historical KV in these runs and 566.23 MB of expert weights. These are logical bytes. OS cache hits and SSD traffic vary.
 
+## Parallel reader
+
+Add `--workers 4` to the query command to read selected KV blocks and routed expert rows directly into reusable MLX buffers. This also reads only the input embeddings needed for the question and reuses the evaluated index prefix. The model files and the saved prefix stay unchanged.
+
+- macOS and Command Line Tools for Xcode are required for this option. The reader compiles [the gather code](../experiments/qwen4_lowram/gather.c) in a private temporary directory.
+- One request runs at a time. The reader waits for the next routing decision before reusing a buffer.
+- The original Python reader remains available with `--workers 0`.
+
 ## Check the saved evidence
 
 Run from the repository root with Python 3.11+ and NumPy. The offline tests compare saved reports and exercise corrupt inputs. They cannot replace recomputing a forward pass.
@@ -55,7 +63,7 @@ export PYTHONPATH=experiments
 M="$HOME/models/Qwen4-35B-A3B-oQ4e-mtp"
 R=.local-artifacts/qwen4
 mkdir -p "$R"
-python -m unittest qwen4_lowram.test_metal tests.test_qwen4_lowram
+python -m unittest qwen4_lowram.test_metal qwen4_lowram.test_gather tests.test_qwen4_lowram
 
 # The builder resumes at the last complete checkpoint. Keep 50 GB free.
 build() {

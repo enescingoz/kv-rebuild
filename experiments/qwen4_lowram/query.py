@@ -17,7 +17,13 @@ from .reader import History, selected_attention
 from .weights import MODEL, REVISION, Store, digest
 
 
-def run(net, st, cc, enc, prompt, limit):
+def run(net, st, cc, enc, prompt, limit, *, resident_meter=None):
+    """Generate with the same timing and digest checks for both cache layouts.
+
+    A resident control has all KV in memory and reports only newly fetched
+    experts via its own meter. The normal reader records both kinds of I/O.
+    """
+    paged = resident_meter is None
     ids = ask(enc, prompt)
     if cc[3].offset + len(ids) + limit - 1 > LIMIT:
         raise ValueError("Insufficient room for this question and token limit")
@@ -25,9 +31,10 @@ def run(net, st, cc, enc, prompt, limit):
     visible = []
     started = time.perf_counter()
     for i in range(limit):
-        before = st.read
-        prior = sum(cc[j].bytes for j in LAYERS)
-        calls = sum(cc[j].calls for j in LAYERS)
+        before = st.read if paged else resident_meter()
+        if paged:
+            prior = sum(cc[j].bytes for j in LAYERS)
+            calls = sum(cc[j].calls for j in LAYERS)
         t = time.perf_counter()
         output = net(
             mx.array(ids, dtype=mx.int32)[None],
@@ -45,7 +52,7 @@ def run(net, st, cc, enc, prompt, limit):
         token = int(mx.argmax(scores).item())
         if not mx.all(mx.isfinite(scores)).item():
             raise ArithmeticError("Non-finite logits")
-        if sum(cc[j].calls for j in LAYERS) - calls != len(LAYERS):
+        if paged and sum(cc[j].calls for j in LAYERS) - calls != len(LAYERS):
             raise RuntimeError("Expected one dynamic KV selection per QSA layer")
         step = {
             "token": token,
@@ -53,8 +60,8 @@ def run(net, st, cc, enc, prompt, limit):
             "offset": cc[3].offset,
             "logits_sha256": digest(scores),
             "hidden_sha256": digest(hidden),
-            "kv_bytes": sum(cc[j].bytes for j in LAYERS) - prior,
-            "expert_bytes": st.read - before,
+            "kv_bytes": sum(cc[j].bytes for j in LAYERS) - prior if paged else 0,
+            "expert_bytes": (st.read if paged else resident_meter()) - before,
             "forward_seconds": time.perf_counter() - t,
             "elapsed": time.perf_counter() - started,
         }
@@ -79,8 +86,29 @@ def run(net, st, cc, enc, prompt, limit):
         "steps": steps,
         "decode_visible_per_s": after,
         "overall_visible_per_s": len(visible) / total,
-        "max_kv_span": max(cc[i].max_span for i in LAYERS),
+        "max_kv_span": max(cc[i].max_span for i in LAYERS) if paged else cc[3].offset,
     }
+
+
+def load_network(model, root, workers=0):
+    if workers:
+        from .parallel import ParallelExperts, ParallelStore
+
+        st = ParallelStore(model, root, workers=workers)
+        route = ParallelExperts
+    else:
+        st = Store(model, root)
+        route = SelectedExperts
+    net = st.model([st.layer(i, route) for i in range(40)])
+    net.eval()
+    if net._supports_batch_invariant_decode():
+        raise RuntimeError("Unexpected native decode path")
+    return st, net
+
+
+def reader(model, root, n, workers=0):
+    st, net = load_network(model, root, workers)
+    return st, net, History(root, n, io=st if workers else None)
 
 
 def main():
@@ -93,18 +121,19 @@ def main():
     p.add_argument("--colors", nargs="+", choices=[x[1] for x in ANCHORS])
     p.add_argument("--question", action="append")
     p.add_argument("--wide", action="store_true")
+    p.add_argument(
+        "--workers",
+        type=int,
+        default=0,
+        help="1–16 for direct parallel reads, 0 for plain Python",
+    )
     args = p.parse_args()
     if args.limit < 1:
         p.error("Positive token limit required")
     start = time.perf_counter()
     mx.set_cache_limit(16 << 20)
     enc = encoder(args.model)
-    source = History(args.root, args.at)
-    st = Store(args.model, args.root)
-    net = st.model([st.layer(i, SelectedExperts) for i in range(40)])
-    net.eval()
-    if net._supports_batch_invariant_decode():
-        raise RuntimeError("Unexpected native decode path")
+    st, net, source = reader(args.model, args.root, args.at, args.workers)
     results = []
     report = {
         "prefix": args.at,
@@ -113,6 +142,7 @@ def main():
         "prefix_sha256": source.report["tokens"]["sha256"],
         "checkpoint_sha256": sha(report_path(args.root, args.at).read_bytes()),
         "compact": not args.wide,
+        "workers": args.workers,
         "limit": args.limit,
         "core_bytes": st.read,
         "setup_seconds": time.perf_counter() - start,
@@ -149,6 +179,7 @@ def main():
                     resource.RUSAGE_SELF
                 ).ru_maxrss
                 report["peak_mlx_bytes"] = mx.get_peak_memory()
+                report["embedding_row_bytes"] = getattr(st, "embedding_bytes", 0)
                 save_json(args.output, report)
     finally:
         st.close()
