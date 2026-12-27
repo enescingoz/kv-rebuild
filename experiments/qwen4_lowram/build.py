@@ -4,6 +4,7 @@ import argparse
 import fcntl
 import gc
 import os
+import resource
 import shutil
 import time
 from contextlib import contextmanager
@@ -148,6 +149,8 @@ def part(st, root, ids, start, end, tile, compare=False, grouped=False):
         "previous": sha(report_path(root, start).read_bytes()) if start else None,
         "weight_bytes_without_ngram": st.read - before,
         "peak_process_bytes": peak_bytes(),
+        "peak_resident_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+        "peak_mlx_bytes": mx.get_peak_memory(),
         "elapsed": time.perf_counter() - tic,
     }
     save_json(report_path(root, end), report)

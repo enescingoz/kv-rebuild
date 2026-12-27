@@ -1,6 +1,6 @@
 # Qwen4 on a small memory budget
 
-Qwen4-35B-A3B answered five questions about a 131,072-token railway log with **3.63 GB peak process memory**. It reopened the saved history and ran the original model's attention and expert routing for each new token. All 25 predictions matched a control that loaded every historical key and value for each layer.
+Qwen4-35B-A3B answered six questions about a 262,144-token railway log with **3.84 GB peak process memory**. It reopened the saved history and ran the original model's attention and expert routing for each new token. All 28 predictions matched a control that loaded every historical key and value for each layer.
 
 This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggingface.co/mlx-community/Qwen4-35B-A3B-oQ4e-mtp/tree/1818a053e7a73515b84be7661dd628c4db7e375f). The checkpoint is already quantized. We apply no additional weight or KV quantization. We use greedy decoding with thinking off and no draft model.
 
@@ -10,16 +10,17 @@ This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggin
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | [65,536](../runs/qwen4/65536) | 2.24 GB | 3.61 GB | 1.62 GB | 4/4 | 19/19 | 1.33 s | 4.37 tok/s |
 | [131,072](../runs/qwen4/131072) | 2.32 GB | 3.63 GB | 3.17 GB | 5/5 | 25/25 | 2.33 s | 2.36 tok/s |
+| [262,144](../runs/qwen4/262144) | 2.99 GB | 3.84 GB | 6.27 GB | 6/6 | 28/28 | 1.45 s | 4.20 tok/s |
 
-- **Memory** uses the lifetime macOS process footprint in decimal GB, including MLX buffers. OS file cache is separate. Query peak RSS was 2.33 GB and 3.64 GB respectively. The two metrics overlap.
+- **Memory** uses the lifetime macOS process footprint in decimal GB, including MLX buffers. OS file cache is separate. Query peak RSS was 2.33, 3.64 and 1.46 GB respectively. The two metrics overlap.
 - **Storage** includes BF16 KV, raw and pooled index keys, one recurrent snapshot and one lossless token archive. Model files and earlier recovery checkpoints are separate. The snapshot grows with history.
-- **Speed** is the median across the listed questions. Time to first token includes processing the question after setup. Decode counts subsequent visible tokens through the last visible token. These short answers contain only 3–5 visible tokens each. End-to-end medians including the question and stop were 1.54 and 0.97 visible tok/s.
-- **Quality** covers synthetic station names. For example, the record beginning at token 218 names Halley as the emerald train’s departure station. We strip Markdown emphasis when scoring. The longer run repeats the four shorter questions and adds one. General recall and sustained chat speed remain open.
+- **Speed** is the median across the listed questions. Time to first token includes processing the question after setup. Decode counts subsequent visible tokens through the last visible token. These short answers contain only 2–5 visible tokens each. End-to-end medians including the question and stop were 1.54, 0.97 and 1.51 visible tok/s.
+- **Quality** covers synthetic station names. For example, the record beginning at token 218 names Halley as the emerald train’s departure station. We strip Markdown emphasis when scoring. Each longer run repeats the earlier questions and adds one. General recall and sustained chat speed remain open.
 
 ## What matched?
 
 - **65K from scratch** · The installed language model evaluated the same input in 2,048-token chunks with all experts and full caches, staging one layer at a time. All 65,536 input IDs, 112 cached tensors across 40 layers, and 536,870,912 final hidden values matched. One question also matched all five steps of this run. [Direct control](../runs/qwen4/65536/direct.json) · [Candidate prefix](../runs/qwen4/65536/prefix.json)
-- **65K and 131K continuations** · A separate reader loaded full-width KV and all experts, rebuilt pooled keys from the raw index and checked the next token at every emitted prefix, including stops. It matched the greedy IDs and digests of every final hidden row and all 4,718,080 and 6,208,000 logits respectively. This check shares the saved prefix. It cannot independently establish prefill equivalence beyond 65K.
+- **65K, 131K and 262K continuations** · A separate reader loaded full-width KV and all experts, rebuilt pooled keys from the raw index and checked the next token at every emitted prefix, including stops. It matched the greedy IDs and digests of every final hidden row and all 4,718,080, 6,208,000 and 6,952,960 logits respectively. This check shares the saved prefix. It cannot independently establish prefill equivalence beyond 65K.
 - **Failure caught** · Starting the first question at position zero after reopening kept the station name correct while changing the hidden states and logits. The reader now passes absolute positions explicitly.
 
 ## How it works
@@ -27,7 +28,7 @@ This text-only experiment uses the [standard MLX oQ4e checkpoint](https://huggin
 1. **Build once.** Process a suffix one layer at a time. Save the 30 recurrent layers' boundary states and the ten sparse layers' BF16 keys, values and index data. Keep the text as compressed token IDs.
 2. **Select during inference.** Score the model's own pooled keys. Each sparse layer selects up to 512 four-token blocks per position, plus an unfinished tail. Read only selected historical blocks. Qwen4 uses native sparse attention. This is a different experiment from dense Qwen2.5.
 3. **Preserve numerical order.** For multi-token questions, sort historical blocks and shift the suffix by a multiple of four. For a singleton, the tested M5 kernel accumulates visible tokens in 64 partial sums. The compact layout preserves each token's position modulo 64 and its rank within that partial. Naive packing changes the result.
-4. **Page experts.** Keep the shared weights available and read the original rows chosen by the router. One decode step requested at most 41.46 MB of historical KV in these two runs and 566.23 MB of expert weights. These are logical bytes. OS cache hits and SSD traffic vary.
+4. **Page experts.** Keep the shared weights available and read the original rows chosen by the router. One decode step requested at most 41.46 MB of historical KV in these runs and 566.23 MB of expert weights. These are logical bytes. OS cache hits and SSD traffic vary.
 
 ## Check the saved evidence
 
@@ -76,6 +77,8 @@ probe 65536 emerald coral indigo ivory
 python -m qwen4_lowram.audit --root "$R" --query "$R/query-65536.json" \
   --reference "$R/ref-65536.json" --direct "$R/direct.json"
 probe 131072 emerald coral indigo ivory crimson
+build --through 262144 --grouped
+probe 262144 emerald coral indigo ivory crimson violet
 ```
 
 Use only trusted local checkpoints. Fresh runs write their own timing metadata and checkpoint hashes. Use the output digests when comparing runs. The direct control intentionally holds more memory. Disk contention and OS caching affect timings.

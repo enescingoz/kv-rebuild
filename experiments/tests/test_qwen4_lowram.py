@@ -115,6 +115,7 @@ class EvidenceTest(unittest.TestCase):
         for n, questions, count, first, decode in (
             (65536, 4, 19, 1.33, 4.37),
             (131072, 5, 25, 2.33, 2.36),
+            (262144, 6, 28, 1.45, 4.20),
         ):
             with self.subTest(n=n):
                 candidate, ref, proof = [
@@ -148,6 +149,23 @@ class EvidenceTest(unittest.TestCase):
                 )
                 self.assertEqual(
                     round(median(x["decode_visible_per_s"] for x in rows), 2), decode
+                )
+                disk = sum(
+                    archive[field]
+                    for field in (
+                        "kv_bytes",
+                        "index_bytes",
+                        "pool_bytes",
+                        "recurrent_bytes",
+                        "tape_bytes",
+                    )
+                )
+                correct = sum(x["station_match"] for x in rows)
+                matches = proof["continuation"]["predictions"]
+                expected = f"| [{n:,}](../runs/qwen4/{n}) | {archive['build_peak_bytes'] / 1e9:.2f} GB | {candidate['peak_process_bytes'] / 1e9:.2f} GB | {disk / 1e9:.2f} GB | {correct}/{questions} | {matches}/{count} | {first:.2f} s | {decode:.2f} tok/s |"
+                self.assertIn(
+                    expected,
+                    (ROOT.parents[1] / "docs/qwen4.md").read_text().splitlines(),
                 )
                 for row in rows:
                     self.assertEqual(row["answer"].strip("*"), row["expected"])
