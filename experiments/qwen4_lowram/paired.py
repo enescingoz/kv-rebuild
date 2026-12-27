@@ -2,13 +2,14 @@
 
 The quantized head in this checkpoint does not qualify for automatic
 batch-invariant decode. Use the runtime's row-invariant projections on the
-body, the paged expert reader, and one original output-head call per row.
+body, the paged expert reader, and checked six-bit vocabulary projections.
 Only the target model can emit a token. Never apply these rules to prefill.
 """
 
 import mlx.core as mx
 
 from .decode_index import project_row, ranked
+from .head import paired_logits
 from .history import LAYERS
 from .reader import SelectedCache
 from .weights import lang
@@ -131,7 +132,7 @@ def _inject(branch, skip, gate):
     return skip + (branch[..., None, :] * gate[..., None]).reshape(*skip.shape)
 
 
-def evaluate(net, cache, previous, proposal):
+def evaluate(net, cache, previous, proposal, *, head="split"):
     """Return both target logit rows and preserve a one-position rollback."""
     vf = lang._QWEN4_BATCH_INVARIANT_FORWARD
     start = cache[3].offset
@@ -153,10 +154,21 @@ def evaluate(net, cache, previous, proposal):
         h = _inject(branch, skip, gate)
         mixed, skip, gate = vf._hyper_connection(layer.mlp_hyper_connection, h)
         h = _inject(_experts(vf, layer.mlp, mixed), skip, gate)
-    logits = mx.concatenate(
-        [net.lm_head(model.hyper_connection_mixer(h[:, j : j + 1])) for j in range(2)],
-        axis=1,
-    )
+    # The final mixer is shape-sensitive as well. Preserve its per-row
+    # arithmetic and share only the six-bit vocabulary read.
+    mixed = [model.hyper_connection_mixer(h[:, j : j + 1]) for j in range(2)]
+    if head == "split":
+        logits = mx.concatenate([net.lm_head(row) for row in mixed], axis=1)
+    elif head in {"dual", "audit"}:
+        logits = paired_logits(net.lm_head, mx.concatenate(mixed, axis=1))
+        if head == "audit":
+            split = mx.concatenate([net.lm_head(row) for row in mixed], axis=1)
+            if not mx.array_equal(logits.view(mx.uint16), split.view(mx.uint16)).item():
+                raise ArithmeticError(
+                    f"Vocabulary projection differs after {start} tokens"
+                )
+    else:
+        raise ValueError("Unknown MTP output projection")
     return logits, h, traffic
 
 

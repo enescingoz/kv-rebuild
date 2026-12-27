@@ -12,7 +12,7 @@ from .rounds import DEMAND, accepted
 from .weights import digest
 
 
-def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft):
+def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
     if cc[3].offset + len(inputs) + limit - 1 > LIMIT or limit < 1:
         raise ValueError("Insufficient context for this turn")
     steps, visible, rounds = [], [], []
@@ -26,7 +26,9 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft):
         calls = sum(cc[j].calls for j in LAYERS)
         paired = proposal is not None
         if paired:
-            scores, hidden, traffic = evaluate(net, cc, steps[-1]["token"], proposal)
+            scores, hidden, traffic = evaluate(
+                net, cc, steps[-1]["token"], proposal, head=head
+            )
         else:
             # Regular prefill, or the last vacant position at the reply limit.
             ids = inputs if not steps else [steps[-1]["token"]]

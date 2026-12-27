@@ -39,6 +39,35 @@ class VerificationTest(TestCase):
             )
             self.assertLess(result["process_gb"], 10)
 
+    def test_six_turn_correction(self):
+        reference = saved("correction/reference")
+        evidence = saved("correction/audit")
+        self.assertEqual(evidence["continuation"]["logits"], 106529280)
+        for name in ("ordinary", "checked"):
+            trial = saved("correction/" + name)
+            stats = summarize(trial, reference)
+            self.assertEqual(stats["matched_predictions"], 429)
+            self.assertEqual(stats["turns"], 6)
+            self.assertEqual(stats["reply_tokens"], 268)
+            self.assertEqual(
+                trial["checkpoint_sha256"], evidence["archive"]["checkpoint_sha256"]
+            )
+            self.assertLess(stats["process_gb"], 8)
+            self.assertEqual(trial["results"][4]["answer"], "Ü-129")
+            # A correct projection doesn't guarantee instruction following.
+            self.assertGreater(len(trial["results"][1]["answer"].split()), 2)
+            for fact in ("Juniper", "V-804", "Ü-129", "Oxford", "10:51"):
+                self.assertIn(fact, trial["results"][-1]["answer"])
+        self.assertEqual(trial["mtp_head"], "audit")
+        checks = [r for result in trial["results"] for r in result["rounds"]]
+        self.assertEqual(len(checks), 243)
+        self.assertTrue(all(len(r["kv_bytes"]) == 2 for r in checks))
+        self.assertEqual(sum(2 - r["kept"] for r in checks), 63)
+        single = saved("correction/ordinary")
+        single["mtp_head"] = "dual"
+        with self.assertRaisesRegex(ValueError, "Invalid MTP output"):
+            summarize(single, reference)
+
     def test_control_and_coding_failure(self):
         raw = saved("paired/b1")
         baseline = summarize(raw, saved("reference"))

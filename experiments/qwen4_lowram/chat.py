@@ -85,6 +85,12 @@ def main():
         help="Experimental paired verification. Output can differ from ordinary decoding",
     )
     p.add_argument(
+        "--mtp-head",
+        choices=("split", "dual", "audit"),
+        default="split",
+        help="Original per-row head, shared six-bit read, or both for exact comparison",
+    )
+    p.add_argument(
         "--warm-prompts",
         action="store_true",
         help="Reuse original cached expert rows even when a prompt exceeds the slot count",
@@ -97,6 +103,8 @@ def main():
         args.index = "fused" if args.mtp else "native"
     if args.mtp and (args.index != "fused" or not args.workers):
         p.error("--mtp needs the fused index and parallel reader")
+    if args.mtp_head != "split" and not args.mtp:
+        p.error("--mtp-head requires --mtp")
     if args.warm_prompts and not (args.expert_slots and args.workers):
         p.error("--warm-prompts requires --expert-slots and --workers")
     if not 0 <= args.scratch_mib <= 2048:
@@ -139,6 +147,7 @@ def main():
             )
             generate = verified
             extra["draft"] = native_head(store, network)
+            extra["head"] = args.mtp_head
         cache = source.new()
         previous = None
         report = {
@@ -151,6 +160,7 @@ def main():
             "workers": args.workers,
             "index": args.index,
             "mtp": args.mtp,
+            "mtp_head": args.mtp_head,
             "expert_slots": args.expert_slots,
             "warm_prompts": args.warm_prompts,
             "scratch_mib": args.scratch_mib,

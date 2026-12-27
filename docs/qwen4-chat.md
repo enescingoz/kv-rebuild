@@ -87,6 +87,14 @@ Run `PYTHONPATH=experiments python -m unittest qwen4_lowram.test_chat_report` to
 - **Separate coding test** · [Ordinary chat](../runs/qwen4/524288/chat/paired/coding.json) matched all 166 steps in the [reference](../runs/qwen4/524288/chat/paired/coding-reference.json). The [paired attempt](../runs/qwen4/524288/chat/paired/coding-drift.json) changed the hidden and logit digests at prediction 25 of the third turn. The code text stayed the same, but the next answer changed. The [offline test](../experiments/qwen4_lowram/test_rounds.py) rejects this transcript.
 - **After the fix** · Computing the shared expert gate once per position restored [166/166 matches](../runs/qwen4/524288/chat/paired/coding-fixed.json), including every hidden and logit digest. One scalar in layer 32 had rounded differently in the paired projection. Rechecking the [handover](../runs/qwen4/524288/chat/paired/handover-fixed.json) gave 176/176 matches. That makes 342 matching steps across two conversations. Broader equivalence is still open.
 
+## Six turns with a correction
+
+Qwen4 found Oxford at 10:51 in the 512K railway log. A user then changed a locker from `V-804` to `Ü-129`. After a 268-token reply, the model gave the new ID and recalled both IDs on the next turn. It also answered a two-word request with 105 tokens.
+
+- [Ordinary chat](../runs/qwen4/524288/chat/correction/ordinary.json) and [paired verification](../runs/qwen4/524288/chat/correction/checked.json) matched the [full-cache control](../runs/qwen4/524288/chat/correction/reference.json) on **429/429 predictions**, plus all hidden and logit digests. [Archive audit](../runs/qwen4/524288/chat/correction/audit.json)
+- The six-bit output head can read the same weights for two positions. `--mtp --mtp-head dual` uses this kernel. `--mtp --mtp-head audit` also runs two original projections and fails on any bit difference. Here it checked 243 pairs, including 63 discarded positions. The default `--mtp-head split` keeps separate calls.
+- To repeat, pass the six `prompt` values from the ordinary report in order with `--limit 320 --at 524288 --workers 4 --expert-slots 32 --scratch-mib 384`. Use `--index native` for the control or `--mtp --mtp-head audit` for the paired check. Use a distinct `--output` path for each run.
+
 ## Reusing weights between questions
 
 With 64 expert slots per layer, a question can call more experts than fit in the cache. `--warm-prompts` copies the rows already in memory, reads the rest and fills empty slots with the most frequently used rows. Qwen4 still selects the experts.

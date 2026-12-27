@@ -25,6 +25,11 @@ def summarize(chat, reference):
         and (not slots or 1 <= chat["workers"] <= 16),
         "Invalid expert cache",
     )
+    head = chat.get("mtp_head", "split")
+    require(
+        head == "split" or (head in ("dual", "audit") and chat.get("mtp") is True),
+        "Invalid MTP output projection",
+    )
     warm = chat.get("warm_prompts", False)
     require(type(warm) is bool and (not warm or slots > 0), "Invalid prompt cache")
     require(

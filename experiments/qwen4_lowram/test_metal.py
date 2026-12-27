@@ -141,6 +141,46 @@ class SelectionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Incomplete"):
             ranked(q, keys, start + 4)
 
+    def test_six_bit_projection_matches_each_original_logit(self):
+        from mlx import nn
+
+        from .head import paired_logits
+
+        if (
+            mx.__version__ != "0.32.5"
+            or mx.device_info()["architecture"] != "applegpu_g17g"
+        ):
+            self.skipTest("Six-bit projection requires M5 with MLX 0.32.5")
+        mx.random.seed(93606)
+        head = nn.QuantizedLinear(2048, 4096, bias=False, group_size=64, bits=6)
+        values = mx.random.normal((4096, 2048), dtype=mx.bfloat16)
+        head.weight, head.scales, head.biases = mx.quantize(
+            values, group_size=64, bits=6
+        )
+        mx.eval(head.parameters())
+        # Zero, constant, high dynamic range and varying mixed-sign activations.
+        shape = (1, 2, 2048)
+        noise = mx.random.normal(shape)
+        for x in [
+            mx.zeros(shape),
+            mx.ones(shape),
+            mx.where(mx.abs(noise) > 1.5, noise * 64, noise / 1024),
+            *(mx.random.normal(shape) * scale for scale in (0.03, 1, 3, 15)),
+        ]:
+            x = x.astype(mx.bfloat16)
+            expected = mx.concatenate([head(x[:, :1]), head(x[:, 1:])], axis=1)
+            actual = paired_logits(head, x)
+            self.assertTrue(
+                mx.array_equal(actual.view(mx.uint16), expected.view(mx.uint16)).item()
+            )
+        with self.assertRaises(ValueError):
+            paired_logits(head, x[:, :1])
+        with self.assertRaises(ValueError):
+            paired_logits(head, x.astype(mx.float32))
+        head.bits = 4
+        with self.assertRaises(ValueError):
+            paired_logits(head, x)
+
     def test_index_audit_detects_wrong_block_and_key(self):
         from types import SimpleNamespace
 
