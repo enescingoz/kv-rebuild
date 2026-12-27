@@ -81,6 +81,7 @@ def trial(
     segments=False,
     buffers=3,
     tiled=False,
+    pipeline=False,
 ):
     mx.set_cache_limit(8 << 20)
     t = perf_counter()
@@ -93,7 +94,12 @@ def trial(
             "manifest_sha256": digest(directory / "manifest.json"),
         }
     else:
-        archive = CheckedPrefix(directory, n, pool)
+        if pipeline:
+            from prompt_archive import PromptArchive
+
+            archive = PromptArchive(directory, n, pool)
+        else:
+            archive = CheckedPrefix(directory, n, pool)
         metadata = {
             "identity": archive.identity,
             "manifest_sha256": archive.manifest_sha256,
@@ -102,7 +108,7 @@ def trial(
         }
     if archive.size != n:
         raise ValueError("Invalid session length")
-    if segments or tiled:
+    if segments or tiled or pipeline:
         from tokenizers import Tokenizer
 
         from segment_verify import SegmentReader
@@ -110,7 +116,9 @@ def trial(
         if n not in (FIRST, LAST):
             tape = Tape((directory / "history.qbc").read_bytes())
         tokenizer = Tokenizer.from_file(str(DEFAULT_MODEL / "tokenizer.json"))
-        reader = SegmentReader(archive, pool, tape.read(0, n), buffers, tiled=tiled)
+        reader = SegmentReader(
+            archive, pool, tape.read(0, n), buffers, tiled=tiled, pipeline=pipeline
+        )
     else:
         model, tokenizer = load_qwen(DEFAULT_MODEL)
         reader = PriorityReader(archive, model)
@@ -143,6 +151,13 @@ def trial(
             prompt_sha256=sha256(np.asarray(prompt, dtype="<u4").tobytes()).hexdigest(),
         )
         cases.append(case)
+    if pipeline and hasattr(archive, "checks"):
+        if not archive.checks.sealed:
+            raise ValueError("Unverified packed history")
+        metadata.update(
+            checked_during_prompt=len(archive.checks.checked),
+            checked_bytes=archive.packed_bytes,
+        )
     return {
         **metadata,
         "suite": suite,
@@ -169,6 +184,11 @@ if __name__ == "__main__":
         "--tiled",
         action="store_true",
         help="Use the segmented reader with 16K GPU tiles and deferred weight loading",
+    )
+    p.add_argument(
+        "--pipeline",
+        action="store_true",
+        help="Use tiled verification, overlap prompt reads and hash packed segments during the first pass",
     )
     p.add_argument("--buffers", type=int, choices=range(2, 9), default=3)
     p.add_argument("--boundary", action="store_true")
@@ -200,6 +220,7 @@ if __name__ == "__main__":
             segments=args.segments,
             buffers=args.buffers,
             tiled=args.tiled,
+            pipeline=args.pipeline,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)

@@ -15,6 +15,8 @@
 
 ## Verified decoding at 2M
 
+The [pipelined reader](dynamic_kv.md#checking-the-archive-during-the-prompt) checked 45.12 GB of packed KV while reading it for the prompt. Setup plus first prediction fell from 55.56 s to **29.28 s** and **34.63 s** in two code trials. Both matched all 32 positions at 4.85 GB peak. This saves a startup pass. Generation still checks the full history on every verification round.
+
 The [tiled reader](dynamic_kv.md#keeping-verification-under-5-gb) matched all **160/160** IDs and BF16 hidden and logit digests across the same five 2M prompts. Peak process footprint stayed at or below **4.81 GB** across the two repeat runs. The code test reached **0.627 tokens/s** after its first token, down from 0.919 in the pilot. Median speed on the other four prompts was **0.472 tokens/s**. A separate 1M code check matched 32/32 at **0.738 tokens/s** and **4.74 GB** peak. Both lengths exceed Qwen’s configured context. Early stop tokens and long pauses still limit usability.
 
 The [segmented verifier](dynamic_kv.md#verifying-one-segment-at-a-time) matched all **160/160** greedy IDs and BF16 hidden and logit digests on the same five prompts. The code test used **4.88 GB**, reached **0.569 tokens/s** and averaged **7.05 GB of KV reads per prediction**. The four other prompts reached **0.414 tokens/s median** at **5.26 GB** peak. All still stopped early. Work continues on verified generation at 2M.

@@ -299,3 +299,54 @@ class VerifiedPaths(unittest.TestCase):
                 self.assertEqual(
                     round(median(c["decode_tps"] for c in pilot["cases"]), 3), 0.471
                 )
+
+    def test_prompt_pipeline(self):
+        for suffix in ("65536", "130560", "1048576", "2097152", "repeat-2097152"):
+            n = int(suffix.split("-")[-1])
+            report, _ = load(f"dynamic/pipeline-{suffix}.json")
+            control, _ = load(f"dynamic/tiled-{n}.json")
+            for key in ("identity", "manifest_sha256", "reference_sha256", "suite"):
+                self.assertEqual(report[key], control[key])
+            (case,) = report["cases"]
+            (baseline,) = control["cases"]
+            for key in (
+                "scores",
+                "sample_sha256",
+                "prompt_sha256",
+                "prompt_tokens",
+                "tokens",
+                "first_layer_words",
+                "tile_rows",
+                "kv_bytes_read",
+                "decoded_bytes",
+            ):
+                self.assertEqual(case[key], baseline[key])
+            self.assertEqual(case["prompt_buffers"], 2)
+            self.check_path(
+                case, report.get("packed_bytes", n * 28672), "pipeline_tree"
+            )
+            self.assertEqual(
+                [a["nodes"] for a in case["rounds"]],
+                [a["nodes"] for a in baseline["rounds"]],
+            )
+            if n >= 1048576:
+                self.assertEqual(report["build_sha256"], control["build_sha256"])
+                self.assertEqual(report["checked_bytes"], control["packed_bytes"])
+                self.assertEqual(report["checked_during_prompt"], n // 131072 * 28 * 4)
+                self.assertEqual(
+                    report["checked_bytes"] * (len(case["rounds"]) + 1),
+                    case["kv_bytes_read"],
+                )
+            else:
+                self.assertNotIn("checked_during_prompt", report)
+            if n == N:
+                self.assertEqual(case["first_layer_words"], 1_073_741_824)
+                self.assertEqual(report["checked_bytes"], 45_124_044_308)
+                if suffix.isdigit():
+                    self.assertEqual(
+                        round(report["setup_s"] + case["first_s"], 2), 29.28
+                    )
+                    self.assertEqual(
+                        round(control["setup_s"] + baseline["first_s"], 2), 55.56
+                    )
+                    self.assertEqual(round(case["decode_tps"], 3), 0.642)

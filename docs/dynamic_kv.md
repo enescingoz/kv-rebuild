@@ -312,3 +312,20 @@ CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_segment_verify
 ```
 
 </details>
+
+## Checking the archive during the prompt
+
+A separate startup check read the entire packed archive before Qwen could begin. The [pipelined reader](../experiments/prompt_archive.py) hashes the compressed pages as it decodes them. It also reads the next KV head while Qwen processes the current one.
+
+| Code prompt | Setup | Prompt | Time to first token including setup | All 32 including setup | Verified tokens/s | Process peak |
+|---|---:|---:|---:|---:|---:|---:|
+| [1M](../runs/dynamic/pipeline-1048576.json) | 2.08 s | 15.66 s | 17.74 s | 59.50 s | 0.742 | 4.76 GB |
+| [2M separate check](../runs/dynamic/tiled-2097152.json) | 21.92 s | 33.64 s | 55.56 s | 104.98 s | 0.627 | 4.80 GB |
+| [2M pipelined](../runs/dynamic/pipeline-2097152.json) | 2.05 s | 27.23 s | **29.28 s** | 77.57 s | 0.642 | 4.85 GB |
+| [2M repeat](../runs/dynamic/pipeline-repeat-2097152.json) | 2.10 s | 32.53 s | **34.63 s** | 85.53 s | 0.609 | 4.85 GB |
+
+- **One fewer pass** · At 2M each request checked all 1,792 files and 45,124,044,308 packed bytes during prompt processing. A first prediction costs one archive read. The remaining 31 positions still cost four more. These are logical bytes, independent of operating system caching.
+- **Before release** · The 2M reader checks the sealed manifest, then every file digest and byte count before the first callback. Later reads assume immutable files and reject changes to file identity, size or timestamps. [Negative controls](../experiments/test_prompt_archive.py) exercise failed digests, missing reads, extra bytes and file replacement.
+- **Parity** · The same candidate paths and scores matched at all four sizes, including the [65K](../runs/dynamic/pipeline-65536.json) and [130K](../runs/dynamic/pipeline-130560.json) raw controls. Raw sessions still check files at open. Generation speed excludes the first token. Total times start at session open and exclude creating the archive and launching Python.
+
+To repeat with the same archive, use `--pipeline` in place of `--tiled` above and choose new report paths. Run `PYTHONPATH=experiments python -m unittest test_prompt_archive test_priority_results` on macOS to check the saved data and failure paths.

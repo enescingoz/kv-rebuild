@@ -89,10 +89,10 @@ def retained_pair(values, query, rope, layer, head):
     return pair, slots
 
 
-def prepare(archive, model, ids, *, first_table=None):
+def prepare(archive, model, ids, *, first_table=None, prefetch=None):
     """Compute the complete prompt once. Copy samples before scratch reuse."""
     n = archive.size
-    scratch = UnifiedHead(n + len(ids))
+    scratch = UnifiedHead(n + len(ids)) if prefetch is None else prefetch
     cache = []
     h = model.embed_tokens(mx.array(ids, mx.int32)[None])
     bank = [None]
@@ -107,7 +107,8 @@ def prepare(archive, model, ids, *, first_table=None):
             live = q[:, head * 6 : head * 6 + 6]
             y = scratch.attend(live, b.self_attn.scale, n, c.tail)
             results.append(y)
-            values = tuple(z[0, 0, :n].view(mx.bfloat16) for z in scratch.arrays)
+            live_head = scratch if prefetch is None else prefetch.live
+            values = tuple(z[0, 0, :n].view(mx.bfloat16) for z in live_head.arrays)
             if not layer and first_table is not None:
                 first_table.check(head, values)
             if layer:

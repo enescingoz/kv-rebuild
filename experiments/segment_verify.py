@@ -16,6 +16,7 @@ from grouped_metal import finish_rows, qkv_rows
 from grouped_verify import make_tails, paths
 from native import DEFAULT_MODEL, LAYERS
 from packed_archive import HEAD_ROW, segment_path
+from prefetch_head import PrefetchHead
 from priority_cache import prepare
 from priority_verify import PriorityReader
 from segment_metal import TILE, feed, feed_tiles
@@ -200,8 +201,9 @@ class _LazyBlocks:
 class SegmentReader(PriorityReader):
     """Stage prompt weights, then verify with the complete model resident."""
 
-    def __init__(self, archive, pool, ids, ahead=3, *, tiled=False):
-        self.tiled = tiled
+    def __init__(self, archive, pool, ids, ahead=3, *, tiled=False, pipeline=False):
+        self.pipeline = pipeline
+        self.tiled = tiled or pipeline
         if len(ids) != archive.size or not 2 <= ahead <= 8:
             raise ValueError("Expected the complete archived prefix")
         self.archive = archive
@@ -216,7 +218,18 @@ class SegmentReader(PriorityReader):
         model = head(DEFAULT_MODEL)
         model.layers = (decoder(DEFAULT_MODEL, i) for i in range(LAYERS))
         self.wait_s = 0.0
-        return prepare(self.archive, model, ids, first_table=self.table)
+        if self.pipeline:
+            with PrefetchHead(self.archive.size + len(ids)) as scratch:
+                ready = prepare(
+                    self.archive, model, ids, first_table=self.table, prefetch=scratch
+                )
+        else:
+            ready = prepare(self.archive, model, ids, first_table=self.table)
+        # PriorityReader invokes the first progress callback as soon as we
+        # return. All digest checks and file workers must finish first.
+        if hasattr(self.archive, "finish_prompt"):
+            self.archive.finish_prompt()
+        return ready
 
     @contextmanager
     def _workspace(self, capacity):
@@ -263,4 +276,6 @@ class SegmentReader(PriorityReader):
         )
         if self.tiled:
             result.update(method="tiled_tree", tile_rows=TILE, lazy_weights=True)
+        if self.pipeline:
+            result.update(method="pipeline_tree", prompt_buffers=2)
         return result
