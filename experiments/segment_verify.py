@@ -18,7 +18,7 @@ from native import DEFAULT_MODEL, LAYERS
 from packed_archive import HEAD_ROW, segment_path
 from priority_cache import prepare
 from priority_verify import PriorityReader
-from segment_metal import feed
+from segment_metal import TILE, feed, feed_tiles
 from staged_dense import decoder, head
 from unified_head import read_into
 
@@ -37,7 +37,8 @@ class SegmentRing:
     buffers and the caller synchronizes the GPU before reusing each slot.
     """
 
-    def __init__(self, archive, pool, table, ahead=3):
+    def __init__(self, archive, pool, table, ahead=3, *, tiled=False):
+        self.feed = feed_tiles if tiled else feed
         self.archive = archive
         self.pool = pool
         self.table = table
@@ -130,7 +131,7 @@ class SegmentRing:
         state = None
         for start in range(0, self.n, self.size):
             k, v = self._borrow(layer, h, start)
-            state = feed(q, k, v, tk, tv, lens, state, start + self.size >= self.n)
+            state = self.feed(q, k, v, tk, tv, lens, state, start + self.size >= self.n)
             mx.eval(state)
             mx.synchronize()
             _, slot, _ = self.pending.popleft()
@@ -175,10 +176,32 @@ class SegmentRing:
         return scores, updated, chosen
 
 
+class _LazyBlocks:
+    """Load a decoder block on first use and retain it across draft rounds.
+
+    The prompt workspace can finish retiring while the first proposal
+    runs. Loading the entire model before this point can overlap the
+    temporary prompt buffers in the macOS process footprint.
+    """
+
+    def __init__(self):
+        self.loaded = []
+
+    def __iter__(self):
+        for i in range(LAYERS):
+            if i == len(self.loaded):
+                self.loaded.append(decoder(DEFAULT_MODEL, i))
+                if i % 4 == 3:
+                    mx.synchronize()
+                    mx.clear_cache()
+            yield self.loaded[i]
+
+
 class SegmentReader(PriorityReader):
     """Stage prompt weights, then verify with the complete model resident."""
 
-    def __init__(self, archive, pool, ids, ahead=3):
+    def __init__(self, archive, pool, ids, ahead=3, *, tiled=False):
+        self.tiled = tiled
         if len(ids) != archive.size or not 2 <= ahead <= 8:
             raise ValueError("Expected the complete archived prefix")
         self.archive = archive
@@ -206,12 +229,17 @@ class SegmentReader(PriorityReader):
         self.output.layers = []
         ring = None
         try:
-            for i in range(LAYERS):
-                self.output.layers.append(decoder(DEFAULT_MODEL, i))
-                if i % 4 == 3:
-                    mx.synchronize()
-                    mx.clear_cache()
-            ring = SegmentRing(self.archive, self.pool, self.table, self.ahead)
+            if self.tiled:
+                self.output.layers = _LazyBlocks()
+            else:
+                for i in range(LAYERS):
+                    self.output.layers.append(decoder(DEFAULT_MODEL, i))
+                    if i % 4 == 3:
+                        mx.synchronize()
+                        mx.clear_cache()
+            ring = SegmentRing(
+                self.archive, self.pool, self.table, self.ahead, tiled=self.tiled
+            )
             yield ring
         finally:
             if ring is not None:
@@ -233,4 +261,6 @@ class SegmentReader(PriorityReader):
             first_layer_words=len(self.table.checked) * 2 * 128 * self.archive.size,
             read_wait_s=self.wait_s,
         )
+        if self.tiled:
+            result.update(method="tiled_tree", tile_rows=TILE, lazy_weights=True)
         return result

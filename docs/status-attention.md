@@ -15,6 +15,8 @@
 
 ## Verified decoding at 2M
 
+The [tiled reader](dynamic_kv.md#keeping-verification-under-5-gb) matched all **160/160** IDs and BF16 hidden and logit digests across the same five 2M prompts. Peak process footprint stayed at or below **4.81 GB** across the two repeat runs. The code test reached **0.627 tokens/s** after its first token, down from 0.919 in the pilot. Median speed on the other four prompts was **0.472 tokens/s**. A separate 1M code check matched 32/32 at **0.738 tokens/s** and **4.74 GB** peak. Both lengths exceed Qwen’s configured context. Early stop tokens and long pauses still limit usability.
+
 The [segmented verifier](dynamic_kv.md#verifying-one-segment-at-a-time) matched all **160/160** greedy IDs and BF16 hidden and logit digests on the same five prompts. The code test used **4.88 GB**, reached **0.569 tokens/s** and averaged **7.05 GB of KV reads per prediction**. The four other prompts reached **0.414 tokens/s median** at **5.26 GB** peak. All still stopped early. Work continues on verified generation at 2M.
 
 The [priority reader](dynamic_kv.md#checking-longer-paths-per-disk-read) matched all **160** generated IDs, hidden states and logit digests on five 32-token tests. On the code prompt, 8 full scans replaced 17 and reduced logical KV reads to **11.28 GB per prediction**. The pilot and repeat reached 0.497 and 0.329 tokens/s. On the four additional prompts, the median was **0.287 tokens/s** at **6.62 GB** peak. All five emitted early stop tokens. Interactive full-attention generation remains open. The earlier low-memory reader and its 2.48 GB measurement are unchanged.

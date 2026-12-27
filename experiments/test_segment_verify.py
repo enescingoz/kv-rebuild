@@ -17,7 +17,7 @@ from fused_metal import pair_attention
 from grouped_metal import check_backend
 from kv_rebuild import Session
 from native import DEFAULT_MODEL
-from segment_metal import feed
+from segment_metal import TILE, feed, feed_tiles
 from segment_verify import SegmentReader, SegmentRing
 from staged_dense import decoder, head
 
@@ -68,7 +68,7 @@ class SegmentArithmetic(unittest.TestCase):
                 mx.bfloat16
             )
 
-        n = 16391
+        n = 2 * TILE + 7
         lengths = [1, 7, 64, 65, 13, 17, 86, 3]
         w = len(lengths)
         q = samples(w, 6, 128) * 1.8
@@ -94,6 +94,23 @@ class SegmentArithmetic(unittest.TestCase):
                 )
                 start = end
             np.testing.assert_array_equal(raw(state), truth)
+        for width in (1, 7, 8):
+            part = (q[:width], tk[:width], tv[:width], lens[:width])
+            # The final seven rows are a partial tile. Both odd and even
+            # candidate counts must retain their own exact causal path.
+            for split in (0, 64, TILE):
+                state = None
+                if split:
+                    state = feed_tiles(
+                        part[0], k[:split], v[:split], *part[1:], None, False
+                    )
+                result = feed_tiles(
+                    part[0], k[split:], v[split:], *part[1:], state, True
+                )
+                np.testing.assert_array_equal(raw(result), truth[:width])
+        for bad in (k[:0], k[:-1]):
+            with self.assertRaises(ValueError):
+                feed_tiles(q, bad, v, tk, tv, lens, None, True)
         with self.assertRaises(ValueError):
             feed(q, k[:65], v[:65], tk, tv, lens, None, False)
         with self.assertRaises(ValueError):
@@ -154,7 +171,8 @@ class SegmentArithmetic(unittest.TestCase):
 
             values = [fingerprint(x) for x in control]
             store = s.archive
-            reader = SegmentReader(store, pool, s.ids, 2)
+            reader_ids = s.ids
+            reader = SegmentReader(store, pool, reader_ids, 2)
             del z, s, control
             emitted = []
             r = reader.generate(prompt, 9, 6, 2, 0.1, on_tokens=emitted.extend)
@@ -163,6 +181,12 @@ class SegmentArithmetic(unittest.TestCase):
             self.assertEqual(r["first_layer_words"], 16501 * 512)
             self.assertEqual(r["decoded_bytes"], (len(r["rounds"]) + 1) * 16501 * 28672)
             self.assertEqual(r["kv_bytes_read"], r["decoded_bytes"])
+            reader = SegmentReader(store, pool, reader_ids, 2, tiled=True)
+            again = reader.generate(prompt, 9, 6, 2, 0.1)
+            self.assertEqual(again["scores"], r["scores"])
+            self.assertEqual(again["method"], "tiled_tree")
+            self.assertEqual(again["tile_rows"], TILE)
+            self.assertIsNone(reader.output)
             stopped = reader.generate(prompt, 9, stop_ids={ids[0]})
             self.assertEqual(stopped["scores"], r["scores"][:1])
             self.assertIsNone(reader.output)

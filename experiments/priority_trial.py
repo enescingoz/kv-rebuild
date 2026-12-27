@@ -70,7 +70,17 @@ def validate(report, control):
 
 
 def trial(
-    directory, n, suite, pool, width, fan, temperature, *, segments=False, buffers=3
+    directory,
+    n,
+    suite,
+    pool,
+    width,
+    fan,
+    temperature,
+    *,
+    segments=False,
+    buffers=3,
+    tiled=False,
 ):
     mx.set_cache_limit(8 << 20)
     t = perf_counter()
@@ -92,7 +102,7 @@ def trial(
         }
     if archive.size != n:
         raise ValueError("Invalid session length")
-    if segments:
+    if segments or tiled:
         from tokenizers import Tokenizer
 
         from segment_verify import SegmentReader
@@ -100,7 +110,7 @@ def trial(
         if n not in (FIRST, LAST):
             tape = Tape((directory / "history.qbc").read_bytes())
         tokenizer = Tokenizer.from_file(str(DEFAULT_MODEL / "tokenizer.json"))
-        reader = SegmentReader(archive, pool, tape.read(0, n), buffers)
+        reader = SegmentReader(archive, pool, tape.read(0, n), buffers, tiled=tiled)
     else:
         model, tokenizer = load_qwen(DEFAULT_MODEL)
         reader = PriorityReader(archive, model)
@@ -155,6 +165,11 @@ if __name__ == "__main__":
         action="store_true",
         help="Verify with bounded disk buffers and a first-layer table",
     )
+    p.add_argument(
+        "--tiled",
+        action="store_true",
+        help="Use the segmented reader with 16K GPU tiles and deferred weight loading",
+    )
     p.add_argument("--buffers", type=int, choices=range(2, 9), default=3)
     p.add_argument("--boundary", action="store_true")
     p.add_argument("--control", type=Path)
@@ -184,6 +199,7 @@ if __name__ == "__main__":
             args.temperature,
             segments=args.segments,
             buffers=args.buffers,
+            tiled=args.tiled,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)

@@ -1,8 +1,8 @@
 # Dynamic KV retrieval with full-attention verification
 
-**2,097,152 tokens · 32/32 predictions matched · 6.27 GB peak · 0.145 verified tokens/s**
+**2,097,152 tokens · 160/160 predictions matched · 4.81 GB peak · 0.472 verified tokens/s median on four prompts**
 
-The reader uses real historical keys and values to propose tokens during generation. Qwen checks each proposal against the entire prefix before releasing any text. At 2M the [grouped verifier](#checking-several-candidates-together-on-the-m5) reduced 32 full scans to 17 on a code prompt. **Interactive generation remains open.**
+The reader uses real historical keys and values to propose tokens during generation. Qwen checks each proposal against the entire prefix before releasing any text. The [tiled verifier](#keeping-verification-under-5-gb) used five full scans for 32 predictions on the 2M code test. The other four prompts took four to eight scans. All five hit early stop tokens. **Interactive generation remains open.**
 
 ## Original reader on an M5 MacBook Air
 
@@ -276,5 +276,39 @@ CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_segment_verify test
 ```
 
 For intermediate checkpoints, pass the same length to `decode_reference.py --tokens` and `priority_trial.py`. Supply the resulting reference with `--control`.
+
+</details>
+
+## Keeping verification under 5 GB
+
+The [tiled reader](../experiments/segment_verify.py) waits until the first proposal needs each layer to load its weights. It subdivides each disk segment into **16,384-row GPU tiles** and schedules candidate queries together on each stripe. The same FP32 sums continue across tiles. All candidate paths and scores matched the earlier segmented reader on their shared tests.
+
+| Code prompt | Matches | Setup | First token | Verified tokens/s | Peak RAM | Logical reads per token |
+|---|---:|---:|---:|---:|---:|---:|
+| [65,536](../runs/dynamic/tiled-65536.json) | 32/32 | 1.91 s | 2.03 s | 10.740 | 4.47 GB | 0.18 GB |
+| [130,560](../runs/dynamic/tiled-130560.json) | 32/32 | 2.85 s | 2.79 s | 5.473 | 4.48 GB | 0.58 GB |
+| [1,048,576](../runs/dynamic/tiled-1048576.json) | 32/32 | 11.49 s | 17.16 s | 0.738 | 4.74 GB | 4.94 GB |
+| [2,097,152](../runs/dynamic/tiled-2097152.json) | 32/32 | 21.92 s | 33.64 s | 0.627 | 4.80 GB | 7.05 GB |
+
+- **Independent checks** · IDs and BF16 logit digests matched at all lengths. We also checked BF16 hidden digests against the separate two-head decoder at [1M](../runs/dynamic/reference-1048576.json) and [2M](../runs/dynamic/reference-2097152.json). The 1M control used the sealed prefix of the same archive.
+- **Repeatability** · The [2M code pilot](../runs/dynamic/tiled-pilot-2097152.json) reached 0.919 tokens/s. The repeat above used the same five full scans. Verified tokens arrived in four groups after the first token. The longest pause was 13.88 s on the repeat.
+- **Four additional prompts** · The [pilot](../runs/dynamic/tiled-pilot-boundary-2097152.json) reached 0.471 tokens/s median. The [repeat](../runs/dynamic/tiled-boundary-2097152.json) reached 0.472 tokens/s median at 4.81 GB peak. Median time to first token was 35.21 s after a shared 20.79 s setup.
+- **Interpretation** · These are process peaks on the M5, excluding OS file cache. The 2M archive still requires 45.12 GB of disk KV. The first token follows setup. Speeds cover tokens 2–32, including verification. At 1M and 2M the code prompt first hit a stop token at positions 15 and 7. Continuing the numeric check beyond them measures throughput, not answer quality.
+
+<details>
+<summary>Repeat the tiled runs</summary>
+
+Use the preceding commands with `--tiled` in place of `--segments` and a fresh output directory. The 1M code run reuses the same checked archive.
+
+```bash
+cache=results/checked-4m/cache
+out=results/dynamic/tiled
+python experiments/decode_reference.py "$cache" "$out/control-1m.json" --tokens 1048576
+python experiments/priority_trial.py "$cache" 1048576 "$out/code-1m.json" --control "$out/control-1m.json" --tiled --width 16 --fan 2 --temperature 0.1
+python experiments/priority_trial.py "$cache" 2097152 "$out/code-2m.json" --tiled --width 16 --fan 2 --temperature 0.1
+python experiments/priority_trial.py "$cache" 2097152 "$out/four-2m.json" --tiled --width 16 --fan 2 --temperature 0.1 --boundary
+PYTHONPATH=experiments python -m unittest test_priority_results
+CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_segment_verify
+```
 
 </details>

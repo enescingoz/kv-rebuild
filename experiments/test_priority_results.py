@@ -198,3 +198,104 @@ class VerifiedPaths(unittest.TestCase):
                     round(median(c["decode_tps"] for c in cases), 3), 0.414
                 )
                 self.assertEqual(round(median(c["first_s"] for c in cases), 2), 33.68)
+
+    def test_million_token_continuation(self):
+        n = 1_048_576
+        ref, sha = load(f"dynamic/reference-{n}.json")
+        build, built = load(f"research/seg-{n}.json")
+        baseline, _ = load(f"dynamic/reference-{N}.json")
+        self.assertEqual(
+            sha, "63ae934fdd508bd6fd86d74dff1d6c016036f6ed46815d1950bbc683ba7c1790"
+        )
+        for key in ("identity", "manifest_sha256", "packed_bytes"):
+            self.assertEqual(ref[key], build[key])
+        self.assertEqual(ref["build_sha256"], built)
+        self.assertEqual(ref["method"], "stock_two_head")
+        self.assertEqual(ref["packed_read"], STEPS * ref["packed_bytes"])
+        self.assertEqual(ref["decoded_bytes"], STEPS * n * 28672)
+        self.assertEqual(len(ref["elapsed_s"]), STEPS)
+        self.assertEqual(ref["elapsed_s"], sorted(set(ref["elapsed_s"])))
+        for key in ("prompt_sha256", "prompt_tokens"):
+            self.assertEqual(ref[key], baseline[key])
+        report, _ = load(f"dynamic/tiled-{n}.json")
+        self.assertEqual(report["reference_sha256"], sha)
+        for key in ("identity", "manifest_sha256", "packed_bytes", "build_sha256"):
+            self.assertEqual(report[key], ref[key])
+        (case,) = report["cases"]
+        self.assertEqual(case["tokens"], n)
+        self.check_path(case, ref["packed_bytes"], "tiled_tree")
+        for key in ("prompt_sha256", "prompt_tokens", "scores"):
+            self.assertEqual(case[key], ref[key])
+
+    def test_tiled_readers(self):
+        for suffix in ("65536", "130560", "2097152", "boundary-2097152"):
+            prior, _ = load(f"dynamic/segments-{suffix}.json")
+            new, _ = load(f"dynamic/tiled-{suffix}.json")
+            for key in ("identity", "manifest_sha256", "reference_sha256", "suite"):
+                self.assertEqual(new[key], prior[key])
+            n = prior["identity"]["tokens"]
+            if n == N:
+                for key in ("build_sha256", "packed_bytes"):
+                    self.assertEqual(new[key], prior[key])
+            for case, old in zip(new["cases"], prior["cases"], strict=True):
+                self.check_path(case, new.get("packed_bytes", n * 28672), "tiled_tree")
+                for key in (
+                    "tokens",
+                    "prompt",
+                    "prompt_tokens",
+                    "prompt_sha256",
+                    "scores",
+                    "sample_sha256",
+                    "width",
+                    "fan",
+                    "temperature",
+                    "buffers",
+                    "dictionary_entries",
+                    "first_layer_words",
+                    "table_bytes",
+                    "kv_bytes_read",
+                ):
+                    self.assertEqual(case[key], old[key])
+                self.assertEqual(case["tile_rows"], 16384)
+                self.assertTrue(case["lazy_weights"])
+                for a, b in zip(case["rounds"], old["rounds"], strict=True):
+                    self.assertEqual(a["nodes"], b["nodes"])
+                    self.assertEqual(a["chosen"], b["chosen"])
+                    self.assertEqual(a["released"], b["released"])
+
+    def test_tiled_pilots(self):
+        for key in ("2097152", "boundary-2097152"):
+            pilot, _ = load(f"dynamic/tiled-pilot-{key}.json")
+            run, _ = load(f"dynamic/tiled-{key}.json")
+            for field in (
+                "identity",
+                "build_sha256",
+                "reference_sha256",
+                "manifest_sha256",
+                "packed_bytes",
+            ):
+                self.assertEqual(pilot[field], run[field])
+            for orig, case in zip(pilot["cases"], run["cases"], strict=True):
+                # The pilot used the earlier segment report format. Its
+                # memory diagnostics ran inside the timing interval.
+                self.check_path(orig, pilot["packed_bytes"], "segment_tree")
+                for field in (
+                    "scores",
+                    "prompt_sha256",
+                    "sample_sha256",
+                    "kv_bytes_read",
+                ):
+                    self.assertEqual(orig[field], case[field])
+                self.assertEqual(
+                    [r["nodes"] for r in orig["rounds"]],
+                    [r["nodes"] for r in case["rounds"]],
+                )
+            for report in (pilot, run):
+                self.assertLess(report["peak_bytes"], 5_000_000_000)
+            if key == "2097152":
+                self.assertEqual(round(pilot["cases"][0]["decode_tps"], 3), 0.919)
+                self.assertEqual(round(run["cases"][0]["decode_tps"], 3), 0.627)
+            else:
+                self.assertEqual(
+                    round(median(c["decode_tps"] for c in pilot["cases"]), 3), 0.471
+                )

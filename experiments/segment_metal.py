@@ -8,7 +8,7 @@ from grouped_metal import vector_kernels
 
 
 @lru_cache(None)
-def kernel(first, final):
+def kernel(first, final, coalesce):
     body = """
     const uint i=thread_position_in_grid.x;
     const uint p=thread_position_in_grid.y;
@@ -84,11 +84,19 @@ def kernel(first, final):
         .replace("ADD", source)
     )
     body = body.replace("OUTTYPE", "bfloat4" if final else "float4")
+    # Put neighboring candidates on the same stripe for better reuse of
+    # the keys and values. A SIMD group still processes a single candidate.
+    if coalesce:
+        body = body.replace(
+            "uint p=thread_position_in_grid.y;", "uint p=thread_position_in_grid.z;"
+        ).replace(
+            "uint r=thread_position_in_grid.z;", "uint r=thread_position_in_grid.y;"
+        )
     inputs = ["query", "keys", "values", "tk", "tv", "end"]
     if not first:
         inputs += ["oldacc", "oldtotal", "oldhigh"]
     return mx.fast.metal_kernel(
-        name=f"sdpa_carry_{int(first)}_{int(final)}",
+        name=f"sdpa_carry_{int(first)}_{int(final)}_{int(coalesce)}",
         input_names=inputs,
         output_names=["outacc", "outtotal", "outhigh"],
         source=body,
@@ -96,7 +104,7 @@ def kernel(first, final):
     )
 
 
-def feed(q, k, v, tk, tv, lengths, state, final):
+def feed(q, k, v, tk, tv, lengths, state, final, *, coalesce=False):
     """Continue the stock stripe sums. Round to BF16 only on the last piece.
 
     Every nonfinal chunk starts and ends on a 64-position boundary. Each
@@ -133,14 +141,14 @@ def feed(q, k, v, tk, tv, lengths, state, final):
         raise ValueError("Invalid attention partials")
 
     first = state is None
-    fn = kernel(first, final)
+    fn = kernel(first, final, coalesce)
     args = [q, k, v, tk, tv, lengths]
     if not first:
         args.extend(state)
     s = fn(
         inputs=args,
-        grid=(32, 64, w),
-        threadgroup=(32, 1, 1),
+        grid=(32, w, 64) if coalesce else (32, 64, w),
+        threadgroup=(32, 2 if coalesce and w % 2 == 0 else 1, 1),
         output_shapes=[(w, 6, 64, 128), (w, 6, 64), (w, 6, 64)],
         output_dtypes=[q.dtype if final else mx.float32, mx.float32, mx.float32],
         template=[("GROUPS", 6)],
@@ -155,3 +163,31 @@ def feed(q, k, v, tk, tv, lengths, state, final):
         output_dtypes=[q.dtype],
         template=[("STRIPES", 64)],
     )[0]
+
+
+TILE = 16_384
+
+
+def feed_tiles(q, k, v, tk, tv, lengths, state, final):
+    """Separate the disk read size from the GPU working set.
+
+    Each tile is an independent launch. MLX evaluates the chain once per
+    disk segment, after all tiles have been queued. Use one final rounding
+    only, even when the last segment ends partway through a tile.
+    """
+    if k.ndim != 2 or not 0 < k.shape[0] <= 2**21 or k.shape != v.shape:
+        raise ValueError("Missing or mismatched KV tile")
+    for start in range(0, k.shape[0], TILE):
+        end = min(start + TILE, k.shape[0])
+        state = feed(
+            q,
+            k[start:end],
+            v[start:end],
+            tk,
+            tv,
+            lengths,
+            state,
+            final and end == k.shape[0],
+            coalesce=True,
+        )
+    return state
