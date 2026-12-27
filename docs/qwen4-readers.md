@@ -32,6 +32,12 @@ To isolate what changing the KV layout does, we kept the same parallel expert re
 - The model started its training note with an irrelevant “Must call tool” line. Matching its output does not establish answer quality. Generation stopped at the 80-token limit.
 - The [oMLX expert control](../runs/qwen4/131072/long/omlx.json) produced different wording on the longer prompt. We exclude it from the identical-output comparison. The [shorter prompts with all KV resident](../runs/qwen4/131072/full.json) also matched the reference when using KV Rebuild’s expert reader.
 
+## Single-token index check
+
+- Qwen4 scores all complete four-token blocks before it selects 512. The optional `--index fused` path reads BF16 keys directly and computes four FP32 dot products per block. The order of the additions matters near the cutoff. It is limited to MLX 0.32.5 on M5.
+- `--index audit` runs both implementations for each generated input, checks every selected block and compares newly pooled keys. The [65K audit](../runs/qwen4/65536/index-check.json) matched **19/19** predictions, hidden states and logits. It ran alongside two prefix jobs. Use it for correctness only.
+- The tables above use the original indexer. Standard multi-token questions still use the original path in all modes.
+
 ## How to read the numbers
 
 - Run each engine in a fresh process. Load the same prefix once. Ask the same questions twice, resetting the suffix for every request. Both passes are saved. The tables show the second.
@@ -60,6 +66,11 @@ compare() {
 compare 131072 omlx 0
 compare 131072 rebuild 4
 compare 131072 full 4
+
+python -m qwen4_lowram.compare --model "$M" --root "$R" --rounds 1 \
+  --prompts "$R/query-65536.json" --engine rebuild --workers 4 --index audit \
+  --output "$R/index-check.json"
+python -m qwen4_lowram.timing "$R/query-65536.json" "$R/index-check.json"
 
 python -m qwen4_lowram.query --model "$M" --root "$R" --at 131072 --workers 4 \
   --question "Write a 120-word training note for a new dispatcher. Explain how to read the timestamps, city pairs, platform numbers, and status notes in this log. Write in full sentences. Use plain English." \

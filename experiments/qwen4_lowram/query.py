@@ -106,8 +106,24 @@ def load_network(model, root, workers=0):
     return st, net
 
 
-def reader(model, root, n, workers=0):
+def add_index_option(parser):
+    parser.add_argument(
+        "--index",
+        choices=("native", "fused", "audit"),
+        default="native",
+        help="Use the stock QSA scorer, score from BF16 on M5, or compare both paths",
+    )
+
+
+def reader(model, root, n, workers=0, *, index="native"):
     st, net = load_network(model, root, workers)
+    if index != "native":
+        from .decode_index import install
+
+        if index not in {"fused", "audit"}:
+            raise ValueError("Invalid index implementation")
+        for i in LAYERS:
+            install(net.model.layers[i].self_attn.indexer, audit=index == "audit")
     return st, net, History(root, n, io=st if workers else None)
 
 
@@ -127,13 +143,16 @@ def main():
         default=0,
         help="1–16 for direct parallel reads, 0 for plain Python",
     )
+    add_index_option(p)
     args = p.parse_args()
     if args.limit < 1:
         p.error("Positive token limit required")
     start = time.perf_counter()
     mx.set_cache_limit(16 << 20)
     enc = encoder(args.model)
-    st, net, source = reader(args.model, args.root, args.at, args.workers)
+    st, net, source = reader(
+        args.model, args.root, args.at, args.workers, index=args.index
+    )
     results = []
     report = {
         "prefix": args.at,
@@ -143,6 +162,7 @@ def main():
         "checkpoint_sha256": sha(report_path(args.root, args.at).read_bytes()),
         "compact": not args.wide,
         "workers": args.workers,
+        "index": args.index,
         "limit": args.limit,
         "core_bytes": st.read,
         "setup_seconds": time.perf_counter() - start,

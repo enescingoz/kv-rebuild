@@ -106,6 +106,14 @@ class SavedComparisonTest(TestCase):
                         lines,
                     )
 
+    def test_singleton_index_control(self):
+        sample, runs = self.measured(ROOT / "65536", "index-check")
+        self.assertEqual(sample["index"], "audit")
+        self.assertEqual(sample["engine"], "rebuild")
+        self.assertEqual([x["bit_exact"] for x in runs], [19])
+        # First position of each question also checks the stock prompt path.
+        self.assertEqual(len(sample["rounds"][0]["results"]), 4)
+
     def test_full_cache_and_long_answer(self):
         from .audit import compare_predictions
 

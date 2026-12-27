@@ -30,6 +30,65 @@ class SelectionTest(unittest.TestCase):
                 np.asarray(top), np.argsort(scores, axis=-1, kind="stable")[..., -512:]
             )
 
+    def test_singleton_index_scores(self):
+        from .decode_index import dots
+        from .selection import group_topk
+
+        if (
+            mx.__version__ != "0.32.5"
+            or mx.device_info()["architecture"] != "applegpu_g17g"
+        ):
+            self.skipTest("decode reduction is specific to this M5 backend")
+        mx.random.seed(38017)
+        for n in (1024, 2049, 16384, 32769, 65537, 131073, 250001, 262144):
+            q = mx.random.normal((1, 4, 1, 128), dtype=mx.bfloat16)
+            k = mx.random.normal((1, 1, n, 128), dtype=mx.bfloat16)
+            native = q.astype(mx.float32) @ k.astype(mx.float32).transpose(0, 1, 3, 2)
+            result = dots(q, k)
+            with self.subTest(n=n):
+                self.assertTrue(
+                    mx.array_equal(
+                        native.view(mx.uint32), result.view(mx.uint32)
+                    ).item()
+                )
+                a, b = [
+                    mx.sum(mx.maximum(x, 0), axis=1) / 128**0.5
+                    for x in (native, result)
+                ]
+                expected = mx.argpartition(a, kth=-512, axis=-1)[..., -512:]
+                self.assertTrue(mx.array_equal(expected, group_topk(b)).item())
+        with self.assertRaises(ValueError):
+            dots(q, k.astype(mx.float32))
+        with self.assertRaises(ValueError):
+            dots(q[:, :1], k)
+
+    def test_index_audit_detects_wrong_block_and_key(self):
+        from types import SimpleNamespace
+
+        from .decode_index import _check
+
+        x = mx.array([3, 2, 7])
+        fields = {
+            "selected_blocks": x,
+            "query_ends": x,
+            "complete_counts": x,
+            "left_padding": x,
+        }
+        selected = SimpleNamespace(**fields)
+        state = SimpleNamespace(offset=7, index_block_keys=x.astype(mx.bfloat16))
+        _check(selected, selected, state, state)
+        for key in fields:
+            bad = SimpleNamespace(**{**fields, key: x + 1})
+            with self.assertRaises(ArithmeticError):
+                _check(bad, selected, state, state)
+        with self.assertRaises(ArithmeticError):
+            _check(
+                selected,
+                selected,
+                state,
+                SimpleNamespace(index_block_keys=(x + 1).astype(mx.bfloat16)),
+            )
+
     def test_masked_sdpa(self):
         if mx.device_info()["architecture"] != "applegpu_g17g":
             self.skipTest("lane count is specific to this M5")
