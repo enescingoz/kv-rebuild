@@ -141,6 +141,7 @@ class EvidenceTest(unittest.TestCase):
             (65536, 4, 19, 1.33, 4.37),
             (131072, 5, 25, 2.33, 2.36),
             (262144, 6, 28, 1.45, 4.20),
+            (524288, 7, 22, 2.20, 2.42),
         ):
             with self.subTest(n=n):
                 candidate, ref, proof = [
@@ -173,7 +174,15 @@ class EvidenceTest(unittest.TestCase):
                     round(median(x["first_seconds"] for x in rows), 2), first
                 )
                 self.assertEqual(
-                    round(median(x["decode_visible_per_s"] for x in rows), 2), decode
+                    round(
+                        median(
+                            x["decode_visible_per_s"]
+                            for x in rows
+                            if x["visible_tokens"] > 1
+                        ),
+                        2,
+                    ),
+                    decode,
                 )
                 disk = sum(
                     archive[field]
@@ -198,10 +207,13 @@ class EvidenceTest(unittest.TestCase):
                     self.assertTrue(row["steps"][-1]["stop"])
                     steps = row["steps"]
                     self.assertAlmostEqual(row["first_seconds"], steps[0]["elapsed"])
-                    elapsed = steps[-2]["elapsed"] - steps[0]["elapsed"]
-                    self.assertAlmostEqual(
-                        row["decode_visible_per_s"], (len(steps) - 2) / elapsed
-                    )
+                    if len(steps) == 2:
+                        self.assertIsNone(row["decode_visible_per_s"])
+                    else:
+                        elapsed = steps[-2]["elapsed"] - steps[0]["elapsed"]
+                        self.assertAlmostEqual(
+                            row["decode_visible_per_s"], (len(steps) - 2) / elapsed
+                        )
                     for step in steps[1:]:
                         self.assertEqual(step["expert_bytes"], 566231040)
                         self.assertLessEqual(step["kv_bytes"], 41943040)
