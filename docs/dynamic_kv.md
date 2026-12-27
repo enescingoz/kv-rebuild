@@ -69,3 +69,16 @@ CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_dynamic_kv.DynamicT
 ```
 
 The [tests](../experiments/test_dynamic_kv.py) switch the query to select a different key, overwrite the scratch buffer and check the copied values. The model test forces incorrect drafts and checks that the [reader](../experiments/dynamic_kv.py) releases the same tokens as stock Qwen.
+
+### Longer 2M control
+
+The [32-token reference](../runs/dynamic/reference-2097152.json) uses the same code-completion prompt as the 65K and 130K trials. The [stock two-head decoder](../experiments/decode_reference.py) generates one greedy token per scan over the checked prefix. It stores every token ID and the BF16 hidden-state and logit digests. The 32 positions include end-of-text tokens because this is a fixed-length numerical test. Qwen’s continuation was fragmented and did not implement the requested sort function.
+
+- **3.02 GB** peak process memory · **1,443.97 GB** of logical packed KV reads
+- **20.72 s** setup · **12.69 s** to first prediction after setup · **348.37 s** for 32 predictions including the first
+- **0.092 tokens/s** for predictions 2–32. This run used four file workers and a macOS cache hint. The three short prompts above use a different file reader.
+
+```bash
+python experiments/decode_reference.py results/checked-4m/cache results/dynamic/reference-2097152.json
+PYTHONPATH=experiments python -m unittest test_decode_reference
+```
