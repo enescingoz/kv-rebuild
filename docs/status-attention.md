@@ -17,7 +17,9 @@
 
 The [grouped reader](dynamic_kv.md#checking-several-candidates-together-on-the-m5) matched all 32 predictions and BF16 state and logit digests on a longer continuation. It read 23.97 GB of packed KV per prediction and peaked at 6.27 GB. At 0.145 tokens/s, interactive full-attention generation remains open. The existing low-memory reader and its 2.48 GB measurement are unchanged.
 
-## What still needs to pass?
+The [fused resident reader](dynamic_kv.md#decoding-directly-from-packed-kv) matched 512 generated predictions and 208 prompt controls at 65K and 130K. Median speeds with proposals were 23.02 and 15.89 tokens/s. It requires resident KV. The live work targets verified 2M generation. The longer build is paused.
+
+## What would a future 4M run need to pass?
 
 1. Extend the verified 2M prefix rooted in the [independently built 1M prefix](full_reference.md#two-independent-builds-at-1048576-tokens) in 262,144-token steps. Each [link](../runs/research/chain-2097152.json) reuses checked KV and independently recomputes the new positions. The anchor sampled hidden states. Each extension checks every new final row.
 2. Compare all 28 layers and run prompts **after** the complete 4,194,304-token prefix. Check greedy IDs and BF16 hidden and logit digests. Qwen’s configured limit is 131,072. Agreement beyond it does not ensure useful answers.

@@ -147,3 +147,32 @@ for n in 262144 524288 1048576 1572864 2097152; do
 done
 CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_grouped_verify test_branch_verify test_prefix_trial
 ```
+
+## Decoding directly from packed KV
+
+The [resident reader](../experiments/fused_resident.py) keeps all historical KV in RAM. Its [Metal kernel](../experiments/fused_metal.py) unpacks BF16 values as attention uses them. It can try up to five tokens copied from an earlier matching phrase. Every candidate sees only its causal past. Only tokens selected by full attention reach the caller.
+
+| Prefix | Stock¹ | Fused, copies off² | Fused, copies on³ | Median with copies | Process peak¹ |
+|---|---:|---:|---:|---:|---:|
+| [65,536](../runs/dynamic/fused-65536.json) | 18.43 | [17.39–18.38](../runs/dynamic/fused-repeat-65536.json) | 22.82–26.69 | **23.02 tokens/s** | 4.81 GB |
+| [130,560](../runs/dynamic/fused-130560.json) | 8.43 | [10.01–10.63](../runs/dynamic/fused-repeat-130560.json) | 12.29–21.61 | **15.89 tokens/s** | 6.79 GB |
+
+- **Scope** · One 256-token code continuation per prefix. Speeds count tokens 2–256, including rejected guesses and score hashing. The fixed-length test continues through stop tokens. The API also accepts stop IDs.
+- **Runs** · ¹ One [stock trial](fast_reader.md#can-we-keep-full-attention) and one full fused suite per size. Peak is for the fused suite. ² Two serial runs. ³ The suite and two repeats with copies. All reuse a prepared session. Machine load and sustained speed varied.
+- **Checks** · All 512 generated IDs and BF16 logit digests matched stock. The same checks passed on all eight repeats. Another 208 first-token controls matched using the stock prompt path. These controls measure agreement, not answer quality.
+- **Speed limits** · The full suite accepted 126 and 165 copied tokens, respectively. Only 66 of 253 four-token sequences were distinct at 130K. That makes guessing easier. The longest gaps between verified batches in the suite were 228 and 221 ms.
+- **Memory** · 65K used 28 packed layers (1.42 GB of KV). 130K used 20 packed and eight raw layers (3.09 GB). Setup took 2.91 and 4.05 s. The first prediction then took 248 and 453 ms. There were zero additional archive reads. The entire prefix still participates in attention.
+- **Limit** · Measured on M5 with MLX 0.32.5. This opt-in path uses the native 131,072-position limit with up to 512 new input positions. The 2M disk reader remains separate.
+
+Use the two sessions from the [resident trial](fast_reader.md#can-we-keep-full-attention). Run each process separately from the project root.
+
+```bash
+for n in 65536 130560; do
+  session="results/kv-rebuild/$n-265130/session"
+  layers=28
+  if [ "$n" = 130560 ]; then layers=20; fi
+  python experiments/fused_trial.py "$session" "results/dynamic/fused-$n.json" --packed-layers "$layers"
+  python experiments/fused_repeat.py "$session" "$n" "results/dynamic/fused-repeat-$n.json"
+done
+CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_fused_resident test_fused_results
+```
