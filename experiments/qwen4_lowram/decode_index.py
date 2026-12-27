@@ -1,12 +1,5 @@
-"""Optional single-position QSA index scoring for MLX 0.32.5 on M5.
+"""Decode-time QSA scoring. Tested on MLX 0.32.5 and M5 only."""
 
-The reference expands all BF16 keys to FP32 before a four-row matmul. Read
-the same keys directly and compute all four scores per key. A different
-summation order can flip a choice at the cutoff. Keep the stock multi-row
-path and allow side-by-side verification for the entire generated suffix.
-"""
-
-import math
 from copy import copy
 from functools import lru_cache
 from types import SimpleNamespace
@@ -19,56 +12,90 @@ from .selection import group_topk
 @lru_cache(maxsize=1)
 def _kernel():
     return mx.fast.metal_kernel(
-        name="q4_qsa_fp32_dot",
+        name="q4_qsa_score",
         input_names=["query", "keys"],
         output_names=["output"],
         source="""
-    // Four query heads per key. Keep MLX's order of the FP32 pair reductions.
+    // One thread loads each pooled BF16 key. Up to two causal positions
+    // reuse the same loads, with an independent FP32 reduction for each.
     uint row = thread_position_in_grid.x;
     uint N = keys_shape[2];
-    const device float4* q=(const device float4*)query;
-    const device bfloat4* k=(const device bfloat4*)(keys+row*128);
-    float4 score=0.0f;
+    const device bfloat4* k = (const device bfloat4*)(keys + row*128);
+    float4 sums[ROWS] = {};
     #pragma clang loop unroll_count(2)
-    for(uint d=0;d<128;d+=16){
+    for (uint d=0; d<128; d+=16) {
         float4 a=float4(k[d/4]), b=float4(k[d/4+1]);
         float4 c=float4(k[d/4+2]), e=float4(k[d/4+3]);
-        score += (a.x*q[d]+a.y*q[d+1])+(c.x*q[d+8]+c.y*q[d+9]);
-        score += (a.z*q[d+2]+a.w*q[d+3])+(c.z*q[d+10]+c.w*q[d+11]);
-        score += (b.x*q[d+4]+b.y*q[d+5])+(e.x*q[d+12]+e.y*q[d+13]);
-        score += (b.z*q[d+6]+b.w*q[d+7])+(e.z*q[d+14]+e.w*q[d+15]);
+        #pragma clang loop unroll(full)
+        for (uint r=0; r<ROWS; ++r) {
+            const device float4* q = (const device float4*)query + r*128;
+            sums[r] += (a.x*q[d]+a.y*q[d+1])+(c.x*q[d+8]+c.y*q[d+9]);
+            sums[r] += (a.z*q[d+2]+a.w*q[d+3])+(c.z*q[d+10]+c.w*q[d+11]);
+            sums[r] += (b.x*q[d+4]+b.y*q[d+5])+(e.x*q[d+12]+e.y*q[d+13]);
+            sums[r] += (b.z*q[d+6]+b.w*q[d+7])+(e.z*q[d+14]+e.w*q[d+15]);
+        }
     }
-    output[row]=score.x;
-    output[N+row]=score.y;
-    output[2*N+row]=score.z;
-    output[3*N+row]=score.w;
+    #pragma clang loop unroll(full)
+    for (uint r=0; r<ROWS; ++r) {
+        if (REDUCE) {
+            // Match ReLU, MLX's four-head sum order and division by sqrt(128).
+            float4 s=max(sums[r], float4(0.0f));
+            output[r*N+row]=(((s.x+s.y)+s.z)+s.w)/11.313708498984761f;
+        } else {
+            for (uint h=0; h<4; ++h) output[(h*ROWS+r)*N+row]=sums[r][h];
+        }
+    }
     """,
         compile_options={"math_mode": "safe"},
     )
 
 
-def dots(q, keys):
-    """Compute (1,4,1,128) @ (1,1,128,N) in the tested arithmetic order."""
-    if q.shape != (1, 4, 1, 128) or len(keys.shape) != 4 or keys.dtype != mx.bfloat16:
-        raise ValueError("Expected four queries and BF16 pooled keys")
-    n = keys.shape[2]
+def dots(q, keys, *, reduce=False):
+    """Per-head FP32 dot products, optionally reduced directly to QSA scores."""
+    if (
+        q.ndim != 4
+        or q.shape[:2] != (1, 4)
+        or q.shape[2] not in (1, 2)
+        or q.shape[3] != 128
+        or keys.ndim != 4
+        or keys.dtype != mx.bfloat16
+    ):
+        raise ValueError(
+            "Expected one or two positions with four queries and BF16 pooled keys"
+        )
+    rows, n = q.shape[2], keys.shape[2]
     if keys.shape != (1, 1, n, 128) or not 1024 <= n <= 262144:
         raise ValueError("Invalid pooled key extent")
-    query = mx.contiguous(q.astype(mx.float32).reshape(4, 128).T)
+    query = mx.contiguous(q.astype(mx.float32).transpose(0, 2, 3, 1))
     return _kernel()(
         inputs=[query, keys],
-        output_shapes=[(1, 4, 1, n)],
+        template=[("ROWS", rows), ("REDUCE", reduce)],
+        output_shapes=[(1, rows, n) if reduce else (1, 4, rows, n)],
         output_dtypes=[mx.float32],
         threadgroup=(128, 1, 1),
         grid=(n, 1, 1),
     )[0]
 
 
-def _one(indexer, qk, cache, positions):
+def ranked(q, keys, start):
+    """Include complete four-token blocks only, including for row one of two."""
+    end = start + q.shape[2]
+    if keys.shape[2] != end // 4:
+        raise ValueError("Incomplete pooled history")
+    scores = dots(q, keys, reduce=True)
+    if q.shape[2] == 2 and end % 4 == 0:
+        # Only the second position can use this newly completed block.
+        counts = mx.array([end // 4 - 1, end // 4], dtype=mx.int32)
+        scores = mx.where(
+            mx.arange(end // 4)[None, None, :] < counts[None, :, None], scores, -mx.inf
+        )
+    return group_topk(scores).astype(mx.int32)
+
+
+def project_row(indexer, qk, cache, positions):
     """Unpadded, contiguous text with an existing pool of complete blocks."""
     start = cache.offset
     end = start + 1
-    count = end // 4
     if qk.shape != (1, 1, 640) or cache.index_block_keys.shape != (
         1,
         1,
@@ -90,10 +117,16 @@ def _one(indexer, qk, cache, positions):
         cache.index_block_keys = mx.concatenate(
             (cache.index_block_keys, rotated), axis=2
         )
-    logits = dots(query, cache.index_block_keys)
-    scores = mx.sum(mx.maximum(logits, 0), axis=1) / math.sqrt(128)
+    return query
+
+
+def _one(indexer, qk, cache, positions):
+    start = cache.offset
+    end = start + 1
+    count = end // 4
+    query = project_row(indexer, qk, cache, positions)
     return SimpleNamespace(
-        selected_blocks=group_topk(scores).astype(mx.int32),
+        selected_blocks=ranked(query, cache.index_block_keys, start),
         query_ends=mx.array([[end]], dtype=mx.int32),
         complete_counts=mx.array([[count]], dtype=mx.int32),
         left_padding=mx.zeros((1,), dtype=mx.int32),

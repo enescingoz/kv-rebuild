@@ -62,6 +62,85 @@ class SelectionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             dots(q[:, :1], k)
 
+    def test_causal_scores_match_independent_singletons(self):
+        from .decode_index import dots, ranked
+
+        if (
+            mx.__version__ != "0.32.5"
+            or mx.device_info()["architecture"] != "applegpu_g17g"
+        ):
+            self.skipTest("QSA decode scores are specific to M5 on MLX 0.32.5")
+
+        def project(single, history):
+            return single @ history.astype(mx.float32).transpose(0, 1, 3, 2)
+
+        mx.random.seed(84302)
+        cases = total = 0
+        # Widths cover both selection paths, including the group threshold.
+        widths = (
+            1024,
+            1025,
+            2049,
+            8193,
+            16383,
+            16384,
+            16385,
+            32768,
+            65539,
+            131072,
+            131093,
+            250001,
+            262143,
+        )
+        for n in widths:
+            for ties in (False, True):
+                make = mx.ones if ties else mx.random.normal
+                k = make((1, 1, n + 1, 128), dtype=mx.bfloat16)
+                for residue in range(4):
+                    start = 4 * n + residue
+                    for rows in (1, 2):
+                        end = start + rows
+                        q = make((1, 4, rows, 128), dtype=mx.bfloat16)
+                        keys = k[:, :, : end // 4]
+                        reference, selected, scores = [], [], []
+                        for j in range(rows):
+                            single = q[:, :, j : j + 1].astype(mx.float32)
+
+                            row = project(single, keys)
+                            reference.append(row)
+                            scores.append(mx.sum(mx.maximum(row, 0), axis=1) / 128**0.5)
+                            # No scores exist in the oracle for blocks still
+                            # incomplete at this row, even when every key ties.
+                            visible = project(
+                                single, keys[:, :, : (start + j + 1) // 4]
+                            )
+                            rank = mx.sum(mx.maximum(visible, 0), axis=1) / 128**0.5
+                            selected.append(
+                                mx.argpartition(rank, kth=-512, axis=-1)[:, :, -512:]
+                            )
+                        with self.subTest(n=n, ties=ties, residue=residue, rows=rows):
+                            for actual, expected in (
+                                (dots(q, keys), mx.concatenate(reference, axis=2)),
+                                (
+                                    dots(q, keys, reduce=True),
+                                    mx.concatenate(scores, axis=1),
+                                ),
+                                (
+                                    ranked(q, keys, start),
+                                    mx.concatenate(selected, axis=1),
+                                ),
+                            ):
+                                self.assertTrue(
+                                    mx.array_equal(
+                                        actual.view(mx.uint32), expected.view(mx.uint32)
+                                    ).item()
+                                )
+                        cases += 1
+                        total += rows * (end // 4)
+        self.assertEqual((cases, total), (208, 22417546))
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            ranked(q, keys, start + 4)
+
     def test_index_audit_detects_wrong_block_and_key(self):
         from types import SimpleNamespace
 

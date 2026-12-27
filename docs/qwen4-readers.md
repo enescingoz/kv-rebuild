@@ -38,6 +38,12 @@ To isolate what changing the KV layout does, we kept the same parallel expert re
 - `--index audit` runs both implementations for each generated input, checks every selected block and compares newly pooled keys. The [65K audit](../runs/qwen4/65536/index-check.json) matched **19/19** predictions, hidden states and logits. It ran alongside two prefix jobs. Use it for correctness only.
 - The tables above use the original indexer. Standard multi-token questions still use the original path in all modes.
 
+### Two causal positions in one index scan
+
+- During [paired chat](qwen4-chat.md), both positions reuse each pooled key. The first position cannot select a block completed by the second. Qwen4 still fetches each position’s own KV blocks.
+- The [Metal test](../experiments/qwen4_lowram/test_metal.py) checks one or two positions at every four-token boundary offset, with both random and tied scores. All **89,670,184 dot products** and **22,417,546 reduced scores** matched independent single-position calls bit for bit. All 208 cases selected identical blocks.
+- Repeat with `PYTHONPATH=experiments python -m unittest qwen4_lowram.test_metal` on M5 with MLX 0.32.5. These checks isolate index selection. They do not measure chat speed.
+
 ## How to read the numbers
 
 - Run each engine in a fresh process. Load the same prefix once. Ask the same questions twice, resetting the suffix for every request. Both passes are saved. The tables show the second.

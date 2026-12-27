@@ -8,7 +8,7 @@ Only the target model can emit a token. Never apply these rules to prefill.
 
 import mlx.core as mx
 
-from .decode_index import _one
+from .decode_index import project_row, ranked
 from .history import LAYERS
 from .reader import SelectedCache
 from .weights import lang
@@ -66,17 +66,19 @@ def _attention(vf, layer, x, cache, positions, traffic):
     start = cache.offset
     indexer = layer.indexer
     projected = vf._linear(indexer.index_qk_proj, x)
-    selected = []
-    # The first query must not see a new pooled key completed by the second.
+    queries = []
+    # Project each query separately, then share one pass over the pooled keys.
+    # ranked() masks the second row's newly completed block for the first.
     try:
         for j in range(2):
             cache.offset = start + j
-            picked = _one(
+            query = project_row(
                 indexer, projected[:, j : j + 1], cache, positions[:, j : j + 1]
             )
-            selected.append(picked.selected_blocks)
+            queries.append(query)
     finally:
         cache.offset = start
+    selected = ranked(mx.concatenate(queries, axis=2), cache.index_block_keys, start)
     q, k, v = vf._linears((layer.q_proj, layer.k_proj, layer.v_proj), x)
     q, k, v, gate, mask = layer._prepare_projected_qkv(
         q, k, v, cache, positions, None, None
@@ -85,7 +87,8 @@ def _attention(vf, layer, x, cache, positions, traffic):
         raise ValueError("Unexpected paired QSA layout")
     mx.eval(selected, k, v)
     outputs = []
-    for j, ids in enumerate(selected):
+    for j in range(2):
+        ids = selected[:, j : j + 1]
         cache.offset = start + j + 1
         n = cache.offset - cache.base
         before = cache.bytes
