@@ -75,6 +75,27 @@ class QuestionTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing question"):
             score(suite, query, reference)
 
+    def test_numbered_services(self):
+        n = 524288
+        folder = ROOT / str(n) / "cases"
+        suite = cases(n)
+        query, ref, proof, result = [
+            json.loads((folder / (name + ".json")).read_bytes())
+            for name in ("query", "reference", "audit", "scores")
+        ]
+        self.assertEqual(score(suite, query, ref), result)
+        self.assertEqual(proof["continuation"], result["parity"])
+        self.assertEqual(
+            proof["archive"],
+            json.loads((folder.parent / "audit.json").read_bytes())["archive"],
+        )
+        self.assertEqual(result["parity"]["predictions"], 63)
+        self.assertEqual(
+            result["scores"],
+            {"ordinary": [7, 10], "absent": [2, 2], "cross": [1, 1], "reverse": [1, 1]},
+        )
+        self.assertEqual(sum(result["correct"]), 11)
+
     def test_normalize(self):
         self.assertEqual(normalized("**Oxford**\n"), "oxford")
         self.assertEqual(normalized("Bristol,   Dover"), "bristol, dover")

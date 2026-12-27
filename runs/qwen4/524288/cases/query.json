@@ -1,0 +1,881 @@
+{
+  "architecture": "applegpu_g17g",
+  "checkpoint_sha256": "0980b30c3ee2897074f065e80e5bad53d223a494e34a6e2a4dc2cf97030378ef",
+  "compact": true,
+  "core_bytes": 2351791640,
+  "embedding_row_bytes": 1016192,
+  "index": "native",
+  "limit": 12,
+  "model": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
+  "peak_mlx_bytes": 3684290224,
+  "peak_process_bytes": 3975442432,
+  "peak_resident_bytes": 3234234368,
+  "prefix": 524288,
+  "prefix_sha256": "36f80ee38cf32b4dfb278a89a43eb51380988d02158e55825ebe370c40fc3a72",
+  "results": [
+    {
+      "answer": "**Bristol**",
+      "decode_visible_per_s": 0.6985884863837836,
+      "first_seconds": 9.330193499998131,
+      "max_kv_span": 24560,
+      "overall_visible_per_s": 0.267191270755786,
+      "prompt": "What was the departure city for train 11769? Output the city name only.",
+      "seconds": 14.970548958001018,
+      "steps": [
+        {
+          "elapsed": 9.330193499998131,
+          "expert_bytes": 4975755264,
+          "forward_seconds": 9.330183792000753,
+          "hidden_sha256": "35943e6fcc8a88088738bfa6bc3c74859e9bd88808ed10e73a5c2ce57b28f0c7",
+          "kv_bytes": 397967360,
+          "logits_sha256": "63fed56a5f1972943c1c3f6b2a7f71907909fff3cf4981464545740e3f5e696b",
+          "offset": 524316,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 11.45515654200426,
+          "expert_bytes": 566231040,
+          "forward_seconds": 2.124934542000119,
+          "hidden_sha256": "4fc4deda6971fe76946b796321b4211e8b4f9478265a8d200fbe34b284c922ae",
+          "kv_bytes": 41394176,
+          "logits_sha256": "c292f42658eeef5f8f959d71f0ba63bf6cc14d6159a2b6af240a84abbdbcce10",
+          "offset": 524317,
+          "stop": false,
+          "token": 33
+        },
+        {
+          "elapsed": 12.637787250001566,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.1826156660026754,
+          "hidden_sha256": "9702eed72b5e2fda74f4529ac91e8373901d6cd5c6ab2e633c953daf83e1e18c",
+          "kv_bytes": 41377792,
+          "logits_sha256": "4e43675c008f9f45091481b8246ce560d78a48675f894647a55ea4e8f5e0f3f0",
+          "offset": 524318,
+          "stop": false,
+          "token": 39276
+        },
+        {
+          "elapsed": 13.624567167003988,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.9867483749985695,
+          "hidden_sha256": "2a59e02229fa859136343c0c564802598adb439af70cd9fd68436aa41237e085",
+          "kv_bytes": 41369600,
+          "logits_sha256": "15308dcaee190dc9a78ccc222f41a082b6a5122a2102927de214ca5d5b5234a1",
+          "offset": 524319,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 14.970411667003646,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.345829459001834,
+          "hidden_sha256": "72ff6db6fa5683017e1a91c46fdcb55f7c4d4cfbb66c6e2120e76396dffc452c",
+          "kv_bytes": 41287680,
+          "logits_sha256": "d1c57d764a4b8298126218072f001187625064ddeeb2946dbc3f35a8d25d4876",
+          "offset": 524320,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 4
+    },
+    {
+      "answer": "**Florence**",
+      "decode_visible_per_s": 2.2300989449079514,
+      "first_seconds": 6.131453166999563,
+      "max_kv_span": 24848,
+      "overall_visible_per_s": 0.48278867183733126,
+      "prompt": "What was the destination city for train 21600? Output the city name only.",
+      "seconds": 8.285198541998398,
+      "steps": [
+        {
+          "elapsed": 6.131453166999563,
+          "expert_bytes": 4811194368,
+          "forward_seconds": 6.131438374999561,
+          "hidden_sha256": "589c12194e0f1277b3f01c8cd63a843a66c2cee158ad87da99a168739c1e7c7d",
+          "kv_bytes": 456957952,
+          "logits_sha256": "98dd4fd2d5090b78018ae1200d2efe482f6e0b7912b1d01eb5d70dfb31f06a07",
+          "offset": 524316,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 6.6406183340004645,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.5091472500062082,
+          "hidden_sha256": "ed6356d440ffae0fbe621a7cb49b34c0199a5417b5a7fb36b193c07c5e4304a7",
+          "kv_bytes": 41459712,
+          "logits_sha256": "20ca5b21c06a224efe4cfd586f3d7c4b058618a91cd109b601bb06f1214f0eba",
+          "offset": 524317,
+          "stop": false,
+          "token": 89102
+        },
+        {
+          "elapsed": 7.012125875000493,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.37148624999827007,
+          "hidden_sha256": "1e3cdd740b5f35f530c8f291ffda293c1315c582ff8e15152c776ef63645f9f8",
+          "kv_bytes": 41517056,
+          "logits_sha256": "efc88a2cc633a9a9a9da647b2ea7def9ce65a0716c72275ab4cffb683c757dca",
+          "offset": 524318,
+          "stop": false,
+          "token": 15424
+        },
+        {
+          "elapsed": 7.476684959001432,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.46454862500104355,
+          "hidden_sha256": "990b64f00fc047ef5c38b23e96ab39633739c25eb2e63ec2164880be6006a6e7",
+          "kv_bytes": 41394176,
+          "logits_sha256": "5147f7ba3eb28dd3f2ba1551e28a131a394a62253a43316a51f57786e66f2cd9",
+          "offset": 524319,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 8.285020041999815,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.8083253750010044,
+          "hidden_sha256": "b62517710288b5c1cddd9682c37588ec4256cc52232b031d0d6bd1a44c9acb78",
+          "kv_bytes": 41287680,
+          "logits_sha256": "fe1dfdbe5f7926b30fe9d1d9871508b46431b38db7d553e4b82b1a7c46854a5c",
+          "offset": 524320,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 4
+    },
+    {
+      "answer": "**Vienna**",
+      "decode_visible_per_s": 0.8205181409476522,
+      "first_seconds": 3.865202082997712,
+      "max_kv_span": 26375,
+      "overall_visible_per_s": 0.4640985944975202,
+      "prompt": "What was the departure city for train 2271? Output the city name only.",
+      "seconds": 8.618858250003541,
+      "steps": [
+        {
+          "elapsed": 3.865202082997712,
+          "expert_bytes": 4848353280,
+          "forward_seconds": 3.8651601250021486,
+          "hidden_sha256": "af2f992f0720bcd4aefcc7ba0dbc0bd5b4e8042388ba28013b1e575834c5d674",
+          "kv_bytes": 449298432,
+          "logits_sha256": "edc411fc6643be5e493951af79c141198f051b8a0db74ccc1ee91a50a9d606d5",
+          "offset": 524315,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 5.42848412499734,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.5632624589998159,
+          "hidden_sha256": "d0bf27368ee58bbd272d39de114572e3638d4ad0df5b166c51acca50c8056370",
+          "kv_bytes": 41394176,
+          "logits_sha256": "667b87ed202b7671b458ae7332f031c000f3c0d63b7c71fa904dcb4c0129621c",
+          "offset": 524316,
+          "stop": false,
+          "token": 34369
+        },
+        {
+          "elapsed": 6.069063249997271,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.6405709159953403,
+          "hidden_sha256": "d13c2e38f8603ed686378549fe2e47f8f7087d4af325babe9570288050868d8e",
+          "kv_bytes": 41517056,
+          "logits_sha256": "ea5819f89dfcc84bef2c56df029faaea3835eb304af7a8624467f79190d83f67",
+          "offset": 524317,
+          "stop": false,
+          "token": 14517
+        },
+        {
+          "elapsed": 7.52142837500287,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.45234720800363,
+          "hidden_sha256": "8c3545561436640349036179a5b2ad019b7bf63698d31d1d542a9cdfe48d3fb2",
+          "kv_bytes": 41385984,
+          "logits_sha256": "c7fd3505f54a904960d6077d14dc6c74c04eae3a998e5c8ab0a5cb85d9392b17",
+          "offset": 524318,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 8.61882441600028,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.097378791004303,
+          "hidden_sha256": "355a6708fa7e4d92b0a6bdeb922a6630cf256c5365131560473db37be4d550cf",
+          "kv_bytes": 41369600,
+          "logits_sha256": "b95401653560dd6eaaa0a78223a428a19f59662b9d9b947fe3d7704fdc9b190d",
+          "offset": 524319,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 4
+    },
+    {
+      "answer": "**Cardiff**",
+      "decode_visible_per_s": 1.0152174039857338,
+      "first_seconds": 2.2625313339958666,
+      "max_kv_span": 26324,
+      "overall_visible_per_s": 0.5855137851445108,
+      "prompt": "What was the destination city for train 86394? Output the city name only.",
+      "seconds": 6.831606874999125,
+      "steps": [
+        {
+          "elapsed": 2.2625313339958666,
+          "expert_bytes": 4890820608,
+          "forward_seconds": 2.2625235829982557,
+          "hidden_sha256": "fa3f22633969a4aa22c0d0b92ff769d37e69266e6633755f20b709607daf987e",
+          "kv_bytes": 471236608,
+          "logits_sha256": "79296ea4454eb4a4c9f06bbce0eb40b77e0c374999af54286f71473ca300510a",
+          "offset": 524316,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 2.6735096249976777,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.41097070799878566,
+          "hidden_sha256": "d0011ddacf27bb49b03931e18ee0c69e3aab20d3d62d0abe6ea70e8aca74c077",
+          "kv_bytes": 41484288,
+          "logits_sha256": "58f4643f499627ead899c635cefc55dda04da0f9cc81f886d140255a4b6b8c0a",
+          "offset": 524317,
+          "stop": false,
+          "token": 5591
+        },
+        {
+          "elapsed": 3.3066824170018663,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.6331635419992381,
+          "hidden_sha256": "211840e6ac69fe24b6fcaa47696c1358027c8c80b00096a216dca24c19260038",
+          "kv_bytes": 41451520,
+          "logits_sha256": "7e51b43a747cb28099170c1e55c8e8a42cd6907ac0dbc0ab38780202f7eafefd",
+          "offset": 524318,
+          "stop": false,
+          "token": 2992
+        },
+        {
+          "elapsed": 5.2175634169980185,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.9108740419978858,
+          "hidden_sha256": "3d708d561ad81ee5f8de74cc7cfa2426ae8bf4830cdc99ddc20c304865f43c4a",
+          "kv_bytes": 41385984,
+          "logits_sha256": "e809220d373d71a9f9b17fbd65722b8ffdabf148448700d778ef70f6731bba49",
+          "offset": 524319,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 6.831575625001278,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.6139902500071912,
+          "hidden_sha256": "32e9652f7489097c1a0620db56bb615b0f1925217297a1bb77029b75a433579a",
+          "kv_bytes": 41287680,
+          "logits_sha256": "bff4fc581a20d0c8757241f40e75e9c41e574ef1673759ff2f766af0869f64c4",
+          "offset": 524320,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 4
+    },
+    {
+      "answer": "**Denver**",
+      "decode_visible_per_s": 0.7795656230104714,
+      "first_seconds": 5.302245333004976,
+      "max_kv_span": 25256,
+      "overall_visible_per_s": 0.3402999395157425,
+      "prompt": "What was the departure city for train 46905? Output the city name only.",
+      "seconds": 8.815752375005104,
+      "steps": [
+        {
+          "elapsed": 5.302245333004976,
+          "expert_bytes": 4904976384,
+          "forward_seconds": 5.302235165996535,
+          "hidden_sha256": "ac44e4fa787e5c24906fb0d81442b210eec1043903c5b61d1f7c470d16d74118",
+          "kv_bytes": 463151104,
+          "logits_sha256": "9c044ab327427f55dab82995b43383542398748d81402b6fcd9c526d454fcc2a",
+          "offset": 524316,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 6.672397541005921,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.3701345409936039,
+          "hidden_sha256": "95195368db4a73b4c66227584090006ea55138875b5f39603b3829a5854e4c04",
+          "kv_bytes": 41476096,
+          "logits_sha256": "e3444e0345287ab0fde9c6abc42b7336fb7a87defc6754e21541ba4af353b00d",
+          "offset": 524317,
+          "stop": false,
+          "token": 91916
+        },
+        {
+          "elapsed": 7.8677766250038985,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.1953659589999006,
+          "hidden_sha256": "18b63525cc133801c05f5e1830ba939abe2fb805883e268144d114bcd9a5b5cf",
+          "kv_bytes": 41418752,
+          "logits_sha256": "60a84e092100aa06ccc45b140821bc1188a42c1ed7a82d623a326678507129ac",
+          "offset": 524318,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 8.81571204100328,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.9479232500016224,
+          "hidden_sha256": "493392863c905bbc7a63dc5842d57dd58f6562f61fb56a7ad76157a01a3daefc",
+          "kv_bytes": 41369600,
+          "logits_sha256": "932301783f423844ac786196c6d1d5f06d27e2fb09b8f33a6ca22f02396fe536",
+          "offset": 524319,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 3
+    },
+    {
+      "answer": "**Lincoln**",
+      "decode_visible_per_s": 1.023627424861397,
+      "first_seconds": 4.557227707999118,
+      "max_kv_span": 24960,
+      "overall_visible_per_s": 0.4015767980038749,
+      "prompt": "What was the destination city for train 45575? Output the city name only.",
+      "seconds": 9.960734832995513,
+      "steps": [
+        {
+          "elapsed": 4.557227707999118,
+          "expert_bytes": 4841275392,
+          "forward_seconds": 4.557216208006139,
+          "hidden_sha256": "8836fe8927dcfcd31ed9d2fcdb4eae7edb6b771175b23287f851d529158ccca4",
+          "kv_bytes": 452255744,
+          "logits_sha256": "56373e75397927ec45d5d0cacb0a9b4a942d78c0a33dc8c19ef919597652c841",
+          "offset": 524316,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 5.788386832995457,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.2311418339959346,
+          "hidden_sha256": "a71081f50db4fad1d57d517dc5587bd4623bf22fbabf8acd0236502d8091a18e",
+          "kv_bytes": 41426944,
+          "logits_sha256": "9d5ee97fbebc4a2dfe017f0712579a81b55ebe25e1b693b6257aca1bb87d635c",
+          "offset": 524317,
+          "stop": false,
+          "token": 48894
+        },
+        {
+          "elapsed": 6.682206541998312,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.8938067080016481,
+          "hidden_sha256": "aca82041591ee9d8dda481227495cf6e7dcdf4b031b65b80fbc467737ef80f3c",
+          "kv_bytes": 41500672,
+          "logits_sha256": "9dad32c94d6de12bea01d1b9ed23670a38f7f9f5241caf9a7c34165bbf3a3654",
+          "offset": 524318,
+          "stop": false,
+          "token": 21355
+        },
+        {
+          "elapsed": 7.487981541999034,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.80575804199907,
+          "hidden_sha256": "3fce6a21df8609f8974b0d9f7dda94919de7e7af6400a30792f1311eed589268",
+          "kv_bytes": 41377792,
+          "logits_sha256": "f19de02c9ce82c403b2e1f26924a376b10377c2b3b193d61faf34c707c41ee9f",
+          "offset": 524319,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 9.960693417000584,
+          "expert_bytes": 566231040,
+          "forward_seconds": 2.4727002090003225,
+          "hidden_sha256": "66db5e5c700821a3c787249518fcdf51a0f98446208de1a9b8e24f4a6073656a",
+          "kv_bytes": 41287680,
+          "logits_sha256": "ed1cdc399b6d1eb2630441118a11493451e82e6bc34fb1042121a73d39fa2987",
+          "offset": 524320,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 4
+    },
+    {
+      "answer": "**Vienna**",
+      "decode_visible_per_s": 0.6167638152906059,
+      "first_seconds": 5.802021542003786,
+      "max_kv_span": 26372,
+      "overall_visible_per_s": 0.3453306824023499,
+      "prompt": "What was the departure city for train 29969? Output the city name only.",
+      "seconds": 11.5831005,
+      "steps": [
+        {
+          "elapsed": 5.802021542003786,
+          "expert_bytes": 4892590080,
+          "forward_seconds": 5.802012457999808,
+          "hidden_sha256": "df26ad8e90b807088de893b6d4d06a0b99868e690767a2928edaea0961022e7f",
+          "kv_bytes": 469123072,
+          "logits_sha256": "8913da4cc02b8e7726978763a151557dd5fd23f9bee0a10f5a8c74711fd48c91",
+          "offset": 524316,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 7.614462249999633,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.8124216249998426,
+          "hidden_sha256": "dd283aa5c4ba2eed40f137fa212a10ddb1f4d2f246fb450ae84a64d43a4e0660",
+          "kv_bytes": 41443328,
+          "logits_sha256": "9a0d663a188ff8c52838279a3f1e48de21abd0dc310fff7a5ac81ad43e42a497",
+          "offset": 524317,
+          "stop": false,
+          "token": 34369
+        },
+        {
+          "elapsed": 9.447956459000125,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.8334789579967037,
+          "hidden_sha256": "3ddfd6c5099271b0084b2b223828df02b4779c033da7711fdcc06d779588c09b",
+          "kv_bytes": 41607168,
+          "logits_sha256": "3d4dec1ad06a2c137b3923ed9594012e3b3331facc5db0e53922f2f6e039f185",
+          "offset": 524318,
+          "stop": false,
+          "token": 14517
+        },
+        {
+          "elapsed": 10.666120125002635,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.2181487500056392,
+          "hidden_sha256": "6cfc5df309b80a11d27a9e74c58f97f8516e9406a097704b017de6af553d6731",
+          "kv_bytes": 41385984,
+          "logits_sha256": "aa14f1fb53a439ee4a036fd158149d6f1671257926aae9e4484f2808869f8bd5",
+          "offset": 524319,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 11.58305337499769,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.9169172920010169,
+          "hidden_sha256": "da5c7ba0b0be748309c54cb57cfaa68a1ee976ead75be15a051d775973836b30",
+          "kv_bytes": 41287680,
+          "logits_sha256": "c508e2f2791bf8655acf156920366f675ab7b9e4db760ea59edf11deba1f3670",
+          "offset": 524320,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 4
+    },
+    {
+      "answer": "**Bristol**",
+      "decode_visible_per_s": 0.7198182531470947,
+      "first_seconds": 5.098168249998707,
+      "max_kv_span": 25308,
+      "overall_visible_per_s": 0.40874505445642173,
+      "prompt": "What was the destination city for train 71532? Output the city name only.",
+      "seconds": 9.786051124996447,
+      "steps": [
+        {
+          "elapsed": 5.098168249998707,
+          "expert_bytes": 4881973248,
+          "forward_seconds": 5.09815987500042,
+          "hidden_sha256": "cd9b8d4753a79ca0ad78c759c4fd6b62e992d7c03abcb22f196657178f369fb2",
+          "kv_bytes": 465928192,
+          "logits_sha256": "1b0cefd073e50d0b3f556ab27f089d5e4e1963238e49c58dad3271d73929d68d",
+          "offset": 524316,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 6.853025415999582,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.7548427500005346,
+          "hidden_sha256": "601054629c603fca188e85aeac7ce9a064a1a14afdc8472cdb4622b8622d913c",
+          "kv_bytes": 41459712,
+          "logits_sha256": "1dfc2fba928697e5a64143e6cfd6a40902460c8e29c6d3edf23794071b35f68e",
+          "offset": 524317,
+          "stop": false,
+          "token": 33
+        },
+        {
+          "elapsed": 8.065153374998772,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.21211545800179,
+          "hidden_sha256": "2695f0235568872ce72d9be62ef58cbcc18a2696f79deb6c927c63830d90f758",
+          "kv_bytes": 41558016,
+          "logits_sha256": "7e2d24f8dc5e433a0a23e32f468f5c5f52d1d86c86a58bfd61cca5ee9f3a0c3a",
+          "offset": 524318,
+          "stop": false,
+          "token": 39276
+        },
+        {
+          "elapsed": 9.265886957997282,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.2007213749966468,
+          "hidden_sha256": "081d8888f591f7ace254b23244e4a4ff1640b8d450830a9ae9c6d526fb67636d",
+          "kv_bytes": 41402368,
+          "logits_sha256": "627260bdbc7c314a659056196aa486aa89fdcf681a23cadc7ca413a0652c744c",
+          "offset": 524319,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 9.785985165995953,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.5200865840015467,
+          "hidden_sha256": "70ae79b1f720a6930cb35ce81225a3cf4ad3c076cf732724a62de7e6df9ea1aa",
+          "kv_bytes": 41287680,
+          "logits_sha256": "8214f248b3ae52c22fe4bb72e869b1342352aa8906f1092a1cbaa130ce8022fd",
+          "offset": 524320,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 4
+    },
+    {
+      "answer": "**Paris**",
+      "decode_visible_per_s": 1.294497544015714,
+      "first_seconds": 3.6786621250066673,
+      "max_kv_span": 26208,
+      "overall_visible_per_s": 0.4449870126919308,
+      "prompt": "What was the departure city for train 20226? Output the city name only.",
+      "seconds": 6.741769792002742,
+      "steps": [
+        {
+          "elapsed": 3.6786621250066673,
+          "expert_bytes": 4954521600,
+          "forward_seconds": 3.6786538749947795,
+          "hidden_sha256": "f36eab9a5392690bac6ba3f53aaa420eea440cd8268d40c1b0ce1e24f9758194",
+          "kv_bytes": 462749696,
+          "logits_sha256": "49d16d478a5263fe840f5671c7484bc96b2ea467552799d0232bee21734ab519",
+          "offset": 524316,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 4.2583205420014565,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.579641582997283,
+          "hidden_sha256": "fc1976775af83f4300dc60d58ed5ccc574f3f1a29227969e6c0544702a6d252a",
+          "kv_bytes": 41492480,
+          "logits_sha256": "5d2ee8ba02a150736de198a925311dfb05afbae3f51c50dc846d18a2114c3c06",
+          "offset": 524317,
+          "stop": false,
+          "token": 57590
+        },
+        {
+          "elapsed": 5.22366312500526,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.9653338749994873,
+          "hidden_sha256": "e06a5d9bf91fd46bd33acb21683ba6c05d8399523b19d725addedbda975836f5",
+          "kv_bytes": 41394176,
+          "logits_sha256": "d66d52bb1eda208e90115fb5d3ded6403bee40a65f059df717b48d408e65cc8a",
+          "offset": 524318,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 6.741661125000974,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.517984416001127,
+          "hidden_sha256": "a40c03815c46ebf2be7edea79624b0176816a9c213ee5f7347ce6225b0b8074d",
+          "kv_bytes": 41369600,
+          "logits_sha256": "468a507d68e87d05001992b6b8e33fdbae5e9e0e6016c3fa1a73d4a2ce36e37f",
+          "offset": 524319,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 3
+    },
+    {
+      "answer": "**Milan**",
+      "decode_visible_per_s": 2.1736766435401194,
+      "first_seconds": 4.266485042004206,
+      "max_kv_span": 24603,
+      "overall_visible_per_s": 0.6645629649111428,
+      "prompt": "What was the destination city for train 8248? Output the city name only.",
+      "seconds": 6.018993249999767,
+      "steps": [
+        {
+          "elapsed": 4.266485042004206,
+          "expert_bytes": 4851892224,
+          "forward_seconds": 4.266474791998917,
+          "hidden_sha256": "ef8e55c4b8de01ca2afa93f37d098412a4e93cc695618102850d52865a1d0b47",
+          "kv_bytes": 448323584,
+          "logits_sha256": "2b1dffac268fd67c254c51684062faba4ea5931491a233f5f0d81fb69b615cd0",
+          "offset": 524315,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 4.798283292002452,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.5317850409992388,
+          "hidden_sha256": "e40854f584dac92d0a72a82be5b4bee164c64bd5e1300ede7d753b9216c2694f",
+          "kv_bytes": 41459712,
+          "logits_sha256": "44778b2fb5a069ffae5ef2b4bf250027468a3c1bea5bd6e7eb8632d2bc58256f",
+          "offset": 524316,
+          "stop": false,
+          "token": 57229
+        },
+        {
+          "elapsed": 5.246631500005606,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.44834129200171446,
+          "hidden_sha256": "c0a5d3ed988abbf6f146e969f634c71fb3ba3b31a00801778e8c592b45c40ad7",
+          "kv_bytes": 41476096,
+          "logits_sha256": "5c8fec476f059fc10ebde3326d35c31b5e946a855bc95062d2cb7f1f74d06fce",
+          "offset": 524317,
+          "stop": false,
+          "token": 276
+        },
+        {
+          "elapsed": 5.6466351250055595,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.3999960419969284,
+          "hidden_sha256": "fe031463bfc24950292ad1bccb87790c7413e48bf9a0f71809559918028bc411",
+          "kv_bytes": 41385984,
+          "logits_sha256": "2fd56f5d718e7fbcf2c05c5071da7b2e8ad86cf49313a21925175852d8376813",
+          "offset": 524318,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 6.01895433300524,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.37231337500270456,
+          "hidden_sha256": "a3fb6b57e6345de52991060b8ccd0614009ef5281b2ca94843856544ccff5908",
+          "kv_bytes": 41369600,
+          "logits_sha256": "1186ae71a5d6f734f97c17be0347f0f8e8bd374196b53388513925e003262004",
+          "offset": 524319,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 4
+    },
+    {
+      "answer": "Vienna, Nantes",
+      "decode_visible_per_s": 0.6367926030175894,
+      "first_seconds": 10.323144583002431,
+      "max_kv_span": 36436,
+      "overall_visible_per_s": 0.24309380441160133,
+      "prompt": "In the order shown, give the arrival cities of trains 52388 and 50555. Answer only with the two cities separated by a comma.",
+      "seconds": 16.45455345800292,
+      "steps": [
+        {
+          "elapsed": 10.323144583002431,
+          "expert_bytes": 6324092928,
+          "forward_seconds": 10.323139749998518,
+          "hidden_sha256": "2753e472c7029a65b8a1abaa9e2a6443a2cf65d640e635b6d2af25d154f9c3ae",
+          "kv_bytes": 636903424,
+          "logits_sha256": "f6932d4863614f81edd16b4552f2c183a3b2dba75c86069e3b7f1e55bd572fe5",
+          "offset": 524332,
+          "stop": false,
+          "token": 34369
+        },
+        {
+          "elapsed": 12.539572583002155,
+          "expert_bytes": 566231040,
+          "forward_seconds": 2.2164191660049255,
+          "hidden_sha256": "9850c2fe42a58cf45cbaead6e7b13c5308c5410d9504b92d9a55d98202ac98b6",
+          "kv_bytes": 41082880,
+          "logits_sha256": "520be0190cc0a606f3d427ef2a9db2c4260a0e255959493e229d8a79956b6bda",
+          "offset": 524333,
+          "stop": false,
+          "token": 14517
+        },
+        {
+          "elapsed": 13.628314708003018,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.088734042001306,
+          "hidden_sha256": "7b58aa696ca8386893cd4aed472d4e265651a9e09af66aa46b4fb4918090de33",
+          "kv_bytes": 41205760,
+          "logits_sha256": "10927e9e7125b1e513dc1998bff382f3ee4d2f9497d02bd5905d2c5f705200be",
+          "offset": 524334,
+          "stop": false,
+          "token": 11
+        },
+        {
+          "elapsed": 15.034254582998983,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.4059269999997923,
+          "hidden_sha256": "9ae77bfee0248aa247dd6d1161ae99136b85f94568d6f6de6a87c1b2807cf1a0",
+          "kv_bytes": 41435136,
+          "logits_sha256": "2ed5ce9db7881bd66437aaa722155f8482cacedeef963cb72258d654c922fa38",
+          "offset": 524335,
+          "stop": false,
+          "token": 198497
+        },
+        {
+          "elapsed": 16.453921332999016,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.4196573750014068,
+          "hidden_sha256": "74a293530020801605d2acdb70ef68b52c274c9098594f990cde66f87bdc79d7",
+          "kv_bytes": 41074688,
+          "logits_sha256": "7094b8db5914bed71b0938d8adbd2f8b294e5628fe12346b8729b8d8e19bebc4",
+          "offset": 524336,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 4
+    },
+    {
+      "answer": "UNKNOWN",
+      "decode_visible_per_s": null,
+      "first_seconds": 9.376785374995961,
+      "max_kv_span": 31514,
+      "overall_visible_per_s": 0.08975796473366114,
+      "prompt": "From which city did train 72937 depart? Reply with only the city name, or UNKNOWN if this train number does not appear.",
+      "seconds": 11.141072582999186,
+      "steps": [
+        {
+          "elapsed": 9.376785374995961,
+          "expert_bytes": 5860491264,
+          "forward_seconds": 9.376776791999873,
+          "hidden_sha256": "37f76fcfbe39c77bdf916893fbea8f692fb0d7303cbbdec6379cae91125a8afd",
+          "kv_bytes": 486088704,
+          "logits_sha256": "fec68cdd37bcd6bd7d5eb7cc24ed57baad40e8fae651085c66ea529ceec93903",
+          "offset": 524326,
+          "stop": false,
+          "token": 49649
+        },
+        {
+          "elapsed": 11.141018666996388,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.7642182909985422,
+          "hidden_sha256": "14bfadd004eebfdc2a78054c27fb84848a570fed97420407553484eda5fe2b6a",
+          "kv_bytes": 41205760,
+          "logits_sha256": "acbd854ebfaaff1b7441549e0887d0b1be541c90fbe4636fe4d5ab83ebbde0a2",
+          "offset": 524327,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 1
+    },
+    {
+      "answer": "UNKNOWN",
+      "decode_visible_per_s": null,
+      "first_seconds": 6.775820541995927,
+      "max_kv_span": 27753,
+      "overall_visible_per_s": 0.1235544973250959,
+      "prompt": "From which station did the turquoise train depart? Reply with only the station name, or UNKNOWN if there is no such entry.",
+      "seconds": 8.093594499994651,
+      "steps": [
+        {
+          "elapsed": 6.775820541995927,
+          "expert_bytes": 5472976896,
+          "forward_seconds": 6.775805875004153,
+          "hidden_sha256": "6fc2149d6e711f9b4cd672c6740fd99e3c4803001e417cf05f2aa31a6b793934",
+          "kv_bytes": 353198080,
+          "logits_sha256": "cc6dda64edcb0177a053efe30b47b95ae11216d4b6cff4e69eda1a07fcd0efd2",
+          "offset": 524321,
+          "stop": false,
+          "token": 49649
+        },
+        {
+          "elapsed": 8.09354212499602,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.3177012499945704,
+          "hidden_sha256": "c79c9e63613cd94b301679c650c20672fac38a405efda455758cac7b13b2f9de",
+          "kv_bytes": 41287680,
+          "logits_sha256": "9b10b616843073b64eb09cdb5b16e124efaa22de1e324a8a679db55d7c7a2d3b",
+          "offset": 524322,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 1
+    },
+    {
+      "answer": "**Ivory**",
+      "decode_visible_per_s": 0.8806253130843142,
+      "first_seconds": 4.192932792000647,
+      "max_kv_span": 21885,
+      "overall_visible_per_s": 0.5408423817505656,
+      "prompt": "What color was the special service that departed from Oxford? Answer only with its color.",
+      "seconds": 9.244837624995853,
+      "steps": [
+        {
+          "elapsed": 4.192932792000647,
+          "expert_bytes": 4802347008,
+          "forward_seconds": 4.1929187909991015,
+          "hidden_sha256": "44e24997d98a655b66680720e44dc8fb138cc69c1df4eb74995adbcf47cb4c66",
+          "kv_bytes": 315834368,
+          "logits_sha256": "b051be35f5d2c87810c5ee83b9bdc8577e8e31fcf786b84d1fd75c8b07e3cfe5",
+          "offset": 524313,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 5.613246875000186,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.4202313749992754,
+          "hidden_sha256": "5503dbd2d0108b5834e5ce6c1aace7c1410f37f6946c89f20ef7772da4f1b4a9",
+          "kv_bytes": 41451520,
+          "logits_sha256": "7434c16dea3a5f803445c03b4f0246a67a7b877799ee87a5b58a3f7158c51dcb",
+          "offset": 524314,
+          "stop": false,
+          "token": 40
+        },
+        {
+          "elapsed": 6.491524874996685,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.8782152499989024,
+          "hidden_sha256": "6b0c54773675972cd3f97a82f515478d581527c8475ea60959b2a2e59edcd699",
+          "kv_bytes": 41451520,
+          "logits_sha256": "bb412229017e9b301a48663e917265236e90531aa57b440cfd15bc413512dda1",
+          "offset": 524315,
+          "stop": false,
+          "token": 85
+        },
+        {
+          "elapsed": 7.5574018330007675,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.0658638749955571,
+          "hidden_sha256": "80ce6e76a1567f2dc5d5e96a4508b27addc9981eb949250660e6ab9ccf8773b1",
+          "kv_bytes": 41369600,
+          "logits_sha256": "4e296b406524786928c20bb30785047c502cc1640c7c257f3bd379f4d8ae0ccf",
+          "offset": 524316,
+          "stop": false,
+          "token": 661
+        },
+        {
+          "elapsed": 8.73515970799781,
+          "expert_bytes": 566231040,
+          "forward_seconds": 1.1777439169964055,
+          "hidden_sha256": "b7eae00fea9b9bbe5814f5c431a90f45b0c2c53a446e80b10803c779b4a2c679",
+          "kv_bytes": 41369600,
+          "logits_sha256": "49ce7ae728a728fa4d88d0a50669f37265424ae005bc45b62fd99f14322507c3",
+          "offset": 524317,
+          "stop": false,
+          "token": 332
+        },
+        {
+          "elapsed": 9.244774166996649,
+          "expert_bytes": 566231040,
+          "forward_seconds": 0.5095994170042104,
+          "hidden_sha256": "1029c4e9af4b32091eefa22280540f559793733998f9e4f9eda83030f26b8d33",
+          "kv_bytes": 41369600,
+          "logits_sha256": "01ce45a2dac98cb67644575a7b028666dabbcf1c8dc264c7d0d63eb80257afcb",
+          "offset": 524318,
+          "stop": true,
+          "token": 248046
+        }
+      ],
+      "visible_tokens": 5
+    }
+  ],
+  "revision": "1818a053e7a73515b84be7661dd628c4db7e375f",
+  "setup_seconds": 10.240899209005875,
+  "workers": 4
+}

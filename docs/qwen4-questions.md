@@ -2,6 +2,23 @@
 
 The station test uses distinct colors and station names. This test asks about routine train numbers in the same log. We froze the questions, source offsets and scoring keys before running the reader.
 
+## 524,288 tokens
+
+**11/14 correct answers.** The standard Qwen4 continuation and KV Rebuild agreed on all 63 predictions, including stops. Both gave three wrong cities. The cache layout preserved those predictions.
+
+| Question | Correct |
+| --- | ---: |
+| Departure or destination for a train number | 7/10 |
+| Arrival cities for two trains in order | 1/1 |
+| Recognize missing services | 2/2 |
+| Find a service color from the station | 1/1 |
+
+[Answers](../runs/qwen4/524288/cases/query.json) · [Reference](../runs/qwen4/524288/cases/reference.json) · [Scores](../runs/qwen4/524288/cases/scores.json) · [Archive audit](../runs/qwen4/524288/cases/audit.json)
+
+These 14 questions measure recall on one synthetic log. The prefix verifier ran concurrently. Use the separate [timing runs](qwen4-readers.md) for speed.
+
+## What we asked
+
 - [131,072 tokens](../runs/qwen4/probes/131072.json) · [524,288 tokens](../runs/qwen4/probes/524288.json) · [1,000,000 tokens](../runs/qwen4/probes/1000000.json)
 - **10 single records** · Pick unique train numbers at intervals from 0.1% to 99.5% of the log by character position. Alternate between departure and destination.
 - **4 controls** · Ask for two cities in order, two missing services and the color of a train given its station.
@@ -14,7 +31,7 @@ Use the [same model, environment and saved prefix](qwen4.md#repeat-on-apple-sili
 
 ```bash
 export PYTHONPATH=experiments
-N=131072
+N=524288
 P="$R/probes-$N"
 mkdir -p "$P"
 python -m qwen4_lowram.probes --model "$M" --at "$N" \
