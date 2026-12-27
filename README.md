@@ -12,6 +12,7 @@ Run long-context models on Apple Silicon with less RAM. KV Rebuild saves model s
 |---|---:|---:|---|
 | [524,288 · Native sparse](docs/qwen4-chat.md#three-chats-at-512k) | 🔴 [**34.02 GB**](docs/qwen4-readers.md#memory-at-512k) | 🟢 [**7.14 GB**](runs/qwen4/524288/chat/joint) | [**12.48 GB**](runs/qwen4/524288/chat/audit.json) on disk |
 
+- **300K document recall** · Qwen4 answered **46/50 questions correctly (92%)** at **6.70 GB peak process memory**. We reopened the same private document in a fresh chat for each question.
 - **How it works** · Qwen4 picks which past blocks and experts to use as it generates. We load those from disk without processing the entire history again.
 - **Memory** · The estimate counts the oQ4e text weights, prediction head and native cache. Both setups leave the 12.80 GB lookup table on disk. Process peaks exclude the OS file cache.
 - **Try it** · [Build the history](docs/qwen4.md#repeat-on-apple-silicon) · [Start a chat](docs/qwen4-chat.md) · [Use your own text](docs/qwen4-chat.md#chat-with-a-local-text-file)
@@ -47,8 +48,11 @@ Run long-context models on Apple Silicon with less RAM. KV Rebuild saves model s
 | Feature | Evidence | Status | Proof |
 |---|---|---|---|
 | **512K chat** | • **3 chats · 14 turns** over one saved railway log<br>• **1.42–1.82 s** median to first token per chat<br>• **7.48–8.45 tok/s** including questions and first tokens | 🟢 **771/771** token IDs, hidden rows and logit digests matched | [Timings](docs/qwen4-chat.md#three-chats-at-512k) · [Raw runs](runs/qwen4/524288/chat/joint) · [Verify](docs/qwen4.md#check-the-saved-evidence) |
+| **300K document recall** | • 25 facts asked two ways · **24/25** direct, **22/25** paraphrased<br>• **21/25** correct both ways · **25/25** at least once<br>• Median **2.62 s** reader setup, then **4.63 s** to first token | 🟢 **46/50** strict (92%)<br>**48/50** contained the requested facts (96%) | [File workflow](docs/qwen4-chat.md#chat-with-a-local-text-file) · Private test data |
 | **Cache in RAM vs. on disk** | • Same model and expert reader on 7 short questions<br>• **16.79 GB → 3.56 GB** measured peak | 🟢 **22/22** predictions matched per pass | [Comparison](docs/qwen4-readers.md#isolating-the-kv-cache) |
 | **Factual recall** | • **11/14** harder questions answered correctly<br>• Both readers gave the same three wrong cities | 🟡 Recall varies | [Questions and scores](docs/qwen4-questions.md) |
+
+**300K scoring** · We recovered the document byte for byte after about an hour of preparation. Two replies missed the fact, one omitted a unit and one added a contradiction. We scored against a withheld key. We haven’t compared these 50 answers with stock Qwen4.
 
 The three chats reused one synthetic log. [Building the 512K history](runs/qwen4/524288/chat/audit.json) took **83 minutes** once. Chat rates exclude setup and typing time. Long-reply rates count visible tokens after the first. [Check the prefix](docs/qwen4.md#what-matched).
 
