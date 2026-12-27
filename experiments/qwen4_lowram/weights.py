@@ -66,7 +66,7 @@ class Store:
                 meta = json.loads(f.read(n))
             for name, spec in meta.items():
                 if (
-                    not name.startswith("language_model.")
+                    not name.startswith(("language_model.", "mtp."))
                     or ".ngram_embedding." in name
                 ):
                     continue

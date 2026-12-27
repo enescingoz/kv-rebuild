@@ -1,0 +1,98 @@
+"""Detect invalid acceptance, missing reads and broken cross-turn rollback."""
+
+from copy import deepcopy
+from unittest import TestCase
+
+from .chat_report import summarize
+from .corpus import STOP
+from .rounds import DEMAND, MAX_KV, accepted
+from .test_chat_report import saved
+
+
+class VerificationTest(TestCase):
+    def test_reject_wrong_inputs_and_stop(self):
+        self.assertEqual(accepted(42, 42), 2)
+        self.assertEqual(accepted(0, 0), 2)
+        self.assertEqual(accepted(42, None), 1)
+        self.assertEqual(accepted(42, 43), 1)
+        for stop in STOP:
+            self.assertEqual(accepted(stop, stop), 1)
+            self.assertEqual(accepted(42, stop), 1)
+
+    def test_after_rejection_and_limit(self):
+        reference = saved("reference")
+        for name in ("a1", "a2"):
+            sample = saved("paired/" + name)
+            self.assertIs(sample["mtp"], True)
+            result = summarize(sample, reference)
+            self.assertEqual(result["matched_predictions"], 176)
+            self.assertEqual(result["verification_passes"], 93)
+            self.assertEqual(result["verified_positions"], 185)
+            self.assertEqual(result["accepted_proposals"], 66)
+            self.assertEqual(result["visible_tokens_per_pass"], 159 / 93)
+            self.assertEqual(sample["results"][3]["answer"], "KITE-742")
+            long = sample["results"][2]
+            self.assertIsNone(long["rounds"][-1]["proposal"])
+            self.assertGreater(
+                sum(sum(r["kv_bytes"]) for r in long["rounds"]),
+                sum(step["kv_bytes"] for step in long["steps"][1:]),
+            )
+            self.assertLess(result["process_gb"], 10)
+
+    def test_control_and_coding_failure(self):
+        raw = saved("paired/b1")
+        baseline = summarize(raw, saved("reference"))
+        self.assertEqual(baseline["matched_predictions"], 176)
+        self.assertEqual(raw["prefix"], 524288)
+        self.assertEqual(raw["results"][-1]["steps"][-1]["offset"], 524608)
+        self.assertEqual(round(baseline["process_gb"], 2), 6.56)
+        self.assertEqual(round(baseline["reply_decode_tok_s"], 2), 10.88)
+        self.assertEqual(round(baseline["median_first_s"], 2), 0.97)
+        control = saved("paired/coding-reference")
+        stats = summarize(saved("paired/coding"), control)
+        self.assertEqual(stats["matched_predictions"], 166)
+        failed = saved("paired/coding-drift")
+        self.assertEqual(
+            failed["results"][2]["answer"], control["results"][2]["answer"]
+        )
+        self.assertNotEqual(
+            failed["results"][3]["answer"], control["results"][3]["answer"]
+        )
+        with self.assertRaisesRegex(ValueError, "logits_sha256 on prediction 24"):
+            summarize(failed, control)
+
+    def test_invalid_round_or_read(self):
+        base = saved("paired/a1")
+        ref = saved("reference")
+        for field, value in (
+            ("proposal", -1),
+            ("proposal", 248320),
+            ("proposal", None),
+            ("kv_bytes", [MAX_KV + 8192, 8192]),
+            ("kv_bytes", [8192]),
+            ("expert_file_bytes", -1),
+            ("expert_file_bytes", 1),
+            ("expert_union_bytes", 3 * DEMAND),
+        ):
+            with self.subTest(field=field):
+                trial = deepcopy(base)
+                trial["results"][2]["rounds"][0][field] = value
+                with self.assertRaises(ValueError):
+                    summarize(trial, ref)
+        for op in ("accept", "drop", "duplicate", "unmark", "forget"):
+            with self.subTest(op=op):
+                trial = deepcopy(base)
+                row = trial["results"][2]
+                rounds = row["rounds"]
+                if op == "accept":
+                    next(x for x in rounds[:-1] if x["kept"] == 1)["kept"] = 2
+                elif op == "drop":
+                    rounds.pop()
+                elif op == "duplicate":
+                    rounds.append(rounds[-1])
+                elif op == "unmark":
+                    trial["mtp"] = False
+                else:
+                    trial["results"][3]["start"] -= 1
+                with self.assertRaises(ValueError):
+                    summarize(trial, ref)

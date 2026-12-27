@@ -56,6 +56,20 @@ Run `PYTHONPATH=experiments python -m unittest qwen4_lowram.test_chat_report` to
 
 </details>
 
+## Checking two tokens together
+
+**Use ordinary decoding for the reference path.** The optional `--mtp` mode lets Qwen4 propose a second input, checks both positions together, and discards the second output when the guess was wrong. It uses the checkpoint's own weights. We found a numerical mismatch on a separate conversation.
+
+| Same four turns at 524,288 tokens · execution order | Peak RAM | Median first token | Long reply | Reference matches |
+|---|---:|---:|---:|---:|
+| [Paired](../runs/qwen4/524288/chat/paired/a1.json) | 7.08 GB | 1.82 s | 10.19 tok/s | 176/176 |
+| [Ordinary](../runs/qwen4/524288/chat/paired/b1.json) | 6.56 GB | 0.97 s | 10.88 tok/s | 176/176 |
+| [Paired repeat](../runs/qwen4/524288/chat/paired/a2.json) | 7.19 GB | 1.63 s | 8.71 tok/s | 176/176 |
+
+- **Repeat** the four prompts above with `--index fused --expert-slots 32 --scratch-mib 384`. Add `--mtp` for the paired runs. The 10.88 tok/s result is one observation. Earlier repetitions of the same ordinary setup ranged from 3.46 to 5.80 tok/s.
+- **Work per reply** fell from 159 target passes after the first token to 93 paired passes. They checked 185 positions, including rejected ones. This did not improve wall time in these runs.
+- **Separate coding test** · [Ordinary chat](../runs/qwen4/524288/chat/paired/coding.json) matched all 166 steps in the [reference](../runs/qwen4/524288/chat/paired/coding-reference.json). The [paired attempt](../runs/qwen4/524288/chat/paired/coding-drift.json) changed the hidden and logit digests at prediction 25 of the third turn. The code text stayed the same, but the next answer changed. The [offline test](../experiments/qwen4_lowram/test_rounds.py) rejects this transcript.
+
 ## Memory options
 
 - **Default** · Keep the shared weights and block summaries in memory. Read the expert rows chosen by Qwen4 and fetch selected historical KV blocks from disk.

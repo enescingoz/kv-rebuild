@@ -65,7 +65,7 @@ class ParallelStore(Store):
         self.workers = workers
         self.embedding_bytes = 0
         self.tensors = {}
-        self.blocks = {}
+        self.blocks = ({}, {})
         self.descriptors = {}
         for f in self.files.values():
             random_access(f.fileno())
@@ -97,15 +97,20 @@ class ParallelStore(Store):
         view[1, :, :, start:] = raw(v)
         return buf
 
-    def singleton(self, path, prefix, historical, k, v, ordered, positions, length):
-        if length not in self.blocks:
+    def singleton(
+        self, path, prefix, historical, k, v, ordered, positions, length, *, panel=0
+    ):
+        # A paired call has two outstanding SDPA consumers. Avoid reusing the
+        # first row's backing memory before Metal has consumed it.
+        blocks = self.blocks[panel]
+        if length not in blocks:
             # Keep a single layout. An unusually skewed selection can require
             # more lanes than a usual 4K panel and must not accumulate.
-            self.blocks.clear()
+            blocks.clear()
             buf = mx.zeros((2, 1, 2, length, 256), dtype=mx.bfloat16)
             mx.eval(buf)
-            self.blocks[length] = (buf, raw(buf))
-        buf, view = self.blocks[length]
+            blocks[length] = (buf, raw(buf))
+        buf, view = blocks[length]
         n = 4 * len(historical)
         kv_blocks(
             self._fd(path),

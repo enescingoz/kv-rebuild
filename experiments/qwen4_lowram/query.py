@@ -79,6 +79,10 @@ def run(
         if emit is not None:
             emit(token)
         ids = [token]
+    return finish(steps, visible, started, enc, prompt, cc, paged)
+
+
+def finish(steps, visible, started, enc, prompt, cc, paged):
     answer = enc.decode(visible)
     total = time.perf_counter() - started
     after = None

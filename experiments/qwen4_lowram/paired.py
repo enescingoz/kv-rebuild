@@ -1,0 +1,169 @@
+"""Verify a Qwen4 MTP proposal and the preceding real token in a single pass.
+
+The quantized head in this checkpoint does not qualify for automatic
+batch-invariant decode. Use the runtime's row-invariant projections on the
+body, the paged expert reader, and one original output-head call per row.
+Only the target model can emit a token. Never apply these rules to prefill.
+"""
+
+import mlx.core as mx
+
+from .decode_index import _one
+from .history import LAYERS
+from .reader import SelectedCache
+from .weights import lang
+
+
+def native_head(store, target):
+    """Use the optional next-token head from these exact seven shards."""
+    from mlx import nn
+    from mlx_vlm.speculative.drafters.qwen4_exp_mtp.qwen4_exp_mtp import (
+        Qwen4ExpMTPConfig,
+        Qwen4ExpMTPDraftModel,
+    )
+
+    head = Qwen4ExpMTPDraftModel(Qwen4ExpMTPConfig.from_dict(store.cfg))
+    keys = [k for k in store.data if k.startswith("mtp.")]
+    if len(keys) != 76 or sum(store.data[k][2] for k in keys) != 510_062_208:
+        raise ValueError("Expected the original Qwen4 MTP tensors")
+    weights = head.sanitize({k: store.tensor(k) for k in keys})
+
+    def quantization(path, part):
+        if path + ".scales" not in weights:
+            return False
+        spec = store.q.get("mtp." + path, store.q)
+        return {name: spec[name] for name in ("bits", "group_size", "mode")}
+
+    nn.quantize(head, class_predicate=quantization)
+    head.load_weights(list(weights.items()), strict=True)
+    head.eval()
+    mx.eval(head.parameters())
+
+    # The bundled predicate checks the experimental model_type spelling.
+    # This pinned release calls the same text implementation qwen4_moe_text.
+    def layout(config):
+        return config.model_type, config.hidden_size, config.hc_count, config.vocab_size
+
+    expected = ("qwen4_moe_text", 2048, 4, 248320)
+    if (
+        not isinstance(target, lang.LanguageModel)
+        or layout(target.args) != expected
+        or layout(head.args) != expected
+    ):
+        raise ValueError("Incompatible Qwen4 text model and draft head")
+    head.reset(target)
+    return head
+
+
+def _attention(vf, layer, x, cache, positions, traffic):
+    """One synchronization for both selections, two distinct causal panels."""
+    if (
+        not isinstance(cache, SelectedCache)
+        or not cache.compact
+        or cache.history.io is None
+    ):
+        raise ValueError("Paired decode requires the compact parallel reader")
+    start = cache.offset
+    indexer = layer.indexer
+    projected = vf._linear(indexer.index_qk_proj, x)
+    selected = []
+    # The first query must not see a new pooled key completed by the second.
+    try:
+        for j in range(2):
+            cache.offset = start + j
+            picked = _one(
+                indexer, projected[:, j : j + 1], cache, positions[:, j : j + 1]
+            )
+            selected.append(picked.selected_blocks)
+    finally:
+        cache.offset = start
+    q, k, v = vf._linears((layer.q_proj, layer.k_proj, layer.v_proj), x)
+    q, k, v, gate, mask = layer._prepare_projected_qkv(
+        q, k, v, cache, positions, None, None
+    )
+    if mask is not None or cache.offset != start + 2:
+        raise ValueError("Unexpected paired QSA layout")
+    mx.eval(selected, k, v)
+    outputs = []
+    for j, ids in enumerate(selected):
+        cache.offset = start + j + 1
+        n = cache.offset - cache.base
+        before = cache.bytes
+        output = cache.attend(
+            None,
+            q[:, :, j : j + 1],
+            k[:, :, :n],
+            v[:, :, :n],
+            ids,
+            None,
+            {"causal": True, "block_size": 4, "scale": layer.scale, "mask": None},
+            panel=j,
+        )
+        traffic[j] += cache.bytes - before
+        outputs.append(output)
+    rows = mx.concatenate(outputs, axis=2).transpose(0, 2, 1, 3).reshape(1, 2, -1)
+    return vf._linear(layer.o_proj, rows * mx.sigmoid(gate))
+
+
+def _experts(vf, layer, x):
+    """Preserve native routing and combine both rows' expert fetches."""
+    if layer.top_k != 8 or not layer.norm_topk_prob:
+        raise ValueError("Expected normalized top-eight routing")
+    gates = mx.softmax(vf._linear(layer.gate, x), axis=-1, precise=True)
+    indices = mx.argpartition(gates, kth=-8, axis=-1)[..., -8:]
+    scores = mx.take_along_axis(gates, indices, axis=-1)
+    scores = scores / scores.sum(axis=-1, keepdims=True)
+    routed = layer.switch_mlp(x, indices)
+    shared = vf._feed_forward(layer.shared_expert, x)
+    scale = mx.sigmoid(vf._linear(layer.shared_expert_gate, x))
+    return (routed * scores[..., None]).sum(axis=-2) + scale * shared
+
+
+def _inject(branch, skip, gate):
+    return skip + (branch[..., None, :] * gate[..., None]).reshape(*skip.shape)
+
+
+def evaluate(net, cache, previous, proposal):
+    """Return both target logit rows and preserve a one-position rollback."""
+    vf = lang._QWEN4_BATCH_INVARIANT_FORWARD
+    start = cache[3].offset
+    inputs = mx.array([[previous, proposal]], dtype=mx.int32)
+    positions = mx.arange(start, start + 2, dtype=mx.int32)[None]
+    model = net.model
+    h = mx.tile(model.embed_tokens(inputs), (1, 1, net.args.hc_count))
+    traffic = [0, 0]
+    for layer, c in zip(model.layers, cache, strict=True):
+        if layer.is_linear:
+            c.start_speculation(2)
+        if "ple" in layer:
+            h = h + vf._ple(layer.ple, h, inputs, c, None)
+        mixed, skip, gate = vf._hyper_connection(layer.attn_hyper_connection, h)
+        if layer.is_linear:
+            branch = vf._gated_delta(layer.linear_attn, mixed, None, c)
+        else:
+            branch = _attention(vf, layer.self_attn, mixed, c, positions, traffic)
+        h = _inject(branch, skip, gate)
+        mixed, skip, gate = vf._hyper_connection(layer.mlp_hyper_connection, h)
+        h = _inject(_experts(vf, layer.mlp, mixed), skip, gate)
+    logits = mx.concatenate(
+        [net.lm_head(model.hyper_connection_mixer(h[:, j : j + 1])) for j in range(2)],
+        axis=1,
+    )
+    return logits, h, traffic
+
+
+def commit(cache, start, keep):
+    """Keep the real token, plus the proposal only if accepted by the target."""
+    if keep not in (1, 2) or any(cache[i].offset != start + 2 for i in LAYERS):
+        raise ValueError("Invalid paired target state")
+    for i, c in enumerate(cache):
+        if i not in LAYERS:
+            c.commit_speculation(keep)
+        elif keep == 1:
+            end = start + 1
+            length = end - c.base
+            c.keys = c.keys[:, :, :length]
+            c.values = c.values[:, :, :length]
+            c.index_keys = c.index_keys[:, :length]
+            c.index_block_keys = c.index_block_keys[:, :, : end // 4]
+            c.offset = end

@@ -75,8 +75,18 @@ def main():
         default=16,
         help="MLX allocation cache in MiB. Counts toward process footprint",
     )
+    p.add_argument(
+        "--mtp",
+        action="store_true",
+        help="Experimental paired verification. Output can differ from ordinary decoding",
+    )
     add_reader_options(p)
+    p.set_defaults(index=None)
     args = p.parse_args()
+    if args.index is None:
+        args.index = "fused" if args.mtp else "native"
+    if args.mtp and (args.index != "fused" or not args.workers):
+        p.error("--mtp needs the fused index and parallel reader")
     if not 0 <= args.scratch_mib <= 2048:
         p.error("Use 0 to 2048 MiB for scratch")
     if args.limit < 1:
@@ -97,6 +107,18 @@ def main():
         expert_slots=args.expert_slots,
     )
     try:
+        generate = run
+        extra = {}
+        if args.mtp:
+            from .paired import native_head
+            from .verified_chat import run as verified
+
+            print(
+                "Experimental MTP. A recorded session diverged from ordinary decoding.",
+                file=sys.stderr,
+            )
+            generate = verified
+            extra["draft"] = native_head(store, network)
         cache = source.new()
         previous = None
         report = {
@@ -108,6 +130,7 @@ def main():
             "checkpoint_sha256": sha(report_path(args.root, args.at).read_bytes()),
             "workers": args.workers,
             "index": args.index,
+            "mtp": args.mtp,
             "expert_slots": args.expert_slots,
             "scratch_mib": args.scratch_mib,
             "limit": args.limit,
@@ -140,7 +163,7 @@ def main():
                 before = disk_read_bytes() if args.measure else None
                 with DeviceSamples() if args.measure else nullcontext() as gpu:
                     before_forward = time.perf_counter() - submitted
-                    row = run(
+                    row = generate(
                         network,
                         store,
                         cache,
@@ -149,6 +172,7 @@ def main():
                         args.limit,
                         inputs=ids,
                         emit=stream,
+                        **extra,
                     )
                     stream.finish()
                     row["submit_to_first_s"] = before_forward + row["first_seconds"]

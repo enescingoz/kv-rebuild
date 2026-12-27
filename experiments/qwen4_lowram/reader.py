@@ -116,7 +116,7 @@ class SelectedCache(lang.QSAKVCache):
         data[1, :, :, count:] = raw(v)
         return data
 
-    def attend(self, native, q, k, v, selected, ends, options):
+    def attend(self, native, q, k, v, selected, ends, options, *, panel=0):
         if not options["causal"] or options["block_size"] != 4 or q.shape[0] != 1:
             raise ValueError("Only unpadded causal text input is supported")
         mx.eval(k, v, selected)
@@ -165,7 +165,15 @@ class SelectedCache(lang.QSAKVCache):
         positions, mask = compact_mask(ordered, self.offset, compact=self.compact)
         if direct is not None:
             buf = direct.singleton(
-                self.source, prefix, historical, k, v, ordered, positions, len(mask)
+                self.source,
+                prefix,
+                historical,
+                k,
+                v,
+                ordered,
+                positions,
+                len(mask),
+                panel=panel,
             )
         else:
             data = self._rows(historical, k, v)

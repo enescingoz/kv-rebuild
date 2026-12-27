@@ -19,6 +19,7 @@ from .history import (
     sha,
     state_path,
 )
+from .rounds import verify_rounds
 
 
 def require(ok, msg):
@@ -195,10 +196,13 @@ def compare_predictions(candidate, reference):
         session is reference.get("session", False) and (not session or not direct),
         "Mismatched session mode",
     )
+    paired = candidate.get("mtp", False)
+    require(isinstance(paired, bool) and (not paired or session), "Invalid MTP session")
     start = candidate["prefix"]
     predictions = 0
     visible = 0
     for r, c in zip(expected, actual[: len(expected)], strict=True):
+        require(("rounds" in c) == paired, "Missing or unexpected MTP accounting")
         require(r["prompt"] == c["prompt"], "Different question")
         require(
             0 < len(c["steps"]) == len(r["steps"]) <= candidate["limit"],
@@ -243,7 +247,7 @@ def compare_predictions(candidate, reference):
                 "Invalid logical KV count",
             )
             require(a["expert_bytes"] > 0, "No expert traffic recorded")
-            if candidate.get("expert_slots", 0):
+            if candidate.get("expert_slots", 0) and (not paired or not j):
                 require(
                     0 <= a["expert_file_bytes"] <= a["expert_bytes"],
                     "Invalid expert traffic",
@@ -255,6 +259,8 @@ def compare_predictions(candidate, reference):
                     )
             predictions += 1
             visible += int(not a["stop"])
+        if paired:
+            verify_rounds(c, candidate["limit"], candidate["expert_slots"])
         if session:
             start = c["steps"][-1]["offset"]
         require(
