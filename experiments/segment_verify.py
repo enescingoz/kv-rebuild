@@ -4,6 +4,7 @@ import gc
 from collections import deque
 from concurrent.futures import wait
 from contextlib import contextmanager
+from functools import partial
 from time import perf_counter
 from types import SimpleNamespace
 
@@ -14,6 +15,7 @@ from dense_archive import cache_file
 from dictionary_attention import FirstLayerTable
 from grouped_metal import finish_rows, qkv_rows
 from grouped_verify import make_tails, paths
+from live_kv import LiveRows, used_rows
 from native import DEFAULT_MODEL, LAYERS
 from packed_archive import HEAD_ROW, segment_path
 from prefetch_head import PrefetchHead
@@ -31,6 +33,24 @@ def _raw_read(path, head, n, start, buf):
     return len(buf)
 
 
+def _chunks(x):
+    # Keep each matrix projection within the tested 16-row Metal kernel.
+    return (slice(i, i + 16) for i in range(0, x.shape[0], 16))
+
+
+def _project(x, block, offsets):
+    if x.shape[0] <= 16:
+        return qkv_rows(x, block, offsets)
+    parts = [qkv_rows(x[s], block, offsets[s]) for s in _chunks(x)]
+    return tuple(mx.concatenate(group, axis=0) for group in zip(*parts, strict=True))
+
+
+def _finish(x, y, block):
+    if x.shape[0] <= 16:
+        return finish_rows(x, y, block)
+    return mx.concatenate([finish_rows(x[s], y[s], block) for s in _chunks(x)], axis=0)
+
+
 class SegmentRing:
     """Consume slots in strict layer/head/position order.
 
@@ -38,8 +58,22 @@ class SegmentRing:
     buffers and the caller synchronizes the GPU before reusing each slot.
     """
 
-    def __init__(self, archive, pool, table, ahead=3, *, tiled=False):
+    def __init__(
+        self,
+        archive,
+        pool,
+        table,
+        ahead=3,
+        *,
+        tiled=False,
+        large=False,
+        tracker=None,
+        bank=None,
+    ):
         self.feed = feed_tiles if tiled else feed
+        if large:
+            self.feed = partial(feed_tiles, single_exp=True)
+        self.tracker, self.bank = tracker, bank
         self.archive = archive
         self.pool = pool
         self.table = table
@@ -132,6 +166,8 @@ class SegmentRing:
         state = None
         for start in range(0, self.n, self.size):
             k, v = self._borrow(layer, h, start)
+            if self.tracker is not None:
+                self.tracker.collect(layer, h, start, k, v, q)
             state = self.feed(q, k, v, tk, tv, lens, state, start + self.size >= self.n)
             mx.eval(state)
             mx.synchronize()
@@ -140,14 +176,16 @@ class SegmentRing:
         return state
 
     def verify(self, model, cache, nodes):
-        path, lens = paths(nodes)
+        path, lens = paths(nodes, limit=32)
+        if self.tracker is not None:
+            self.tracker.begin()
         base = cache[0].offset - self.n
         sizes = [base + size for size in lens]
         offsets = mx.array(sizes, mx.int32) + self.n - 1
         x = model.embed_tokens(mx.array([t[0] for _, t in nodes], mx.int32))
         tails = []
         for l, (b, c) in enumerate(zip(model.layers, cache, strict=True)):
-            q, k, v = qkv_rows(x, b, offsets)
+            q, k, v = _project(x, b, offsets)
             pair = make_tails(c.tail, (k, v), path)
             tails.append(pair)
             pieces = []
@@ -156,7 +194,9 @@ class SegmentRing:
                 pieces.append(
                     self.attend(l, h, qh, pair[0][:, h], pair[1][:, h], sizes)
                 )
-            x = finish_rows(x, mx.concatenate(pieces, axis=1), b)
+            if self.tracker is not None:
+                self.tracker.apply(l, self.bank)
+            x = _finish(x, mx.concatenate(pieces, axis=1), b)
             mx.eval(x, pair)
         if self.index != len(self.parts) or self.pending:
             raise RuntimeError("Did not consume every segment")
@@ -174,6 +214,8 @@ class SegmentRing:
             for pair in tails
         ]
         mx.eval([e.tail for e in updated])
+        if self.tracker is not None:
+            self.tracker.finish()
         return scores, updated, chosen
 
 
@@ -201,7 +243,27 @@ class _LazyBlocks:
 class SegmentReader(PriorityReader):
     """Stage prompt weights, then verify with the complete model resident."""
 
-    def __init__(self, archive, pool, ids, ahead=3, *, tiled=False, pipeline=False):
+    def __init__(
+        self,
+        archive,
+        pool,
+        ids,
+        ahead=3,
+        *,
+        tiled=False,
+        pipeline=False,
+        large=False,
+        band=0,
+    ):
+        if band not in (0, 4096, 16384) or (band and not large):
+            raise ValueError(
+                "Expected a supported refresh band and a large proposal cache"
+            )
+        self.large = large
+        self.max_width = 32 if large else 16
+        self.band = band
+        self.tracker = None
+        pipeline = pipeline or large
         self.pipeline = pipeline
         self.tiled = tiled or pipeline
         if len(ids) != archive.size or not 2 <= ahead <= 8:
@@ -218,10 +280,17 @@ class SegmentReader(PriorityReader):
         model = head(DEFAULT_MODEL)
         model.layers = (decoder(DEFAULT_MODEL, i) for i in range(LAYERS))
         self.wait_s = 0.0
+        self.tracker = LiveRows(self.archive.size, self.band) if self.band else None
         if self.pipeline:
             with PrefetchHead(self.archive.size + len(ids)) as scratch:
                 ready = prepare(
-                    self.archive, model, ids, first_table=self.table, prefetch=scratch
+                    self.archive,
+                    model,
+                    ids,
+                    first_table=self.table,
+                    prefetch=scratch,
+                    factor=2 if self.large else 1,
+                    tracker=self.tracker,
                 )
         else:
             ready = prepare(self.archive, model, ids, first_table=self.table)
@@ -232,7 +301,7 @@ class SegmentReader(PriorityReader):
         return ready
 
     @contextmanager
-    def _workspace(self, capacity):
+    def _workspace(self, capacity, bank):
         # Release the prompt workspace before loading all 28 blocks. Loading
         # weights here counts against decode throughput, including at step 2.
         mx.synchronize()
@@ -251,7 +320,14 @@ class SegmentReader(PriorityReader):
                         mx.synchronize()
                         mx.clear_cache()
             ring = SegmentRing(
-                self.archive, self.pool, self.table, self.ahead, tiled=self.tiled
+                self.archive,
+                self.pool,
+                self.table,
+                self.ahead,
+                tiled=self.tiled,
+                large=self.large,
+                tracker=self.tracker,
+                bank=bank,
             )
             yield ring
         finally:
@@ -265,7 +341,11 @@ class SegmentReader(PriorityReader):
         return work.verify(self.output, cache, nodes)
 
     def generate(self, *args, **kwargs):
-        result = super().generate(*args, **kwargs)
+        try:
+            result = super().generate(*args, **kwargs)
+            refresh = self.tracker.history if self.tracker else []
+        finally:
+            self.tracker = None
         result.update(
             method="segment_tree",
             buffers=self.ahead,
@@ -278,4 +358,12 @@ class SegmentReader(PriorityReader):
             result.update(method="tiled_tree", tile_rows=TILE, lazy_weights=True)
         if self.pipeline:
             result.update(method="pipeline_tree", prompt_buffers=2)
+        if self.large:
+            result.update(
+                method="live_tree" if self.band else "large_tree",
+                band=self.band,
+                refresh=refresh,
+                fresh_rows_used=used_rows(refresh, result["rounds"]),
+                draft_rows_per_head=[131072, 65536],
+            )
         return result

@@ -71,10 +71,10 @@ def priority_sample(weights, uniform, count):
     return ids, correction
 
 
-def retained_pair(values, query, rope, layer, head):
+def retained_pair(values, query, rope, layer, head, *, factor=1):
     k, v = values
     n = k.shape[0]
-    budget = min(65536 if layer < 8 else 32768, n)
+    budget = min(factor * (65536 if layer < 8 else 32768), n)
     if n == budget:
         slots = mx.arange(n, dtype=mx.int32)
         bias = mx.zeros((n,), mx.float32)
@@ -89,7 +89,9 @@ def retained_pair(values, query, rope, layer, head):
     return pair, slots
 
 
-def prepare(archive, model, ids, *, first_table=None, prefetch=None):
+def prepare(
+    archive, model, ids, *, first_table=None, prefetch=None, factor=1, tracker=None
+):
     """Compute the complete prompt once. Copy samples before scratch reuse."""
     n = archive.size
     scratch = UnifiedHead(n + len(ids)) if prefetch is None else prefetch
@@ -112,7 +114,11 @@ def prepare(archive, model, ids, *, first_table=None, prefetch=None):
             if not layer and first_table is not None:
                 first_table.check(head, values)
             if layer:
-                pair, slots = retained_pair(values, live, b.self_attn.rope, layer, head)
+                pair, slots = retained_pair(
+                    values, live, b.self_attn.rope, layer, head, factor=factor
+                )
+                if tracker is not None:
+                    tracker.remember(layer, head, slots, pair[2])
                 signature.update(np.asarray(slots).astype("<i4").tobytes())
                 pairs.append(pair)
                 mx.synchronize()

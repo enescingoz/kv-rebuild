@@ -350,3 +350,106 @@ class VerifiedPaths(unittest.TestCase):
                         round(control["setup_s"] + baseline["first_s"], 2), 55.56
                     )
                     self.assertEqual(round(case["decode_tps"], 3), 0.642)
+
+    def check_live(self, case, baseline, packed, band=4096):
+        self.check_path(case, packed, "live_tree" if band else "large_tree")
+        for key in ("prompt_sha256", "prompt_tokens", "tokens", "scores"):
+            self.assertEqual(case[key], baseline[key])
+        self.assertEqual(case["tile_rows"], 16384)
+        self.assertEqual(case["prompt_buffers"], 2)
+        self.assertEqual(case["draft_rows_per_head"], [131072, 65536])
+        self.assertEqual(case["band"], band)
+        n = case["tokens"]
+        history = case["refresh"]
+        self.assertEqual(len(history), len(case["rounds"]) if band else 0)
+        self.assertEqual(
+            case["fresh_rows_used"],
+            sum(
+                row["outside_base"]
+                for i, row in enumerate(history[:-1])
+                if len(case["rounds"][i + 1]["nodes"]) > 1
+            ),
+        )
+        if not band:
+            return
+        layers = 7 * int(n > 131072) + 20 * int(n > 65536)
+        for row in history:
+            self.assertEqual(row["layers"], layers)
+            self.assertEqual(row["selected"], 2 * layers * ((n + band - 1) // band))
+            self.assertTrue(0 <= row["outside_base"] <= row["selected"])
+            self.assertEqual(len(bytes.fromhex(row["positions_sha256"])), 32)
+        if layers and len(history) > 1:
+            self.assertGreater(case["fresh_rows_used"], 0)
+            self.assertGreater(len({row["positions_sha256"] for row in history}), 1)
+
+    def test_wide_live(self):
+        for n in (65536, 130560, N):
+            baseline, _ = load(f"dynamic/pipeline-{n}.json")
+            report, _ = load(f"dynamic/live-{n}.json")
+            for key in ("manifest_sha256", "identity", "reference_sha256", "suite"):
+                self.assertEqual(report[key], baseline[key])
+            case = report["cases"][0]
+            self.check_live(
+                case, baseline["cases"][0], report.get("packed_bytes", n * 28672)
+            )
+            self.assertEqual(
+                (case["width"], case["fan"], case["temperature"]), (20, 2, 0.1)
+            )
+            if n == N:
+                self.assertEqual(case["fresh_rows_used"], 45084)
+                self.assertEqual(len(case["rounds"]), 3)
+                self.assertEqual(round(report["peak_bytes"] / 1e9, 2), 6.08)
+                self.assertEqual(round(case["decode_tps"], 3), 0.751)
+
+    def test_refresh_changes_following_tree_only(self):
+        fixed, _ = load(f"dynamic/large-{N}.json")
+        live, _ = load(f"dynamic/live-{N}.json")
+        pilot, _ = load(f"dynamic/large-pilot-{N}.json")
+        for key in (
+            "manifest_sha256",
+            "identity",
+            "reference_sha256",
+            "build_sha256",
+            "checked_bytes",
+            "checked_during_prompt",
+        ):
+            self.assertEqual(fixed[key], live[key])
+            self.assertEqual(fixed[key], pilot[key])
+        a, b, c = (a["cases"][0] for a in (fixed, live, pilot))
+        self.check_live(a, b, fixed["packed_bytes"], 0)
+        self.check_path(c, pilot["packed_bytes"], "pipeline_tree")
+        self.assertEqual(a["scores"], c["scores"])
+        for key in ("width", "fan", "temperature", "sample_sha256"):
+            self.assertEqual(a[key], b[key])
+            self.assertEqual(a[key], c[key])
+
+        def tree(case):
+            return [r["nodes"] for r in case["rounds"]]
+
+        self.assertEqual(tree(a), tree(c))
+        self.assertEqual(tree(a)[0], tree(b)[0])
+        self.assertNotEqual(tree(a)[1], tree(b)[1])
+        self.assertEqual(len(tree(a)), 2)
+        self.assertEqual(round(a["kv_bytes_read"] / 1e9 / STEPS, 2), 4.23)
+        self.assertEqual(round(a["decode_tps"], 3), 0.924)
+        self.assertEqual(round(c["decode_tps"], 3), 1.057)
+
+    def test_live_continuations(self):
+        x, _ = load(f"dynamic/live-boundary-{N}.json")
+        prior, _ = load(f"dynamic/tiled-boundary-{N}.json")
+        self.assertEqual(x["suite"], "boundary")
+        for key in (
+            "identity",
+            "manifest_sha256",
+            "build_sha256",
+            "reference_sha256",
+            "packed_bytes",
+        ):
+            self.assertEqual(x[key], prior[key])
+        self.assertEqual(len(x["cases"]), 4)
+        for case, orig in zip(x["cases"], prior["cases"], strict=True):
+            self.check_live(case, orig, x["packed_bytes"])
+        self.assertEqual(
+            round(median(case["decode_tps"] for case in x["cases"]), 3), 0.427
+        )
+        self.assertEqual(round(x["peak_bytes"] / 1e9, 2), 6.14)

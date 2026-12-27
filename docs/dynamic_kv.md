@@ -329,3 +329,36 @@ A separate startup check read the entire packed archive before Qwen could begin.
 - **Parity** · The same candidate paths and scores matched at all four sizes, including the [65K](../runs/dynamic/pipeline-65536.json) and [130K](../runs/dynamic/pipeline-130560.json) raw controls. Raw sessions still check files at open. Generation speed excludes the first token. Total times start at session open and exclude creating the archive and launching Python.
 
 To repeat with the same archive, use `--pipeline` in place of `--tiled` above and choose new report paths. Run `PYTHONPATH=experiments python -m unittest test_prompt_archive test_priority_results` on macOS to check the saved data and failure paths.
+
+## Refreshing historical rows while generating
+
+At 2M, the [live reader](../experiments/live_kv.py) adds newly relevant historical KV to the next proposal round. Every prediction still comes from the full verifier.
+
+| 2M code prompt | Verified positions | Full scans | KV per prediction | Peak process | Verified tokens/s |
+|---|---:|---:|---:|---:|---:|
+| [Smaller sample](../runs/dynamic/pipeline-2097152.json) | 32/32 | 5 | 7.05 GB | 4.85 GB | 0.642 |
+| [Larger sample, pilot](../runs/dynamic/large-pilot-2097152.json) | 32/32 | 3 | 4.23 GB | 6.04 GB | 1.057 |
+| [Larger sample, repeat](../runs/dynamic/large-2097152.json) | 32/32 | 3 | 4.23 GB | 5.96 GB | 0.924 |
+| [Larger sample with refresh](../runs/dynamic/live-2097152.json) | 32/32 | 4 | 5.64 GB | 6.08 GB | 0.751 |
+
+- **What changed** · The larger draft keeps up to 131,072 rows per head in layers 2–8 and 65,536 rows in the later layers. It checks up to 20 candidate nodes per scan. We tuned these choices on the code prompt. The first layer still uses all positions.
+- **What moved** · Each live scan uses the last committed token's query to select one row per 4,096 positions in each sampled head. A fresh row gets unit weight. An overlapping base sample is masked to avoid double counting. Earlier additions expire on the next refresh.
+- **What helped** · Larger samples and wider trees reduced reads. Live refresh changed the second tree after each first round released the same 15 predictions. Two updates supplied 22,518 and 22,566 selections outside the prompt sample. They cost an additional verification pass on this question. Counts include repeats across heads, layers and rounds.
+- **What matched** · The code test and [four additional prompts](../runs/dynamic/live-boundary-2097152.json) matched **160/160** greedy IDs and every corresponding BF16 hidden and logit digest. The four additional prompts reached 0.427 tokens/s median at 6.14 GB peak, with a 29.73 s median first token after setup. All five still hit stop tokens early. We continued to 32 positions to test numerical parity.
+- **Smaller controls** · All 32 predictions and logit digests matched at [65K](../runs/dynamic/live-65536.json) and [130K](../runs/dynamic/live-130560.json). At 65K the draft already holds every row. The 130K run refreshed 20 sampled layers.
+
+<details>
+<summary>Compare fixed and live proposals on the same 2M cache</summary>
+
+```bash
+cache=results/checked-4m/cache
+out=results/dynamic/live
+python experiments/priority_trial.py "$cache" 2097152 "$out/fixed.json" --large --width 20 --fan 2 --temperature 0.1
+python experiments/priority_trial.py "$cache" 2097152 "$out/live.json" --refresh-band 4096 --width 20 --fan 2 --temperature 0.1
+python experiments/priority_trial.py "$cache" 2097152 "$out/four.json" --refresh-band 4096 --width 20 --fan 2 --temperature 0.1 --boundary
+PYTHONPATH=experiments python -m unittest test_live_kv test_priority_results
+```
+
+The [tests](../experiments/test_live_kv.py) check that rejected children cannot choose rows, overlapping positions keep unit mass and refresh buffers stay bounded. They also compare the one-exponential softmax update against the original attention kernel at widths 1, 17, 20 and 32.
+
+</details>

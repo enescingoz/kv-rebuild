@@ -82,7 +82,10 @@ def trial(
     buffers=3,
     tiled=False,
     pipeline=False,
+    large=False,
+    band=0,
 ):
+    pipeline = pipeline or large
     mx.set_cache_limit(8 << 20)
     t = perf_counter()
     if n in (FIRST, LAST):
@@ -117,7 +120,14 @@ def trial(
             tape = Tape((directory / "history.qbc").read_bytes())
         tokenizer = Tokenizer.from_file(str(DEFAULT_MODEL / "tokenizer.json"))
         reader = SegmentReader(
-            archive, pool, tape.read(0, n), buffers, tiled=tiled, pipeline=pipeline
+            archive,
+            pool,
+            tape.read(0, n),
+            buffers,
+            tiled=tiled,
+            pipeline=pipeline,
+            large=large,
+            band=band,
         )
     else:
         model, tokenizer = load_qwen(DEFAULT_MODEL)
@@ -190,6 +200,17 @@ if __name__ == "__main__":
         action="store_true",
         help="Use tiled verification, overlap prompt reads and hash packed segments during the first pass",
     )
+    p.add_argument(
+        "--large",
+        action="store_true",
+        help="Use a larger pipelined draft sample with up to 32 candidate nodes",
+    )
+    p.add_argument(
+        "--refresh-band",
+        type=int,
+        choices=(4096, 16384),
+        help="Update proposals from each band of historical rows using the verified root query. Implies --large",
+    )
     p.add_argument("--buffers", type=int, choices=range(2, 9), default=3)
     p.add_argument("--boundary", action="store_true")
     p.add_argument("--control", type=Path)
@@ -221,6 +242,8 @@ if __name__ == "__main__":
             buffers=args.buffers,
             tiled=args.tiled,
             pipeline=args.pipeline,
+            large=args.large or args.refresh_band is not None,
+            band=args.refresh_band or 0,
         )
     validate(report, json.loads(ref.read_bytes()))
     report["reference_sha256"] = digest(ref)

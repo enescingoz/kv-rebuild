@@ -108,6 +108,8 @@ class BeforeRelease(unittest.TestCase):
             "Incomplete prompt checks"
         )
         reader.pipeline = True
+        reader.band = 0
+        reader.large = False
         reader.table = Mock()
         emitted = []
         with (

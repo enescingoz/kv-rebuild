@@ -115,13 +115,15 @@ def propose_tree(token, tail, predict, limit, width):
 class PriorityReader(GroupedReader):
     """Read full KV once per verification round for one greedy continuation."""
 
+    max_width = 16
+
     def __init__(self, archive, model):
         super().__init__(archive, model, layers=model.layers)
 
     def _prepare(self, ids):
         return prepare(self.archive, self.output, ids)
 
-    def _workspace(self, capacity):
+    def _workspace(self, capacity, bank):
         return PrimedHeads(capacity)
 
     def _verify(self, work, cache, nodes):
@@ -147,7 +149,7 @@ class PriorityReader(GroupedReader):
             and ids
             and steps >= 1
             and len(ids) + steps - 1 <= 512
-            and 1 <= width <= 16
+            and 1 <= width <= self.max_width
             and 1 <= fan <= 16
             and isfinite(temperature)
             and 0 < temperature <= 10
@@ -164,7 +166,7 @@ class PriorityReader(GroupedReader):
         rounds = []
         stops = set(stop_ids)
         if steps > 1 and first["token"] not in stops:
-            with self._workspace(n + len(ids) + steps - 1) as work:
+            with self._workspace(n + len(ids) + steps - 1, bank) as work:
                 while len(scores) < steps:
                     t0 = perf_counter()
                     heads = work.prime(self.archive, n)

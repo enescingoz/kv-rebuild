@@ -8,7 +8,7 @@ from grouped_metal import vector_kernels
 
 
 @lru_cache(None)
-def kernel(first, final, coalesce):
+def kernel(first, final, coalesce, single_exp):
     body = """
     const uint i=thread_position_in_grid.x;
     const uint p=thread_position_in_grid.y;
@@ -57,6 +57,17 @@ def kernel(first, final, coalesce):
           high[g]=next;
       }
     """
+    # For finite scores one of the two scale factors is always exp(0).
+    # Keep the accumulator update untouched, including its rounding order.
+    if single_exp:
+        source = source.replace(
+            "float prevScale=fast::exp(high[g]-next);",
+            "float step=fast::exp(-abs(high[g]-score));"
+            "float prevScale=score>high[g]?step:1.0f;",
+        ).replace(
+            "float newScale=fast::exp(score-next);",
+            "float newScale=score>high[g]?1.0f:step;",
+        )
     initial = (
         "acc[g]=float4(0.f);total[g]=0.f;high[g]=-FLT_MAX;"
         if first
@@ -96,7 +107,7 @@ def kernel(first, final, coalesce):
     if not first:
         inputs += ["oldacc", "oldtotal", "oldhigh"]
     return mx.fast.metal_kernel(
-        name=f"sdpa_carry_{int(first)}_{int(final)}_{int(coalesce)}",
+        name=f"sdpa_carry_{int(first)}_{int(final)}_{int(coalesce)}_{int(single_exp)}",
         input_names=inputs,
         output_names=["outacc", "outtotal", "outhigh"],
         source=body,
@@ -104,7 +115,7 @@ def kernel(first, final, coalesce):
     )
 
 
-def feed(q, k, v, tk, tv, lengths, state, final, *, coalesce=False):
+def feed(q, k, v, tk, tv, lengths, state, final, *, coalesce=False, single_exp=False):
     """Continue the stock stripe sums. Round to BF16 only on the last piece.
 
     Every nonfinal chunk starts and ends on a 64-position boundary. Each
@@ -112,7 +123,7 @@ def feed(q, k, v, tk, tv, lengths, state, final, *, coalesce=False):
     """
     w = q.shape[0]
     if not (
-        1 <= w <= 16
+        1 <= w <= 32
         and q.shape == (w, 6, 128)
         and k.shape == v.shape
         and k.ndim == 2
@@ -141,7 +152,7 @@ def feed(q, k, v, tk, tv, lengths, state, final, *, coalesce=False):
         raise ValueError("Invalid attention partials")
 
     first = state is None
-    fn = kernel(first, final, coalesce)
+    fn = kernel(first, final, coalesce, single_exp)
     args = [q, k, v, tk, tv, lengths]
     if not first:
         args.extend(state)
@@ -168,7 +179,7 @@ def feed(q, k, v, tk, tv, lengths, state, final, *, coalesce=False):
 TILE = 16_384
 
 
-def feed_tiles(q, k, v, tk, tv, lengths, state, final):
+def feed_tiles(q, k, v, tk, tv, lengths, state, final, *, single_exp=False):
     """Separate the disk read size from the GPU working set.
 
     Each tile is an independent launch. MLX evaluates the chain once per
@@ -189,5 +200,6 @@ def feed_tiles(q, k, v, tk, tv, lengths, state, final):
             state,
             final and end == k.shape[0],
             coalesce=True,
+            single_exp=single_exp,
         )
     return state

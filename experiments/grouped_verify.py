@@ -10,10 +10,10 @@ from dense_heads import GROUP
 from grouped_metal import attention_rows, check_backend, finish_rows, qkv_rows
 
 
-def paths(nodes):
+def paths(nodes, *, limit=16):
     """Each row contains only its ancestors and itself. Lengths exclude padding."""
-    if not 1 <= len(nodes) <= 16:
-        raise ValueError("Expected 1–16 candidates, including the root")
+    if limit not in (16, 32) or not 1 <= len(nodes) <= limit:
+        raise ValueError("Invalid candidate count, including the root")
     table = []
     edges = set()
     for i, (parent, ids) in enumerate(nodes):
