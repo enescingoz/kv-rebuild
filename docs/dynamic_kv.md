@@ -82,3 +82,25 @@ The [32-token reference](../runs/dynamic/reference-2097152.json) uses the same c
 python experiments/decode_reference.py results/checked-4m/cache results/dynamic/reference-2097152.json
 PYTHONPATH=experiments python -m unittest test_decode_reference
 ```
+
+### Can one scan verify two alternative guesses?
+
+[Branch verification](../experiments/branch_verify.py) ranks individual keys using the last committed input. For each KV head it copies 4,096 original rows into the draft cache, including the first and latest 64. At 2M it chooses at most one interior row per 16-position interval. Two guesses share one full scan. Each candidate has its own causal suffix. Only the path chosen by the full decoder can affect later tokens.
+
+| Prefix | Exact predictions | Scans | Peak RAM | Generation |
+|---|---:|---:|---:|---:|
+| [65,536](../runs/dynamic/branch-65536.json) | 32/32 | 17 | 3.67 GB | 4.91 tokens/s |
+| [130,560](../runs/dynamic/branch-130560.json) | 32/32 | 17 | 3.74 GB | 2.82 tokens/s |
+| [2,097,152](../runs/dynamic/branch-2097152.json) | 32/32 | 23 | 4.21 GB | 0.078 tokens/s |
+
+- All 96 greedy IDs and logit digests matched. All 32 hidden digests also matched at 2M.
+- At 2M, the verifier accepted seven first choices and two alternatives. This saved **nine scans** and cut logical KV reads from 45.12 to **32.43 GB per prediction**.
+- The run took **419.14 s** versus **348.37 s** for the longer control. Fewer reads did not make this run faster. The readers differ in staging and read-ahead, and disk load varied.
+
+```bash
+for n in 65536 130560; do
+  python experiments/branch_trial.py "results/kv-rebuild/$n-265130/session" "results/dynamic/branch-$n.json"
+done
+python experiments/branch_trial.py results/checked-4m/cache results/dynamic/branch-2097152.json --packed --layers 10
+CHECK_MODEL=1 PYTHONPATH=experiments python -m unittest test_branch_verify
+```
