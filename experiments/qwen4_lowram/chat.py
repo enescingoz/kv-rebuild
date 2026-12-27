@@ -114,7 +114,7 @@ def main():
             from .verified_chat import run as verified
 
             print(
-                "Experimental MTP. A recorded session diverged from ordinary decoding.",
+                "Experimental MTP. Equivalence is tested on a limited set of conversations.",
                 file=sys.stderr,
             )
             generate = verified

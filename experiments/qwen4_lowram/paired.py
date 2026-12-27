@@ -115,7 +115,12 @@ def _experts(vf, layer, x):
     scores = scores / scores.sum(axis=-1, keepdims=True)
     routed = layer.switch_mlp(x, indices)
     shared = vf._feed_forward(layer.shared_expert, x)
-    scale = mx.sigmoid(vf._linear(layer.shared_expert_gate, x))
+    # This scalar projection has a shape-sensitive reduction. At layer 32
+    # a single differing gate value changed 623 hidden entries on the
+    # coding control. Keep the two shared expert scales in decode order.
+    scale = mx.concatenate(
+        [layer._shared_expert_scale(x[:, j : j + 1]) for j in range(2)], axis=1
+    )
     return (routed * scores[..., None]).sum(axis=-2) + scale * shared
 
 

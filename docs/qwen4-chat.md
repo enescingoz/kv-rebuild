@@ -58,7 +58,7 @@ Run `PYTHONPATH=experiments python -m unittest qwen4_lowram.test_chat_report` to
 
 ## Checking two tokens together
 
-**Use ordinary decoding for the reference path.** The optional `--mtp` mode lets Qwen4 propose a second input, checks both positions together, and discards the second output when the guess was wrong. It uses the checkpoint's own weights. We found a numerical mismatch on a separate conversation.
+**Use ordinary decoding for the reference path.** The optional `--mtp` mode lets Qwen4 propose a second input, checks both positions together, and discards the second output when the guess was wrong. It uses the checkpoint's own weights. The first version exposed a rounding difference on a separate conversation.
 
 | Same four turns at 524,288 tokens · execution order | Peak RAM | Median first token | Long reply | Reference matches |
 |---|---:|---:|---:|---:|
@@ -69,6 +69,7 @@ Run `PYTHONPATH=experiments python -m unittest qwen4_lowram.test_chat_report` to
 - **Repeat** the four prompts above with `--index fused --expert-slots 32 --scratch-mib 384`. Add `--mtp` for the paired runs. The 10.88 tok/s result is one observation. Earlier repetitions of the same ordinary setup ranged from 3.46 to 5.80 tok/s.
 - **Work per reply** fell from 159 target passes after the first token to 93 paired passes. They checked 185 positions, including rejected ones. This did not improve wall time in these runs.
 - **Separate coding test** · [Ordinary chat](../runs/qwen4/524288/chat/paired/coding.json) matched all 166 steps in the [reference](../runs/qwen4/524288/chat/paired/coding-reference.json). The [paired attempt](../runs/qwen4/524288/chat/paired/coding-drift.json) changed the hidden and logit digests at prediction 25 of the third turn. The code text stayed the same, but the next answer changed. The [offline test](../experiments/qwen4_lowram/test_rounds.py) rejects this transcript.
+- **After the fix** · Computing the shared expert gate once per position restored [166/166 matches](../runs/qwen4/524288/chat/paired/coding-fixed.json), including every hidden and logit digest. One scalar in layer 32 had rounded differently in the paired projection. Rechecking the [handover](../runs/qwen4/524288/chat/paired/handover-fixed.json) gave 176/176 matches. That makes 342 matching steps across two conversations. Broader equivalence is still open.
 
 ## Memory options
 

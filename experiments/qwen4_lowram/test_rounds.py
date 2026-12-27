@@ -61,6 +61,19 @@ class VerificationTest(TestCase):
         with self.assertRaisesRegex(ValueError, "logits_sha256 on prediction 24"):
             summarize(failed, control)
 
+    def test_restored_gate_order_matches_the_original_control(self):
+        other = summarize(saved("paired/handover-fixed"), saved("reference"))
+        self.assertEqual(other["matched_predictions"], 176)
+        fresh = saved("paired/coding-fixed")
+        control = saved("paired/coding-reference")
+        stats = summarize(fresh, control)
+        self.assertEqual(stats["matched_predictions"], 166)
+        self.assertEqual(stats["accepted_proposals"], 61)
+        self.assertEqual(stats["verification_passes"], 66)
+        self.assertEqual(stats["reply_tokens"], 127)
+        self.assertEqual(fresh["results"][3]["answer"], control["results"][3]["answer"])
+        self.assertLess(stats["process_gb"], 10)
+
     def test_invalid_round_or_read(self):
         base = saved("paired/a1")
         ref = saved("reference")
