@@ -16,7 +16,7 @@ def _kernel():
         input_names=["query", "keys"],
         output_names=["output"],
         source="""
-    // One thread loads each pooled BF16 key. Up to two causal positions
+    // One thread loads each pooled BF16 key. Up to eight causal positions
     // reuse the same loads, with an independent FP32 reduction for each.
     uint row = thread_position_in_grid.x;
     uint N = keys_shape[2];
@@ -55,13 +55,13 @@ def dots(q, keys, *, reduce=False):
     if (
         q.ndim != 4
         or q.shape[:2] != (1, 4)
-        or q.shape[2] not in (1, 2)
+        or q.shape[2] not in range(1, 9)
         or q.shape[3] != 128
         or keys.ndim != 4
         or keys.dtype != mx.bfloat16
     ):
         raise ValueError(
-            "Expected one or two positions with four queries and BF16 pooled keys"
+            "Expected one to eight positions with four queries and BF16 pooled keys"
         )
     rows, n = q.shape[2], keys.shape[2]
     if keys.shape != (1, 1, n, 128) or not 1024 <= n <= 262144:
@@ -78,14 +78,13 @@ def dots(q, keys, *, reduce=False):
 
 
 def ranked(q, keys, start):
-    """Include complete four-token blocks only, including for row one of two."""
+    """Each query can use only its own already complete four-token blocks."""
     end = start + q.shape[2]
     if keys.shape[2] != end // 4:
         raise ValueError("Incomplete pooled history")
     scores = dots(q, keys, reduce=True)
-    if q.shape[2] == 2 and end % 4 == 0:
-        # Only the second position can use this newly completed block.
-        counts = mx.array([end // 4 - 1, end // 4], dtype=mx.int32)
+    if (start + 1) // 4 < end // 4:
+        counts = mx.arange(start + 1, end + 1, dtype=mx.int32) // 4
         scores = mx.where(
             mx.arange(end // 4)[None, None, :] < counts[None, :, None], scores, -mx.inf
         )

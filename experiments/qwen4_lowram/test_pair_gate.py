@@ -92,3 +92,72 @@ class ResidentRollbackTest(unittest.TestCase):
             self.assertEqual(caches[i].offset, 4099)
             self.assertEqual(caches[i].keys.shape[2], 3)
             self.assertEqual(caches[i].index_block_keys.shape[2], 1024)
+
+    def test_all_cuts_crossing_two_groups(self):
+        from .paired import LAYERS, SelectedCache, commit
+
+        for width in range(2, 9):
+            for keep in range(1, width + 1):
+                for start in (4096, 4097, 4098, 4099):
+                    calls = []
+                    end = start + width
+                    caches = []
+                    for i in range(40):
+                        if i in LAYERS:
+                            c = SelectedCache.__new__(SelectedCache)
+                            c.base = 4096
+                            c.offset = end
+                            c.keys = c.values = mx.zeros((1, 1, end - 4096, 1))
+                            c.index_keys = mx.zeros((1, end - 4096, 1))
+                            c.index_block_keys = mx.zeros((1, 1, end // 4, 1))
+                        else:
+                            c = SimpleNamespace(commit_speculation=calls.append)
+                        caches.append(c)
+                    for bad in (0, width + 1):
+                        with self.assertRaises(ValueError):
+                            commit(caches, start, bad, width=width)
+                    commit(caches, start, keep, width=width)
+                    self.assertEqual(calls, [keep] * 30)
+                    for i in LAYERS:
+                        c = caches[i]
+                        self.assertEqual(c.offset, start + keep)
+                        self.assertEqual(c.keys.shape[2], start + keep - 4096)
+                        self.assertEqual(c.values.shape, c.keys.shape)
+                        self.assertEqual(c.index_keys.shape[1], c.keys.shape[2])
+                        self.assertEqual(
+                            c.index_block_keys.shape[2], (start + keep) // 4
+                        )
+
+
+class BlockEvidenceTest(unittest.TestCase):
+    def test_layout(self):
+        from .block_report import layout
+
+        for n in range(2, 300):
+            passes = list(layout(n))
+            self.assertTrue(all(2 <= w <= 8 and 1 <= k <= w for w, k in passes))
+            self.assertEqual(sum(k for w, k in passes), n)
+
+    def test_references_and_negative_controls(self):
+        import json
+
+        from .block_report import REPORT, audit
+
+        report = json.loads(REPORT.read_bytes())
+        rows = list(audit(report).values())
+        self.assertEqual(sum(r["predictions"] for r in rows), 554)
+        self.assertEqual(sum(r["passes"] for r in rows), 158)
+        for k in (
+            "prediction_sha256",
+            "state_hashes_sha256",
+            "turn",
+            "anchor",
+            "predictions",
+        ):
+            with self.subTest(key=k), self.assertRaises(ValueError):
+                audit({**report, "coding": {**report["coding"], k: None}})
+        for k, bad in enumerate((3, 2, [1], 0)):
+            altered = json.loads(REPORT.read_bytes())
+            altered["handover"]["passes"][0][k] = bad
+            with self.assertRaises(ValueError):
+                audit(altered)

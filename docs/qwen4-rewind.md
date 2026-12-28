@@ -197,6 +197,32 @@ These are local control implementations on identical rows. They isolate the
 choice of which tensors to log. They do not measure those papers' servers,
 network protocol, scheduling, end-to-end throughput or model quality.
 
+## Can a rejected draft corrupt the next turn?
+
+We tried all **35 possible cuts** of two to eight target rows in each
+512K chat. A block includes the last confirmed token. Qwen checks each
+draft token against its own greedy prediction, keeps the first correction
+and discards the remaining inputs. Each query has its own causal mask.
+We share the disk read and run at most four query rows per attention call.
+A wider unsplit call changed BF16 results in a numerical control on M5.
+
+| Check | Result |
+|---|---:|
+| Token IDs, hidden rows and full logit digests vs full-cache references | 554/554 |
+| Cache comparisons after 158 commits, including 126 forced rejections | 16,116/16,116 tensors |
+| Historical KV requested by 946 target rows before sharing | 34.13 GB |
+| Historical KV fetched once per distinct block within each pass | 17.08 GB |
+| Peak process footprint across the three checks | 6.70 GB |
+
+**This is a correctness test.** We used saved continuations and injected
+errors at known positions. The read comparison includes discarded work
+on both sides. It measures logical bytes for the same 946 rows. It cannot
+predict chat speed, physical SSD traffic or the hit rate of a real drafter.
+
+[Raw checks](../runs/qwen4/research/blocks.json) · Each pass records width,
+committed rows, logical bytes per query and shared bytes. The audit binds
+the results to the stored target outputs and the single-step state trace.
+
 ## Reproduce
 
 Audit the [saved reports](../runs/qwen4/research/rewind) on CPU with Python 3.11+.
@@ -206,6 +232,7 @@ reports. Only a model rerun can check the underlying tensor comparisons.
 ```sh
 export PYTHONPATH=experiments
 python -m qwen4_lowram.rewind_report
+python -m qwen4_lowram.block_report
 python -m unittest qwen4_lowram.test_rewind qwen4_lowram.test_rewind_index
 ```
 
@@ -230,6 +257,8 @@ for name in coding handover correction; do
 done
 python -m qwen4_lowram.rewind_stage --model "$M" --root "$R" --work "$W" --output "$W/stages.json"
 python -m qwen4_lowram.rewind_report "$W"
+python -m qwen4_lowram.block_probe --model "$M" --root "$R" --work "$W" --output "$W/blocks.json"
+python -m qwen4_lowram.block_report "$W/blocks.json"
 ```
 
 The recorder checks the prompt and previous turns against the existing

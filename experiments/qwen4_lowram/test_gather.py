@@ -144,3 +144,38 @@ class LayoutTest(unittest.TestCase):
             ids[0, 0] = bad
             with self.assertRaises(OSError):
                 pair_layout(ids, end)
+
+    def test_joint_lanes_and_visibility(self):
+        from .gather import joint_layout
+
+        rng = np.random.default_rng(7189)
+        for rows in range(2, 9):
+            for start in (4096, 4097, 4098, 4099, 100257, 524288, 1048576 - rows):
+                ends = range(start + 1, start + 1 + rows)
+                ids = np.array(
+                    [rng.choice(t // 4, 512, replace=False) for t in ends], np.int32
+                )
+                blocks, dst, mask = joint_layout(ids, start + rows)
+                src = (blocks[:, None] * 4 + np.arange(4)).ravel()[: len(dst)]
+                self.assertEqual(len(set(dst)), len(dst))
+                np.testing.assert_array_equal(src % 64, dst % 64)
+                for lane in range(64):
+                    self.assertTrue(np.all(np.diff(dst[dst % 64 == lane]) > 0))
+                for i, t in enumerate(ends):
+                    want = np.sort(ids[i])
+                    if t % 4:
+                        want = np.append(want, t // 4)
+                    positions = (want[:, None] * 4 + np.arange(4)).ravel()
+                    expected = positions[positions < t]
+                    np.testing.assert_array_equal(src[mask[i, dst]], expected)
+                    self.assertEqual(mask[i].sum(), len(expected))
+        # Worst case. Every block maps to the same reduction lane.
+        ids = np.arange(8 * 512, dtype=np.int32).reshape(8, 512) * 16
+        _, _, mask = joint_layout(ids, 1048576)
+        self.assertGreaterEqual(mask.shape[1], 8 * 512 * 64)
+        ids[0, 13] = 1048576 // 4 - 1
+        with self.assertRaises(OSError):
+            joint_layout(ids, 1048576)
+        for n in (1, 9):
+            with self.assertRaises(ValueError):
+                joint_layout(np.zeros((n, 512), np.int32), 8192)

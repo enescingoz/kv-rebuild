@@ -4,7 +4,7 @@ import unittest
 
 import numpy as np
 
-from .pack import compact_mask, paired_mask
+from .pack import compact_mask
 
 try:
     import mlx.core as mx
@@ -90,15 +90,15 @@ class SelectionTest(unittest.TestCase):
             131072,
             131093,
             250001,
-            262143,
+            262142,
         )
         for n in widths:
             for ties in (False, True):
                 make = mx.ones if ties else mx.random.normal
-                k = make((1, 1, n + 1, 128), dtype=mx.bfloat16)
+                k = make((1, 1, n + 2, 128), dtype=mx.bfloat16)
                 for residue in range(4):
                     start = 4 * n + residue
-                    for rows in (1, 2):
+                    for rows in range(1, 9):
                         end = start + rows
                         q = make((1, 4, rows, 128), dtype=mx.bfloat16)
                         keys = k[:, :, : end // 4]
@@ -137,7 +137,7 @@ class SelectionTest(unittest.TestCase):
                                 )
                         cases += 1
                         total += rows * (end // 4)
-        self.assertEqual((cases, total), (208, 22417546))
+        self.assertEqual((cases, total), (832, 269014008))
         with self.assertRaisesRegex(ValueError, "Incomplete"):
             ranked(q, keys, start + 4)
 
@@ -208,20 +208,38 @@ class SelectionTest(unittest.TestCase):
                 SimpleNamespace(index_block_keys=(x + 1).astype(mx.bfloat16)),
             )
 
-    def test_joint_attention_matches_two_separate_causal_masks(self):
+    def test_joint_attention_matches_separate_causal_masks(self):
+        from .gather import joint_layout
+        from .reader import attend_panel
+
         if mx.device_info()["architecture"] != "applegpu_g17g":
             self.skipTest("lane count is specific to this M5")
         rng = np.random.default_rng(3925)
         mx.random.seed(1778)
-        for n in (4098, 16385, 65539, 65540):
+        for n, rows in (
+            (4098, 2),
+            (4101, 3),
+            (16385, 2),
+            (16386, 4),
+            (65539, 2),
+            (65540, 2),
+            (65540, 3),
+            (65540, 4),
+            (524291, 4),
+            (524297, 5),
+            (524298, 6),
+            (524295, 7),
+            (524296, 8),
+        ):
+            widths = list(range(n - rows + 1, n + 1))
             ids = np.stack(
-                [rng.choice(width // 4, 512, replace=False) for width in (n - 1, n)]
+                [rng.choice(width // 4, 512, replace=False) for width in widths]
             )
-            # Completing a block must not expose the second input to row one.
-            if n % 4 == 0 and n // 4 - 1 not in ids[1]:
-                ids[1, -1] = n // 4 - 1
-            order, pos, mask = paired_mask(ids, n)
-            q = mx.random.normal((1, 16, 2, 256), dtype=mx.bfloat16)
+            # Completing a block must not expose a later input to an earlier query.
+            if n % 4 == 0 and n // 4 - 1 not in ids[-1]:
+                ids[-1, -1] = n // 4 - 1
+            order, pos, mask = joint_layout(ids.astype(np.int32), n)
+            q = mx.random.normal((1, 16, rows, 256), dtype=mx.bfloat16)
             kv = mx.random.normal((2, 1, 2, len(pos), 256), dtype=mx.bfloat16)
 
             def attend(query, data, dst, flags):
@@ -229,6 +247,8 @@ class SelectionTest(unittest.TestCase):
                 mx.eval(buf, data)
                 np.asarray(buf)[:, :, :, dst] = np.asarray(data.view(mx.uint16))
                 buf = buf.view(mx.bfloat16)
+                if query.shape[2] > 1:
+                    return attend_panel(query, buf, 1 / 16, mx.array(flags))
                 return mx.fast.scaled_dot_product_attention(
                     query,
                     buf[0],
@@ -238,7 +258,7 @@ class SelectionTest(unittest.TestCase):
                 )
 
             expected = []
-            for j, end in enumerate((n - 1, n)):
+            for j, end in enumerate(widths):
                 blocks = np.sort(ids[j])
                 if end % 4:
                     blocks = np.append(blocks, end // 4)

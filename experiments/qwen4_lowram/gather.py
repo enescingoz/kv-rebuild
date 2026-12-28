@@ -33,8 +33,8 @@ def library():
         )
         lib = ct.CDLL(str(binary))
     ptr, size = ct.c_void_p, ct.c_size_t
-    lib.pair_layout.argtypes = [ptr, size, ptr, ptr, ptr, ptr]
-    lib.pair_layout.restype = ct.c_int
+    lib.joint_layout.argtypes = [ptr, size, size, ptr, ptr, ptr, ptr]
+    lib.joint_layout.restype = ct.c_int
     lib.kv_rows.argtypes = [ct.c_int, size, ptr, ptr, size, ptr, size, size]
     lib.expert_rows.argtypes = [ptr, ptr, ptr, ptr, size, ptr, ptr, size, size]
     lib.copy_rows.argtypes = [ptr, ptr, ptr, ptr, ptr, size, size, size, size]
@@ -178,18 +178,27 @@ class Panel:
         )
 
 
-def pair_layout(ids, end):
-    """Native equivalent of pack.paired_mask for two int32 selector rows."""
-    if ids.shape != (2, 512) or ids.dtype != np.int32 or not 4098 <= end <= 1048576:
-        raise ValueError("Invalid paired layout")
+def joint_layout(ids, end):
+    """Place up to eight queries in one panel with independent causal masks."""
+    if (
+        ids.ndim != 2
+        or ids.shape[1] != 512
+        or ids.shape[0] not in range(2, 9)
+        or ids.dtype != np.int32
+        or not 4096 + ids.shape[0] <= end <= 1048576
+    ):
+        raise ValueError("Invalid joint layout")
     ids = np.ascontiguousarray(ids)
-    blocks = np.empty(1026, np.int64)
-    pos = np.empty(4104, np.int64)
-    mask = np.empty(2 * 65664, bool)
+    rows = ids.shape[0]
+    maximum = 513 * rows
+    blocks = np.empty(maximum, np.int64)
+    pos = np.empty(maximum * 4, np.int64)
+    mask = np.empty(rows * maximum * 64, bool)
     sizes = np.empty(3, np.uint32)
     _check(
-        library().pair_layout(
+        library().joint_layout(
             ids.ctypes.data,
+            rows,
             end,
             blocks.ctypes.data,
             pos.ctypes.data,
@@ -198,4 +207,11 @@ def pair_layout(ids, end):
         )
     )
     count, tokens, length = sizes
-    return blocks[:count], pos[:tokens], mask[: 2 * int(length)].reshape(2, -1)
+    return blocks[:count], pos[:tokens], mask[: rows * int(length)].reshape(rows, -1)
+
+
+def pair_layout(ids, end):
+    """Native equivalent of pack.paired_mask for two int32 selector rows."""
+    if ids.shape != (2, 512):
+        raise ValueError("Expected exactly two queries")
+    return joint_layout(ids, end)

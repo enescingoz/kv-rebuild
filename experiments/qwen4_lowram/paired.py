@@ -1,4 +1,4 @@
-"""Verify a Qwen4 MTP proposal and the preceding real token in a single pass.
+"""Verify up to seven Qwen4 proposals and the preceding real token in a single pass.
 
 The quantized head in this checkpoint does not qualify for automatic
 batch-invariant decode. Use the runtime's row-invariant projections on the
@@ -57,7 +57,7 @@ def native_head(store, target):
 
 
 def _attention(vf, layer, x, cache, positions, traffic):
-    """Two chronological selections with separate masks over a shared KV panel."""
+    """Verify consecutive queries with separate masks over one shared KV panel."""
     if (
         not isinstance(cache, SelectedCache)
         or not cache.compact
@@ -65,13 +65,14 @@ def _attention(vf, layer, x, cache, positions, traffic):
     ):
         raise ValueError("Paired decode requires the compact parallel reader")
     start = cache.offset
+    rows = x.shape[1]
     indexer = layer.indexer
     projected = vf._linear(indexer.index_qk_proj, x)
     queries = []
     # Project each query separately, then share one pass over the pooled keys.
-    # ranked() masks the second row's newly completed block for the first.
+    # ranked() hides newly completed blocks from all earlier positions.
     try:
-        for j in range(2):
+        for j in range(rows):
             cache.offset = start + j
             query = project_row(
                 indexer, projected[:, j : j + 1], cache, positions[:, j : j + 1]
@@ -84,15 +85,15 @@ def _attention(vf, layer, x, cache, positions, traffic):
     q, k, v, gate, mask = layer._prepare_projected_qkv(
         q, k, v, cache, positions, None, None
     )
-    if mask is not None or cache.offset != start + 2:
-        raise ValueError("Unexpected paired QSA layout")
-    output = cache.attend_pair(q, k, v, selected, layer.scale, traffic)
-    rows = output.transpose(0, 2, 1, 3).reshape(1, 2, -1)
-    return vf._linear(layer.o_proj, rows * mx.sigmoid(gate))
+    if mask is not None or cache.offset != start + rows:
+        raise ValueError("Unexpected joint QSA layout")
+    output = cache.attend_joint(q, k, v, selected, layer.scale, traffic)
+    output = output.transpose(0, 2, 1, 3).reshape(1, rows, -1)
+    return vf._linear(layer.o_proj, output * mx.sigmoid(gate))
 
 
 def _experts(vf, layer, x):
-    """Preserve native routing and combine both rows' expert fetches."""
+    """Preserve native routing and combine all expert fetches."""
     if layer.top_k != 8 or not layer.norm_topk_prob:
         raise ValueError("Expected normalized top-eight routing")
     gates = mx.softmax(vf._linear(layer.gate, x), axis=-1, precise=True)
@@ -103,9 +104,9 @@ def _experts(vf, layer, x):
     shared = vf._feed_forward(layer.shared_expert, x)
     # This scalar projection has a shape-sensitive reduction. At layer 32
     # a single differing gate value changed 623 hidden entries on the
-    # coding control. Keep the two shared expert scales in decode order.
+    # coding control. Keep shared expert scales in decode order.
     scale = mx.concatenate(
-        [layer._shared_expert_scale(x[:, j : j + 1]) for j in range(2)], axis=1
+        [layer._shared_expert_scale(x[:, j : j + 1]) for j in range(x.shape[1])], axis=1
     )
     return (routed * scores[..., None]).sum(axis=-2) + scale * shared
 
@@ -120,7 +121,8 @@ def _hyper(vf, module, h):
     mix = activate(vf._linear(module.input_mix_weight_down, normed))
     mixed = mix_streams(vf._linear(module.input_mix_weight_up, mix), normed)
     projection = mx.concatenate(
-        [module.block_inject_weight(normed[:, j : j + 1]) for j in range(2)], axis=1
+        [module.block_inject_weight(normed[:, j : j + 1]) for j in range(h.shape[1])],
+        axis=1,
     )
     return mixed, h, injection_gate(projection)
 
@@ -130,24 +132,32 @@ def _inject(branch, skip, gate):
 
 
 def evaluate(net, cache, previous, proposal, *, head="split"):
-    """Return both target logit rows and preserve a one-position rollback."""
+    """Verify a single MTP proposal using the two-position path."""
+    return evaluate_block(net, cache, previous, [proposal], head=head)
+
+
+def evaluate_block(net, cache, previous, proposals, *, head="dual"):
+    """Keep each intermediate restart point until the target accepts a prefix."""
+    width = 1 + len(proposals)
+    if width not in range(2, 9):
+        raise ValueError("Expected one to seven speculative tokens")
     vf = lang._QWEN4_BATCH_INVARIANT_FORWARD
     start = cache[3].offset
-    inputs = mx.array([[previous, proposal]], dtype=mx.int32)
-    positions = mx.arange(start, start + 2, dtype=mx.int32)[None]
+    inputs = mx.array([[previous, *proposals]], dtype=mx.int32)
+    positions = mx.arange(start, start + width, dtype=mx.int32)[None]
     model = net.model
     h = mx.tile(model.embed_tokens(inputs), (1, 1, net.args.hc_count))
-    traffic = [0, 0]
+    traffic = [0] * width
     for layer, c in zip(model.layers, cache, strict=True):
         if layer.is_linear:
-            c.start_speculation(2)
+            c.start_speculation(width)
         if "ple" in layer:
             h = h + vf._ple(layer.ple, h, inputs, c, None)
         mixed, skip, gate = _hyper(vf, layer.attn_hyper_connection, h)
         if layer.is_linear:
             branch = vf._gated_delta(layer.linear_attn, mixed, None, c)
         elif not isinstance(c, SelectedCache):
-            if start + 2 < 2052:
+            if start + width < 2052:
                 branch = vf._qsa_attention(
                     layer.self_attn, mixed, c, positions, "causal"
                 )
@@ -162,7 +172,7 @@ def evaluate(net, cache, previous, proposal, *, head="split"):
                             cache=c,
                             position_ids=positions[:, j : j + 1],
                         )
-                        for j in range(2)
+                        for j in range(width)
                     ],
                     axis=1,
                 )
@@ -173,11 +183,17 @@ def evaluate(net, cache, previous, proposal, *, head="split"):
         h = _inject(_experts(vf, layer.mlp, mixed), skip, gate)
     # The final mixer is shape-sensitive as well. Preserve its per-row
     # arithmetic and share only the six-bit vocabulary read.
-    mixed = [model.hyper_connection_mixer(h[:, j : j + 1]) for j in range(2)]
+    mixed = [model.hyper_connection_mixer(h[:, j : j + 1]) for j in range(width)]
     if head == "split":
         logits = mx.concatenate([net.lm_head(row) for row in mixed], axis=1)
     elif head in {"dual", "audit"}:
-        logits = paired_logits(net.lm_head, mx.concatenate(mixed, axis=1))
+        parts = [
+            paired_logits(net.lm_head, mx.concatenate(mixed[j : j + 2], axis=1))
+            if j + 1 < width
+            else net.lm_head(mixed[j])
+            for j in range(0, width, 2)
+        ]
+        logits = parts[0] if len(parts) == 1 else mx.concatenate(parts, axis=1)
         if head == "audit":
             split = mx.concatenate([net.lm_head(row) for row in mixed], axis=1)
             if not mx.array_equal(logits.view(mx.uint16), split.view(mx.uint16)).item():
@@ -189,24 +205,28 @@ def evaluate(net, cache, previous, proposal, *, head="split"):
     return logits, h, traffic
 
 
-def commit(cache, start, keep):
-    """Keep the real token, plus the proposal only if accepted by the target."""
-    if keep not in (1, 2) or any(cache[i].offset != start + 2 for i in LAYERS):
+def commit(cache, start, keep, *, width=2):
+    """Commit only the inputs verified by the target and discard the rest."""
+    if (
+        width not in range(2, 9)
+        or not 1 <= keep <= width
+        or any(cache[i].offset != start + width for i in LAYERS)
+    ):
         raise ValueError("Invalid paired target state")
     for i, c in enumerate(cache):
         if i not in LAYERS:
             c.commit_speculation(keep)
         elif not isinstance(c, SelectedCache):
-            if keep == 1:
+            if keep < width:
                 # Native trim drops even the unchanged pooled index. Keep
                 # complete accepted groups for a possible disk spill.
                 pool, ratio = c.index_block_keys, c.index_block_ratio
-                c.trim(1)
+                c.trim(width - keep)
                 if pool is not None:
                     c.index_block_keys = pool[:, :, : c.offset // 4]
                     c.index_block_ratio = ratio
-        elif keep == 1:
-            end = start + 1
+        elif keep < width:
+            end = start + keep
             length = end - c.base
             c.keys = c.keys[:, :, :length]
             c.values = c.values[:, :, :length]

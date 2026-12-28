@@ -8,7 +8,7 @@ import mlx.core as mx
 import numpy as np
 
 from .build import get_recurrent, recurrent
-from .gather import pair_layout
+from .gather import joint_layout
 from .history import BLOCK_BYTES, KV_SHAPE, LAYERS, path_for, read_report, unpack
 from .pack import compact_mask
 from .prefill import array_from_file
@@ -67,6 +67,23 @@ class History:
         ]
 
 
+def attend_panel(q, buf, scale, mask):
+    """Reuse one historical panel while retaining the short-query SDPA reduction."""
+
+    def part(query, visible):
+        return mx.fast.scaled_dot_product_attention(
+            query, buf[0], buf[1], scale=scale, mask=visible[None, None]
+        )
+
+    if q.shape[2] <= 4:
+        return part(q, mask)
+    # Longer calls changed BF16 results on M5. Bound the number of queries,
+    # leaving the positions and reduction order within each query untouched.
+    return mx.concatenate(
+        [part(q[:, :, :4], mask[:4]), part(q[:, :, 4:], mask[4:])], axis=2
+    )
+
+
 class SelectedCache(lang.QSAKVCache):
     def __init__(self, source, layer, compact):
         super().__init__()
@@ -118,34 +135,34 @@ class SelectedCache(lang.QSAKVCache):
         data[1, :, :, count:] = raw(v)
         return data
 
-    def attend_pair(self, q, k, v, selected, scale, traffic):
-        """Read a shared historical block once even if both queries need it."""
+    def attend_joint(self, q, k, v, selected, scale, traffic):
+        """Read a shared historical block once for the entire verification pass."""
+        rows = len(traffic)
         if (
-            q.shape != (1, 16, 2, 256)
-            or selected.shape != (1, 2, 512)
+            rows not in range(2, 9)
+            or q.shape != (1, 16, rows, 256)
+            or selected.shape != (1, rows, 512)
             or not self.compact
             or self.history.io is None
         ):
-            raise ValueError("Unexpected paired QSA configuration")
+            raise ValueError("Unexpected joint QSA configuration")
         mx.eval(selected, k, v)
         ids = raw(selected)[0]
-        order, positions, mask = pair_layout(ids, self.offset)
+        order, positions, mask = joint_layout(ids, self.offset)
         prefix = self.base // 4
         self.history.pool[self.layer] = self.index_block_keys[:, :, :prefix]
         historical = order[order < prefix]
         buf = self.history.io.singleton(
             self.source, prefix, historical, k, v, order, positions, mask.shape[1]
         )
-        for j in range(2):
+        for j in range(rows):
             demand = int(np.count_nonzero(ids[j] < prefix)) * BLOCK_BYTES
             traffic[j] += demand
             self.bytes += demand
         self.union_bytes += len(historical) * BLOCK_BYTES
-        self.calls += 2
+        self.calls += rows
         self.max_span = max(self.max_span, mask.shape[1])
-        return mx.fast.scaled_dot_product_attention(
-            q, buf[0], buf[1], scale=scale, mask=mx.array(mask)[None, None]
-        )
+        return attend_panel(q, buf, scale, mx.array(mask))
 
     def attend(self, native, q, k, v, selected, ends, options):
         if not options["causal"] or options["block_size"] != 4 or q.shape[0] != 1:
