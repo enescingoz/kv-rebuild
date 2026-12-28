@@ -11,6 +11,7 @@ import os
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import mlx.core as mx
 from mlx import nn
@@ -20,13 +21,27 @@ from mlx_vlm.models.qwen3_5.gated_delta import gated_delta_update
 from .corpus import LIMIT
 from .history import LAYERS, report_path, sha
 from .reader import SelectedCache
-from .weights import REVISION, empty_cache
+from .weights import REVISION, empty_cache, lang
 
 GDN = tuple(i for i in range(40) if i not in LAYERS)
 TILE = 8
 
 
+def load_transition(st, i):
+    """Skip expert, attention, PLE, embedding, mixer and readout weights."""
+    layer = lang.Qwen4ExpGatedDeltaNet(st.c)
+    prefix = f"model.layers.{i}.linear_attn."
+    core = SimpleNamespace()
+    for name in ("in_proj_qkv", "in_proj_a", "in_proj_b", "conv1d"):
+        setattr(core, name, st.component(prefix + name, getattr(layer, name)))
+    for name in ("A_log", "dt_bias"):
+        setattr(core, name, st.tensor("language_model." + prefix + name))
+    return core
+
+
 def checkpoint_id(history):
+    if history is None:
+        return sha(b"qwen4-rewind-empty-v1")
     return sha(report_path(history.root, history.n).read_bytes())
 
 
@@ -78,9 +93,10 @@ class Recorder:
     """One append per consumed token. The last prediction is still pending."""
 
     def __init__(self, cache, suffix_ids, pending):
-        self.history = cache[3].history
+        self.history = getattr(cache[3], "history", None)
+        self.prefix = self.history.n if self.history is not None else 0
         self.anchor = cache[3].offset
-        if self.anchor != self.history.n + len(suffix_ids) or not suffix_ids:
+        if self.anchor != self.prefix + len(suffix_ids) or not suffix_ids:
             raise ValueError("Expected complete prompt suffix after the saved prefix")
         self.ids = [*suffix_ids, pending]
         self.windows = []
@@ -114,21 +130,37 @@ class Recorder:
 
     def finish(self, cache):
         n = len(self.windows)
-        if not n or any(len(rows) != n for rows in self.rows.values()):
+        if any(len(rows) != n for rows in self.rows.values()):
             raise ValueError("Missing GDN rows")
         tensors = dict(self.initial)
         tensors["ids"] = mx.array(self.ids, dtype=mx.int32)
-        tensors["ple"] = mx.concatenate(self.windows, axis=1)
+        tensors["ple"] = (
+            mx.concatenate(self.windows, axis=1)
+            if n
+            else mx.zeros((1, 0, 8192), mx.bfloat16)
+        )
         for i, rows in self.rows.items():
-            tensors[f"x.{i}"] = mx.concatenate(rows, axis=1)
+            tensors[f"x.{i}"] = (
+                mx.concatenate(rows, axis=1)
+                if n
+                else mx.zeros((1, 0, 2048), mx.bfloat16)
+            )
         for i in LAYERS:
             c = cache[i]
-            if c.history is not self.history or c.offset != self.anchor + n:
+            if (
+                getattr(c, "history", None) is not self.history
+                or c.offset != self.anchor + n
+            ):
                 raise ValueError("Mixed histories or incomplete sparse layer")
-            tensors[f"k.{i}"] = c.keys
-            tensors[f"v.{i}"] = c.values
+            # Resident KV arrays can include uncommitted capacity.
+            width = c.offset - self.prefix
+            tensors[f"k.{i}"] = c.keys[:, :, :width]
+            tensors[f"v.{i}"] = c.values[:, :, :width]
             tensors[f"index.{i}"] = c.index_keys
-            tensors[f"pool.{i}"] = c.index_block_keys[:, :, c.base // 4 :]
+            if self.history is None:
+                tensors[f"positions.{i}"] = c.index_position_ids
+            else:
+                tensors[f"pool.{i}"] = c.index_block_keys[:, :, c.base // 4 :]
         return Tape(self.history, self.anchor, tensors)
 
 
@@ -143,11 +175,11 @@ class Tape:
             or os.environ.get("MLX_SDPA_BLOCKS", "0") not in ("0", "64")
         ):
             raise ValueError("Rewind verified only on M5 and MLX 0.32.5")
-        self.prefix = history.n
+        self.prefix = history.n if history is not None else 0
         self.length = tensors["ids"].size - 1 - (anchor - self.prefix)
         n = self.length
         width = anchor - self.prefix + n
-        if not self.prefix < anchor < anchor + n <= LIMIT or self.prefix % 4:
+        if not self.prefix < anchor <= anchor + n <= LIMIT or self.prefix % 4:
             raise ValueError("Invalid rewind range")
         shapes = {"ids": ((width + 1,), mx.int32), "ple": ((1, n, 8192), mx.bfloat16)}
         for i in GDN:
@@ -160,7 +192,10 @@ class Tape:
             for kind in ("k", "v"):
                 shapes[f"{kind}.{i}"] = ((1, 2, width, 256), mx.bfloat16)
             shapes[f"index.{i}"] = ((1, width, 128), mx.bfloat16)
-            shapes[f"pool.{i}"] = ((1, 1, width // 4, 128), mx.bfloat16)
+            if self.history is None:
+                shapes[f"positions.{i}"] = ((1, width), mx.int32)
+            else:
+                shapes[f"pool.{i}"] = ((1, 1, width // 4, 128), mx.bfloat16)
         if {k: (x.shape, x.dtype) for k, x in tensors.items()} != shapes:
             raise ValueError("Missing or invalid rewind tensors")
         mx.eval(tensors)
@@ -203,8 +238,8 @@ class Tape:
             raise ValueError("Rewind tape belongs to another checkpoint or format")
         return cls(history, int(meta["anchor"]), tensors)
 
-    def restore(self, net, steps, *, project=_project):
-        """Return independent cache objects and the unconsumed next input."""
+    def _recurrent(self, steps, layer_at, project, *, staged=False):
+        """Recover just the recurrent rows. A staged call releases each layer."""
         if type(steps) is not int or not 0 <= steps <= self.length:
             raise ValueError("Position outside the recorded reply")
         d = self.tensors
@@ -214,12 +249,14 @@ class Tape:
             window, state = d[f"anchor.{i}.0"], d[f"anchor.{i}.1"]
             if steps:
                 window, state = transition(
-                    net.model.layers[i].linear_attn,
+                    layer_at(i),
                     d[f"x.{i}"][:, :steps],
                     window,
                     state,
                     project=project,
                 )
+            if staged:
+                mx.eval(window, state)
             result[i][0], result[i][1] = window, state
         result[1][2] = mx.concatenate([d["anchor.1.2"], d["ple"][:, :steps]], axis=1)[
             :, -9:
@@ -228,7 +265,44 @@ class Tape:
             [d["anchor.1.3"], d["ids"][None, width - steps : width].astype(mx.int64)],
             axis=1,
         )[:, -2:]
+        return result, width
+
+    def cut(self, store, steps):
+        """Produce a single-point file without opening any experts or KV pages."""
+        cc, width = self._recurrent(
+            steps, lambda i: load_transition(store, i), _project, staged=True
+        )
+        old = self.tensors
+        tensors = {f"anchor.{i}.{j}": x for i in GDN for j, x in enumerate(cc[i].cache)}
+        tensors["ids"] = old["ids"][: width + 1]
+        tensors["ple"] = old["ple"][:, :0]
+        for i in GDN:
+            tensors[f"x.{i}"] = old[f"x.{i}"][:, :0]
         for i in LAYERS:
+            for kind in ("k", "v"):
+                tensors[f"{kind}.{i}"] = old[f"{kind}.{i}"][:, :, :width]
+            tensors[f"index.{i}"] = old[f"index.{i}"][:, :width]
+            if self.history is None:
+                tensors[f"positions.{i}"] = old[f"positions.{i}"][:, :width]
+            else:
+                tensors[f"pool.{i}"] = old[f"pool.{i}"][:, :, : width // 4]
+        return Tape(self.history, self.prefix + width, tensors)
+
+    def restore(self, net, steps, *, project=_project):
+        """Return independent cache objects and the unconsumed next input."""
+        result, width = self._recurrent(
+            steps, lambda i: net.model.layers[i].linear_attn, project
+        )
+        d = self.tensors
+        for i in LAYERS:
+            if self.history is None:
+                result[i].state = (
+                    d[f"k.{i}"][:, :, :width],
+                    d[f"v.{i}"][:, :, :width],
+                    d[f"index.{i}"][:, :width],
+                    d[f"positions.{i}"][:, :width],
+                )
+                continue
             c = result[i] = SelectedCache(self.history, i, compact=True)
             c.keys, c.values = (d[f"{kind}.{i}"][:, :, :width] for kind in ("k", "v"))
             c.index_keys = d[f"index.{i}"][:, :width]

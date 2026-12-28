@@ -26,6 +26,60 @@ This measures state recovery. Generating a new answer still runs Qwen.
   60 matrix and convolution tensors at each endpoint. Replaying known tokens
   in groups of 32 through Qwen changed 101 of the 102 tensors in every case.
 
+## Try a fork
+
+Use the [tested Apple Silicon environment](qwen4.md#repeat-on-apple-silicon).
+A short fresh chat needs no prepared context. Files in `W` contain recoverable
+text and model state. Keep them private.
+
+```bash
+export PYTHONPATH=experiments
+M="$HOME/models/Qwen4-35B-A3B-oQ4e-mtp"
+W=$(mktemp -d)
+rewind_reply() { python -m qwen4_lowram.rewind_chat --model "$M" "$@"; }
+
+rewind_reply --prompt "Tell me a story in 100 words about a late train in a thunderstorm." \
+  --limit 64 --output "$W/story"
+rewind_reply --from "$W/story" --after 23 --limit 20
+rewind_reply --from "$W/story" --after 23 --replace " However, suddenly" --limit 20
+rewind_reply --from "$W/story" --after 23 --export-live --output "$W/branch"
+python -m qwen4_lowram.live --model "$M" --root "$W/branch"
+```
+
+- `--after 23` restores the state after 23 generated IDs. The next ID has
+  been predicted but has no KV yet. Continue to display and consume it once,
+  replace it, or use `--prompt` to ask a follow-up that includes it.
+- Pass a new `--output` directory to save a child reply. The parent stays
+  unchanged. An exported live session keeps only the chosen position and
+  can grow in the [ordinary terminal](qwen4-live.md). Fresh recordings stay
+  below the 4,096-position disk transition. Each framed prompt can use
+  at most 2,048 tokens.
+- To work after a prepared prefix, add `--root "$R" --at 524288` to each
+  rewind command. Use `--extract` in place of `--export-live`. The extracted
+  point opens with `--from "$W/branch" --after 0` and the same prefix.
+  It contains no later reply tokens. The shared prefix stays in place.
+- Only ordinary greedy decode is recorded. The rewind tool uses its own
+  file format. It cannot retroactively recover an unrecorded reply.
+
+## Export without loading the whole model
+
+We reopened each recording, rebuilt its midpoint one recurrent layer at a
+time and wrote a single position to a new file. The exporter read **540.92 MB**
+of weights, no expert tensors and no historical attention pages. A separate
+process used the exported file and original prefix to generate eight steps.
+
+| Reply | Consumed IDs | Export time | Export peak | Exported file | Next predictions |
+|---|---:|---:|---:|---:|---:|
+| Coding | 63 | 480 ms | 365 MB | 69.47 MB | 8/8 |
+| Handover | 79 | 668 ms | 373 MB | 69.50 MB | 8/8 |
+| Correction | 134 | 882 ms | 411 MB | 74.97 MB | 8/8 |
+
+[Raw export results](../runs/qwen4/research/rewind/stages.json) · One run
+per reply, including opening the source file, staging weights, restoring the
+state and saving it. Excludes Python startup. Export peaks cover only the
+export process. Continuing a chat still requires the model. These checks
+repeat a subset of the 557 positions above.
+
 ## Recovery cost
 
 | Reply | Positions | File | Restore | Known tokens one by one | Groups of 32, different state |
@@ -135,6 +189,7 @@ for name in coding handover correction; do
   python -m qwen4_lowram.rewind_controls "${args[@]}" --output "$W/$name-control.json"
   python -m qwen4_lowram.rewind_layouts "${args[@]}" --output "$W/$name-layout.json"
 done
+python -m qwen4_lowram.rewind_stage --model "$M" --root "$R" --work "$W" --output "$W/stages.json"
 python -m qwen4_lowram.rewind_report "$W"
 ```
 

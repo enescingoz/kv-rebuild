@@ -20,6 +20,12 @@ python -m qwen4_lowram.live --model "$M" --root .local-artifacts/chat-one
 - Use `--context 100000` to cap the combined history, prompt and reply budget at 100,000 tokens. This does not populate the history.
 - Keep the directory private. It contains recoverable tokens and model state in plaintext. Only one process can use a session at a time.
 
+## Rewind a recorded answer
+
+[Record and fork a reply](qwen4-rewind.md#try-a-fork) in a separate directory.
+Use `--export-live` to start a new terminal conversation from an earlier token.
+The original chat stays intact.
+
 ## Send a long message
 
 - Copy text including your question, then type `/paste` and press Enter. This reads the macOS clipboard once. Avoid pasting multiline text directly into a line-oriented terminal.

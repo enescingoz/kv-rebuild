@@ -1,0 +1,83 @@
+{
+  "coding": {
+    "case": "coding",
+    "continuation": {
+      "generation_seconds": 2.6577282499929424,
+      "open_and_restore_seconds": 0.09687616600422189,
+      "peak_bytes": 5614542024,
+      "prediction_sha256": "ea23a7424bf4feaa8e1fd4361d38d804df9ab73497aa62b9b49b4bd6f5e5e647",
+      "predictions": 8,
+      "start": 524497
+    },
+    "cut": 63,
+    "extract": {
+      "anchor": 524496,
+      "file_bytes": 69474138,
+      "open_seconds": 0.07622891600476578,
+      "peak_bytes": 365478944,
+      "restore_seconds": 0.34289233398158103,
+      "save_seconds": 0.06102579101570882,
+      "weight_bytes": 540921600
+    },
+    "payload_bytes": 69462868,
+    "state_hashes_sha256": "eb118a25f55bd056887e5f761df8a8994c3ed01ac8f8d7d0a396107272943e41",
+    "steps": 127,
+    "stored_ids": 209,
+    "tape_sha256": "fa96c256c8f706e790e678a9ef36ca3101fd8310664ef69f15a353aa9354f91c",
+    "tensors_matched": 102
+  },
+  "correction": {
+    "case": "correction",
+    "continuation": {
+      "generation_seconds": 3.106955042021582,
+      "open_and_restore_seconds": 0.13082770799519494,
+      "peak_bytes": 5630041264,
+      "prediction_sha256": "d1adaec5d8dcf6c519353f13dc169e307398ec7023f71b2bde8d657cb88adca7",
+      "predictions": 8,
+      "start": 524729
+    },
+    "cut": 134,
+    "extract": {
+      "anchor": 524728,
+      "file_bytes": 74968836,
+      "open_seconds": 0.15313570798025467,
+      "peak_bytes": 410911800,
+      "restore_seconds": 0.6253671669983305,
+      "save_seconds": 0.10392845800379291,
+      "weight_bytes": 540921600
+    },
+    "payload_bytes": 74957556,
+    "state_hashes_sha256": "ab40b7186fe81189798562f0b882c4cdeb459c1909c5388dd191c451b3922829",
+    "steps": 268,
+    "stored_ids": 441,
+    "tape_sha256": "b5fe6b248995cc505723f5d16ad811c6f2828ba088a3959ca5f6931a82e7146a",
+    "tensors_matched": 102
+  },
+  "handover": {
+    "case": "handover",
+    "continuation": {
+      "generation_seconds": 2.861798790981993,
+      "open_and_restore_seconds": 0.12167820901959203,
+      "peak_bytes": 5611117288,
+      "prediction_sha256": "e3ee0d1a42c6c14d8e82e83eff3e787130b1c959809e9fa137248979dc4a94be",
+      "predictions": 8,
+      "start": 524498
+    },
+    "cut": 79,
+    "extract": {
+      "anchor": 524497,
+      "file_bytes": 69497182,
+      "open_seconds": 0.10665120801422745,
+      "peak_bytes": 372573216,
+      "restore_seconds": 0.47811699999147095,
+      "save_seconds": 0.08319116701022722,
+      "weight_bytes": 540921600
+    },
+    "payload_bytes": 69485912,
+    "state_hashes_sha256": "4d843ea02ae042fb337f61d1ffcef40acb1c5949928401def94c760b23288ccb",
+    "steps": 159,
+    "stored_ids": 210,
+    "tape_sha256": "34ed076522cb3b6f62143a36ba9f2731e7fed3eb76e94c6f5d80d2801c529677",
+    "tensors_matched": 102
+  }
+}

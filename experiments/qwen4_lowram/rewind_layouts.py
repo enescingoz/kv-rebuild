@@ -21,21 +21,9 @@ from mlx_vlm.models.qwen3_5.gated_delta import _compute_g_beta, gated_delta_kern
 from footprint import peak_bytes
 
 from .history import save_json, sha
-from .rewind import GDN, Tape, _project, transition
+from .rewind import GDN, Tape, _project, load_transition, transition
 from .rewind_report import REFERENCES, ROOT
-from .weights import Store, digest, lang
-
-
-def load_transition(st, i):
-    """Skip expert, attention, PLE, embedding, mixer and readout weights."""
-    layer = lang.Qwen4ExpGatedDeltaNet(st.c)
-    prefix = f"model.layers.{i}.linear_attn."
-    core = SimpleNamespace()
-    for name in ("in_proj_qkv", "in_proj_a", "in_proj_b", "conv1d"):
-        setattr(core, name, st.component(prefix + name, getattr(layer, name)))
-    for name in ("A_log", "dt_bias"):
-        setattr(core, name, st.tensor("language_model." + prefix + name))
-    return core
+from .weights import Store, digest
 
 
 def project_log(layer, x, initial):

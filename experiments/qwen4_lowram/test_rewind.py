@@ -1,13 +1,22 @@
 """Evidence, numerical and file-boundary tests for Qwen4 reply rewind."""
 
+import contextlib
 import copy
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from .rewind_report import ROOT, audit, audit_controls, audit_layouts, suite
+from .rewind_report import (
+    ROOT,
+    audit,
+    audit_controls,
+    audit_layouts,
+    audit_stage,
+    suite,
+)
 
 try:
     import mlx.core as mx
@@ -36,6 +45,17 @@ class RewindEvidenceTest(unittest.TestCase):
         self.assertEqual(sum(r["branch_checks"] for r in rows), 24)
         self.assertTrue(all(r["batch32_changed"] == 101 for r in rows))
         self.assertTrue(all(r["input_log_bytes_per_step"] == 122880 for r in rows))
+
+    def test_export(self):
+        rows = list(suite(EVIDENCE))
+        self.assertEqual(sum(r["export_checks"] for r in rows), 24)
+        stage = json.loads((EVIDENCE / "stages.json").read_bytes())["coding"]
+        for k in ("stored_ids", "cut", "payload_bytes", "tensors_matched"):
+            with self.subTest(k=k), self.assertRaises(ValueError):
+                audit_stage(self.report, {**stage, k: stage[k] + 1})
+        stage["continuation"]["prediction_sha256"] = "a" * 64
+        with self.assertRaises(ValueError):
+            audit_stage(self.report, stage)
 
     def test_wrong_evidence(self):
         for key in (
@@ -98,6 +118,48 @@ class RewindEvidenceTest(unittest.TestCase):
 
 @unittest.skipIf(mx is None, "Requires pinned Qwen4 MLX runtime")
 class RewindRuntimeTest(unittest.TestCase):
+    def test_pending_exactly_once(self):
+        from .rewind_chat import branch_inputs
+
+        tape = SimpleNamespace(
+            ids=[60, 1, 2, 3, 4, 248046], anchor=4098, prefix=4096, length=3
+        )
+        enc = SimpleNamespace(encode_ordinary=lambda s: [12, 18] if s else [])
+        self.assertEqual(branch_inputs(tape, 1, enc, None, None), ([60, 1, 2], [3]))
+        self.assertEqual(
+            branch_inputs(tape, 1, enc, None, "new"), ([60, 1, 2], [12, 18])
+        )
+        self.assertEqual(
+            branch_inputs(tape, 1, enc, "another", None)[1][:2], [3, 248046]
+        )
+        self.assertEqual(branch_inputs(tape, 3, enc, "another", None)[1][0], 248046)
+        with self.assertRaisesRegex(ValueError, "Reply ended"):
+            branch_inputs(tape, 3, enc, None, None)
+        with self.assertRaisesRegex(ValueError, "Empty"):
+            branch_inputs(tape, 2, enc, None, "")
+        with self.assertRaisesRegex(ValueError, "existing"):
+            branch_inputs(tape, 4, enc, None, None)
+
+    def test_cli_boundaries(self):
+        from .rewind_chat import parse
+
+        base = ["--model", "M", "--from", "old", "--after", "0"]
+        self.assertEqual(parse(base).after, 0)
+        for args in (
+            ["--output", "."],
+            ["--export-live"],
+            ["--at", "131072"],
+            ["--root", "P", "--at", "524288", "--output", "new", "--export-live"],
+            ["--prompt", "p", "--replace", "r"],
+            ["--limit", "0"],
+        ):
+            with (
+                self.subTest(args=args),
+                contextlib.redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit),
+            ):
+                parse(base + args)
+
     def test_bad_digest_before_load(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = Path(tmp) / "bad"

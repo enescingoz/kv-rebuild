@@ -261,13 +261,70 @@ def audit_layouts(report, layout):
     }
 
 
+def audit_stage(report, stage):
+    audit(report)
+    _bound(report, stage)
+    ref = json.loads((ROOT / REFERENCES[report["case"]]).read_bytes())
+    steps = ref["results"][report["turn"]]["steps"]
+    cut = report["steps"] // 2
+    offset = steps[cut]["offset"]
+    width = offset - ref["prefix"]
+    size = sum(payload(0, width).values())
+    data = stage["extract"]
+    _check(
+        stage["cut"] == cut
+        and stage["tensors_matched"] == 102
+        and stage["stored_ids"] == width + 1
+        and stage["payload_bytes"] == size
+        and data["anchor"] == offset
+        and data["weight_bytes"] == 30 * 18030720
+        and 0 < data["file_bytes"] - size < 65536,
+        "Incorrect extracted state size or offset",
+    )
+    reply = stage["continuation"]
+    _check(
+        reply["predictions"] == 8
+        and reply["start"] == offset + 1
+        and reply["prediction_sha256"] == prediction_hash(steps[cut + 1 : cut + 9]),
+        "Wrong extracted predictions",
+    )
+    times = [data[k] for k in ("open_seconds", "restore_seconds", "save_seconds")]
+    _check(
+        all(
+            _positive(t)
+            for t in times
+            + [
+                data["peak_bytes"],
+                reply["peak_bytes"],
+                reply["open_and_restore_seconds"],
+                reply["generation_seconds"],
+            ]
+        ),
+        "Bad stage measurement",
+    )
+    return {
+        "export_ms": round(sum(times) * 1000, 1),
+        "export_peak_mb": round(data["peak_bytes"] / 1e6, 2),
+        "export_checks": reply["predictions"],
+    }
+
+
 def suite(directory):
+    path = Path(directory) / "stages.json"
+    stages = json.loads(path.read_bytes()) if path.exists() else None
+    if stages is not None:
+        _check(set(stages) == set(REFERENCES), "Missing extraction reports")
     for case in REFERENCES:
         report, control, layout = (
             json.loads((Path(directory) / f"{case}-{suffix}.json").read_bytes())
             for suffix in ("report", "control", "layout")
         )
-        yield {**audit_controls(report, control), **audit_layouts(report, layout)}
+        exports = audit_stage(report, stages[case]) if stages is not None else {}
+        yield {
+            **audit_controls(report, control),
+            **audit_layouts(report, layout),
+            **exports,
+        }
 
 
 if __name__ == "__main__":
