@@ -1,0 +1,3 @@
+{"n": 4096, "edit": null, "same_logits": true, "changed_rows_and_first": [[0, null], [0, null], [0, null], [0, null], [0, null], [0, null], [0, null], [0, null], [0, null], [0, null]], "changed_recurrent": 0}
+{"n": 4096, "edit": 512, "same_logits": false, "changed_rows_and_first": [[3584, 512], [3584, 512], [3584, 512], [3584, 512], [3584, 512], [3584, 512], [3584, 512], [3584, 512], [3584, 512], [3584, 512]], "changed_recurrent": 30}
+{"n": 4096, "edit": 4064, "same_logits": false, "changed_rows_and_first": [[32, 4064], [32, 4064], [32, 4064], [32, 4064], [32, 4064], [32, 4064], [32, 4064], [32, 4064], [32, 4064], [32, 4064]], "changed_recurrent": 30}
