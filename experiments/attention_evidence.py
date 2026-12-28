@@ -431,7 +431,8 @@ def metrics(records):
         "attempts": len(records),
         "incomplete": [name for name, record in records.items() if not record],
         "observed_peak_bytes": max((r["peak_bytes"] for r in known), default=None),
-        "recorded_real_s": sum(r["real_s"] for r in known),
+        # Keep published timing totals identical across Python 3.11 and 3.12.
+        "recorded_real_s": math.fsum(r["real_s"] for r in known),
     }
 
 

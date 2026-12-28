@@ -6,18 +6,20 @@ Run long-context models on Apple Silicon with less RAM. KV Rebuild saves model s
 
 ## Qwen4-35B-A3B
 
-> We chatted with **Qwen4 over 524,288 tokens** on a 32 GB M5 MacBook Air. Long replies ran at **10.04–11.38 tokens/s** with **7.14 GB peak process memory**. All **771 predictions** across three chats matched Qwen4’s full-cache reference bit for bit.
+> We ran Qwen4 with a **prepared 524,288-token history** on a 32 GB M5 MacBook Air. Long replies ran at **10.04–11.38 tokens/s** with **7.14 GB peak process memory**. All **771 predictions** across three chats matched Qwen4’s full-cache reference bit for bit.
 
 | Tokens · attention | Weights + cache in RAM (est.) | KV Rebuild peak RAM | Context storage |
 |---|---:|---:|---|
 | [524,288 · Native sparse](docs/qwen4-chat.md#three-chats-at-512k) | 🔴 [**34.02 GB**](docs/qwen4-readers.md#memory-at-512k) | 🟢 [**7.14 GB**](runs/qwen4/524288/chat/joint) | [**12.48 GB**](runs/qwen4/524288/chat/audit.json) on disk |
 
+- **Live chat** · Start empty. Type a question, use `/paste` or load a file with `/file`. Each completed turn saves automatically, so you can resume without reprocessing the conversation.
+- **[Rewind a recorded reply](docs/qwen4-rewind.md#try-a-fork)** · Pick a token and try a different continuation. The recording tool keeps the original reply intact.
 - ⬇️ **RAM at 512K** · **34.02 GB** estimated for resident weights and cache → **7.14 GB** measured peak for the chat process.
-- ⬆️ **Upfront cost** · Preparing the saved context took **about 1 hour for 300K** and **83 minutes for 512K**. Reopening the 300K context took **2.62 seconds** median inside the reader.
+- ⬆️ **Upfront cost** · Qwen4 still has to process new text. Preparing a reusable history took **about 1 hour for 300K** and **83 minutes for 512K**. The 300K history reopened in **2.62 seconds** (median).
 - **300K document recall** · Qwen4 answered **46/50 questions correctly (92%)** at **6.70 GB peak process memory**. We reopened the same private document in a fresh chat for each question.
-- **How it works** · Qwen4 picks which past blocks and experts to use as it generates. We load those from disk without processing the entire history again.
+- **How it works** · As Qwen4 generates a reply, it selects past KV blocks and model experts. KV Rebuild loads them from disk on demand.
 - **Memory** · The estimate counts the oQ4e text weights, prediction head and native cache. Both setups leave the 12.80 GB lookup table on disk. Process peaks exclude the OS file cache.
-- **Try it** · [Build the history](docs/qwen4.md#repeat-on-apple-silicon) · [Start a chat](docs/qwen4-chat.md) · [Use your own text](docs/qwen4-chat.md#chat-with-a-local-text-file)
+- **Try it** · [Start or resume a chat](docs/qwen4-live.md) · [Prepare a document](docs/qwen4-chat.md#chat-with-a-local-text-file) · [Open a saved history](docs/qwen4-chat.md) · [Repeat the 512K test](docs/qwen4.md#repeat-on-apple-silicon)
 
 ## Qwen2.5-1.5B
 
@@ -48,9 +50,13 @@ Run long-context models on Apple Silicon with less RAM. KV Rebuild saves model s
 | Feature | Evidence | Status | Proof |
 |---|---|---|---|
 | **512K chat** | • **3 chats · 14 turns** over one saved railway log<br>• **1.42–1.82 s** median to first token per chat<br>• **7.48–8.45 tok/s** including questions and first tokens | 🟢 **771/771** token IDs, hidden rows and logit digests matched | [Timings](docs/qwen4-chat.md#three-chats-at-512k) · [Raw runs](runs/qwen4/524288/chat/joint) · [Verify](docs/qwen4.md#check-the-saved-evidence) |
+| **100K live chat** | • **1.40 s** to start empty<br>• One 100K message · **17.2 min** to first token, **5.95 GB** peak<br>• **1.96 s** to reopen the saved chat | 🟢 File recovered byte for byte<br>Qwen recalled the test code after restart | [Live test](docs/qwen4-live.md#one-100000-token-message) |
 | **300K document recall** | • 25 facts asked two ways · **24/25** direct, **22/25** paraphrased<br>• **21/25** correct both ways · **25/25** at least once<br>• Median **2.62 s** reader setup, then **4.63 s** to first token | 🟢 **46/50** strict (92%)<br>**48/50** contained the requested facts (96%) | [File workflow](docs/qwen4-chat.md#chat-with-a-local-text-file) · Private test data |
 | **Cache in RAM vs. on disk** | • Same model and expert reader on 7 short questions<br>• **16.79 GB → 3.56 GB** measured peak | 🟢 **22/22** predictions matched per pass | [Comparison](docs/qwen4-readers.md#isolating-the-kv-cache) |
 | **Factual recall** | • **11/14** harder questions answered correctly<br>• Both readers gave the same three wrong cities | 🟡 Recall varies | [Questions and scores](docs/qwen4-questions.md) |
+| **Rewind and branch** | • 3 recorded replies after the same 512K history<br>• An optional index made state recovery **3.75–4.29×** faster | 🟢 **557/557** states restored bit for bit<br>**24/24** predictions on new branches matched replay | [Checks](docs/qwen4-rewind.md#what-matched) · [Timings](docs/qwen4-rewind.md#faster-repeated-restores) |
+| **Compact autosaves** | • The process wrote **83–89%** fewer bytes during saves in two five-turn tests<br>• Reopening took longer | 🟢 **10/10** restored states and **317/317** predictions matched regular saves | [Measurements](docs/qwen4-saves.md#what-changed-on-disk) · [Try it](docs/qwen4-saves.md#try-it) |
+| **Code edit mode** | • 7 replies, including two edits at 512K<br>• Reusing KV blocks cut logical KV reads by **72–73%** on those two edits, with no consistent speedup | 🟢 **3,680/3,680** predictions matched ordinary decoding | [Edit tests](docs/qwen4-edits.md) · [KV reads](docs/qwen4-edits.md#reusing-recent-kv-blocks) |
 
 **300K scoring** · We recovered the document byte for byte after about an hour of preparation. Two replies missed the fact, one omitted a unit and one added a contradiction. We scored against a withheld key. We haven’t compared these 50 answers with stock Qwen4.
 

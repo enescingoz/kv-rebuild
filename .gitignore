@@ -33,7 +33,7 @@ scratch/
 *.progress.json.tmp
 
 # Local demo builds and legacy ad hoc benchmark outputs
-/.local-artifacts/
+.local-artifacts/
 /my-*.json
 
 # Private token tapes, event indexes and dense layer files
@@ -46,6 +46,20 @@ scratch/
 *.kvp.partial
 *.reader-pack.json
 *.u32le
+
+# Qwen4 archives, live sessions and example transcript names in custom folders
+.build.lock
+.live-v1
+ids-[0-9]*.zlib
+checkpoint-[0-9]*.json
+!/runs/research/checkpoint-2048.json
+ngram.json
+live.json
+live-ref.json
+chat.json
+chat-ref.json
+session.json
+observed.json
 
 # Local memory store, indexes, private histories and evaluation suites
 memory_results/

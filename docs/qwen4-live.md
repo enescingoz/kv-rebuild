@@ -22,7 +22,8 @@ python -m qwen4_lowram.live --model "$M" --root .local-artifacts/chat-one
 - For disk-backed history, [`--kv-slots 6144`](qwen4-edits.md#reusing-recent-kv-blocks) keeps up to 480 MiB of recently used blocks across ten sparse layers. It cut repeated KV file requests in two edit tests. Extra memory and copying can slow the reply. Default is off.
 - Add `--io` to measure macOS process reads and writes for each reply and autosave separately. The operating system can delay accounting. Logical writes, device writes and swap are separate and should not be added together.
 - Use `--context 100000` to cap the combined history, prompt and reply budget at 100,000 tokens. This does not populate the history.
-- Keep the directory private. It contains recoverable tokens and model state in plaintext. Only one process can use a session at a time.
+- Keep sessions, input files and transcripts in `.local-artifacts/` or outside the checkout. Saved token IDs can recover the original text. Git ignores `.local-artifacts/`, but a custom output filename elsewhere may be tracked.
+- Only one process can use a session at a time.
 
 ## Rewind a recorded answer
 
