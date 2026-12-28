@@ -98,6 +98,10 @@ def _experts(vf, layer, x):
         raise ValueError("Expected normalized top-eight routing")
     gates = mx.softmax(vf._linear(layer.gate, x), axis=-1, precise=True)
     indices = mx.argpartition(gates, kth=-8, axis=-1)[..., -8:]
+    # Dispatch the route calculation before constructing the shared branch.
+    # switch_mlp still waits on these IDs before reusing the previous panel.
+    if x.shape[1] > 2:
+        mx.async_eval(indices)
     scores = mx.take_along_axis(gates, indices, axis=-1)
     scores = scores / scores.sum(axis=-1, keepdims=True)
     routed = layer.switch_mlp(x, indices)
@@ -158,10 +162,20 @@ def evaluate_block(net, cache, previous, proposals, *, head="dual"):
             branch = vf._gated_delta(layer.linear_attn, mixed, None, c)
         elif not isinstance(c, SelectedCache):
             if start + width < 2052:
-                branch = vf._qsa_attention(
-                    layer.self_attn, mixed, c, positions, "causal"
-                )
+                # A native singleton only appends raw index keys here. A
+                # batched indexer would eagerly pool additional blocks and
+                # leave different state even when every logit matches.
+                attention = layer.self_attn
+                qk = vf._linear(attention.indexer.index_qk_proj, mixed)
+                if qk.shape != (1, width, 640):
+                    raise ValueError("Unexpected Qwen4 index projection")
+                c.update_indexer(qk[..., 512:], positions)
+                branch = vf._attention(attention, mixed, "causal", c, positions, None)
             else:
+                if start + 1 < 2052:
+                    # Rolling back across the first sparse row also rolls
+                    # back the transition from a lazy to a complete pool.
+                    c._prior_pool = c.index_block_keys, c.index_block_ratio
                 # Keep the resident sparse selection and reduction identical
                 # to one-token decoding, including at the 513th group.
                 branch = mx.concatenate(
@@ -187,12 +201,18 @@ def evaluate_block(net, cache, previous, proposals, *, head="dual"):
     if head == "split":
         logits = mx.concatenate([net.lm_head(row) for row in mixed], axis=1)
     elif head in {"dual", "audit"}:
-        parts = [
-            paired_logits(net.lm_head, mx.concatenate(mixed[j : j + 2], axis=1))
-            if j + 1 < width
-            else net.lm_head(mixed[j])
-            for j in range(0, width, 2)
-        ]
+        parts = []
+        j = 0
+        while j < width:
+            size = 4 if width - j >= 4 else min(2, width - j)
+            parts.append(
+                net.lm_head(mixed[j])
+                if size == 1
+                else paired_logits(
+                    net.lm_head, mx.concatenate(mixed[j : j + size], axis=1)
+                )
+            )
+            j += size
         logits = parts[0] if len(parts) == 1 else mx.concatenate(parts, axis=1)
         if head == "audit":
             split = mx.concatenate([net.lm_head(row) for row in mixed], axis=1)
@@ -225,6 +245,10 @@ def commit(cache, start, keep, *, width=2):
                 if pool is not None:
                     c.index_block_keys = pool[:, :, : c.offset // 4]
                     c.index_block_ratio = ratio
+            if hasattr(c, "_prior_pool"):
+                if start + keep < 2052:
+                    c.index_block_keys, c.index_block_ratio = c._prior_pool
+                del c._prior_pool
         elif keep < width:
             end = start + keep
             length = end - c.base

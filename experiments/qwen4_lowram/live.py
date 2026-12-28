@@ -19,6 +19,7 @@ from .build import exclusive, recurrent
 from .chat import questions, write
 from .corpus import END, START, encoder
 from .history import LAYERS, append, check_span, packed, path_for, save_json, sha
+from .metrics import process_io
 from .prefill import array_from_file
 from .query import load_network, run
 from .reader import SelectedCache, selected_attention
@@ -83,6 +84,21 @@ def restore(root, store, *, verify=False):
         else:
             c = empty_cache(i)
             c.state = tuple(state[f"{i}.{j}"] for j in range(4))
+            # Legacy snapshots omit this derived table. Native Qwen builds
+            # it lazily. A new snapshot preserves the exact number of groups
+            # already pooled, which can be less than n // 4.
+            if f"{i}.pool" in state:
+                pool = state[f"{i}.pool"]
+                if (
+                    pool.ndim != 4
+                    or pool.shape[:2] != (1, 1)
+                    or pool.shape[2] > n // 4
+                    or pool.shape[3] != 128
+                    or pool.dtype != mx.bfloat16
+                ):
+                    raise ValueError("Invalid resident QSA pool")
+                c.index_block_keys = pool
+                c.index_block_ratio = 4
         cache.append(c)
     mx.eval(state, history.pool)
     if "pending" in state and int(state["pending"].item()) != record["pending"]:
@@ -148,6 +164,8 @@ def _spill(root, store, cache, n, end, writer, spans):
         if not end:
             for j, value in enumerate(c.state[:4]):
                 state[f"{i}.{j}"] = value
+            if c.index_block_keys is not None and c.index_block_ratio == 4:
+                state[f"{i}.pool"] = c.index_block_keys
             continue
         start = getattr(c, "base", 0)
         if start != committed or end <= start:
@@ -259,10 +277,13 @@ def session(args):
     try:
         cache, tape, pending, slot = restore(args.root, store, verify=args.verify)
         if len(tape) + int(pending is not None) > args.context:
-            raise ValueError("Saved session exceeds --context. Choose a larger limit or a fresh session.")
+            raise ValueError(
+                "Saved session exceeds --context. Choose a larger limit or a fresh session."
+            )
         draft = None
-        if args.mtp:
+        if args.mtp or args.edit:
             from .decode_index import install
+            from .edit_lookup import EditLookup
             from .paired import native_head
             from .verified_chat import run as paired
 
@@ -275,6 +296,8 @@ def session(args):
         )
         with selected_attention():
             for message in messages(args.prompt):
+                if args.io:
+                    start_io = process_io()
                 submitted = time.monotonic()
                 ids = (
                     START + enc.encode_ordinary(message) + END
@@ -298,8 +321,9 @@ def session(args):
                 write("Qwen4 › ")
                 stream = Stream(enc, write)
                 resident = not isinstance(cache[3], SelectedCache)
-                if args.mtp:
-                    if draft is None:
+                if args.mtp or args.edit:
+                    lookup = EditLookup(enc, message) if args.edit else None
+                    if args.mtp and draft is None:
                         draft = native_head(store, net)
                     before_read = store.read
                     overhead = time.monotonic() - submitted
@@ -313,6 +337,7 @@ def session(args):
                         inputs=ids,
                         emit=stream,
                         draft=draft,
+                        lookup=lookup,
                         head="dual",
                     )
                 else:
@@ -330,6 +355,11 @@ def session(args):
                         emit=stream,
                     )
                 stream.finish()
+                if args.io:
+                    turn_io = process_io()
+                    print(
+                        f"\nProcess I/O through reply · {turn_io.since(start_io).label()}"
+                    )
                 if args.benchmark:
                     print(
                         "\n"
@@ -349,6 +379,10 @@ def session(args):
                 cache, slot = checkpoint(
                     args.root, store, cache, tape, pending, slot, staged
                 )
+                if args.io:
+                    print(
+                        f"Process I/O during save · {process_io().since(turn_io).label()}"
+                    )
                 speed = row["decode_visible_per_s"]
                 rate = "n/a" if speed is None else f"{speed:.2f}"
                 print(
@@ -370,7 +404,13 @@ def main():
         action="store_true",
         help="Check all saved historical blocks on open",
     )
-    p.add_argument(
+    proposals = p.add_mutually_exclusive_group()
+    proposals.add_argument(
+        "--edit",
+        action="store_true",
+        help="Verify up to seven suggested tokens copied from the current user message",
+    )
+    proposals.add_argument(
         "--mtp",
         action="store_true",
         help="Experimental paired decoding from the first turn",
@@ -390,13 +430,20 @@ def main():
     p.add_argument(
         "--expert-slots",
         type=int,
-        choices=(16, 24, 32),
+        choices=(0, 16, 24, 32),
         default=32,
-        help="Expert rows retained per layer. Smaller caches can increase disk reads.",
+        help="Expert rows retained per layer. Zero uses only the shared scratch panel.",
+    )
+    p.add_argument(
+        "--io",
+        action="store_true",
+        help="Show macOS process I/O during the reply and during autosave separately",
     )
     p.add_argument("--prompt", action="append")
     p.add_argument("--limit", type=int, default=256)
-    p.add_argument("--context", type=int, default=CAP, help="Total token budget including replies")
+    p.add_argument(
+        "--context", type=int, default=CAP, help="Total token budget including replies"
+    )
     args = p.parse_args()
     if not 1 <= args.context <= CAP:
         p.error(f"Context must be between 1 and {CAP} tokens")

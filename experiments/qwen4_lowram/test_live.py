@@ -45,6 +45,24 @@ class LiveTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Damaged"):
             live.restore(self.root, None)
 
+    def test_resident_lazy_pool_snapshot(self):
+        cc = self.cache(107)
+        for i in live.LAYERS:
+            c = cc[i]
+            c.index_block_ratio = 4
+            c.index_block_keys = mx.full((1, 1, 11, 128), i, dtype=mx.bfloat16)
+        cc[3].clear_index_blocks()
+        live.checkpoint(self.root, None, cc, list(range(107)), 77, 0)
+        restored = live.restore(self.root, None, verify=True)[0]
+        self.assertIsNone(restored[3].index_block_keys)
+        for i in list(live.LAYERS)[1:]:
+            self.assertEqual(restored[i].index_block_ratio, 4)
+            self.assertTrue(
+                mx.array_equal(
+                    restored[i].index_block_keys, cc[i].index_block_keys
+                ).item()
+            )
+
     def test_transition(self):
         n = 4099
         live.checkpoint(self.root, None, self.cache(n), list(range(n)), 42, 0)

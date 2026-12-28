@@ -1,4 +1,4 @@
-"""Single-user streaming with one speculative proposal per target pass."""
+"""Single-user streaming with MTP or a verified edit draft."""
 
 import time
 
@@ -6,31 +6,35 @@ import mlx.core as mx
 
 from .corpus import LIMIT, STOP
 from .history import LAYERS
-from .paired import commit, evaluate
+from .paired import commit, evaluate_block
 from .query import finish
 from .reader import SelectedCache
-from .rounds import DEMAND, accepted
+from .rounds import DEMAND, block_acceptance
 from .weights import digest
 
 
-def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
+def run(
+    net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split", lookup=None
+):
+    if (draft is None) == (lookup is None):
+        raise ValueError("Select either MTP or edit proposals")
     if cc[3].offset + len(inputs) + limit - 1 > LIMIT or limit < 1:
         raise ValueError("Insufficient context for this turn")
     steps, visible, rounds = [], [], []
     paged = isinstance(cc[3], SelectedCache)
     started = time.perf_counter()
-    proposal = guess = None
+    proposals, guess = [], None
     while len(steps) < limit:
         tick = time.perf_counter()
         off = cc[3].offset
         before = st.read
         reused = st.reused_bytes
         calls = sum(cc[j].calls for j in LAYERS) if paged else 0
-        paired = proposal is not None
+        paired = bool(proposals)
         if paired:
             base_bytes = sum(cc[j].union_bytes for j in LAYERS) if paged else 0
-            scores, hidden, traffic = evaluate(
-                net, cc, steps[-1]["token"], proposal, head=head
+            scores, hidden, traffic = evaluate_block(
+                net, cc, steps[-1]["token"], proposals, head=head
             )
         else:
             # Regular prefill, or the last vacant position at the reply limit.
@@ -57,9 +61,9 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
             and sum(cc[j].calls for j in LAYERS) - calls != len(LAYERS) * len(target)
         ):
             raise RuntimeError("Incomplete causal verification")
-        keep = accepted(target[0], proposal)
+        keep = block_acceptance(target, proposals)
         if paired:
-            commit(cc, off, keep)
+            commit(cc, off, keep, width=len(target))
         fetched = st.read - before
         union = fetched + st.reused_bytes - reused
         prefill = not steps
@@ -68,7 +72,9 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
             # including work on rejected suffixes, once per round.
             rounds.append(
                 {
-                    "proposal": proposal,
+                    "proposal": proposals
+                    if lookup is not None
+                    else (proposals[0] if proposals else None),
                     "kept": keep,
                     "kv_bytes": traffic,
                     "kv_union_bytes": (
@@ -103,7 +109,10 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
         if token in STOP or len(steps) == limit:
             break
         if limit - len(steps) == 1:
-            proposal = None
+            proposals = []
+            continue
+        if lookup is not None:
+            proposals = lookup.draft(visible, min(7, limit - len(steps) - 1))
             continue
         # Only the draft head uses the turn-local suffix. The target cache
         # retains every prior turn and the entire saved history.
@@ -115,7 +124,7 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
                 hidden, guess, keep - 1, target[:keep], None, greedy=True
             )
         guess = draft.draft_block(token, hidden[:, -1:], None, 2, None, greedy=True)
-        proposal = int(guess.item())
+        proposals = [int(guess.item())]
     result = finish(steps, visible, started, enc, prompt, cc, paged)
     result["rounds"] = rounds
     return result

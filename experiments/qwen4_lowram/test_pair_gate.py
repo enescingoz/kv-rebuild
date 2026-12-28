@@ -93,6 +93,32 @@ class ResidentRollbackTest(unittest.TestCase):
             self.assertEqual(caches[i].keys.shape[2], 3)
             self.assertEqual(caches[i].index_block_keys.shape[2], 1024)
 
+    def test_rollback_across_first_sparse_row(self):
+        from .paired import LAYERS, commit, lang
+
+        for keep in (1, 3, 4, 5, 8):
+            start = 2048
+            width = 8
+            end = start + width
+            kv = mx.arange(end).reshape(1, 1, end, 1)
+            pool = mx.arange(end // 4).reshape(1, 1, -1, 1)
+            prior = pool[:, :, :135]
+            cache = []
+            for i in range(40):
+                if i in LAYERS:
+                    c = lang.QSAKVCache()
+                    c.state = (kv, kv, kv[:, 0], mx.arange(end)[None], pool, 4)
+                    c._prior_pool = (prior, 4)
+                else:
+                    c = SimpleNamespace(commit_speculation=lambda _: None)
+                cache.append(c)
+            commit(cache, start, keep, width=width)
+            for i in LAYERS:
+                self.assertEqual(cache[i].offset, start + keep)
+                expected = 135 if start + keep < 2052 else (start + keep) // 4
+                self.assertEqual(cache[i].index_block_keys.shape[2], expected)
+                self.assertFalse(hasattr(cache[i], "_prior_pool"))
+
     def test_all_cuts_crossing_two_groups(self):
         from .paired import LAYERS, SelectedCache, commit
 

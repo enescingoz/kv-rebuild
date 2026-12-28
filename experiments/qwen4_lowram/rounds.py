@@ -69,3 +69,13 @@ def verify_rounds(result, limit, slots, *, joint=False):
         cursor += count
     if cursor != len(steps):
         raise ValueError("Missing verification round")
+
+
+def block_acceptance(target, proposals):
+    """Keep correct guesses and the next target output, stopping at any EOS."""
+    if not 1 <= len(target) <= 8 or len(target) != len(proposals) + 1:
+        raise ValueError("Wrong target width for this draft")
+    for i, guess in enumerate(proposals):
+        if target[i] in STOP or target[i] != guess:
+            return i + 1
+    return len(target)

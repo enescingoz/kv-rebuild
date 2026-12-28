@@ -6,7 +6,7 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from .history import sha
-from .metrics import device_busy
+from .metrics import DiskUsage, device_busy, process_io
 from .resident_budget import estimate
 from .timing import summarize
 
@@ -70,6 +70,20 @@ class TimingTest(TestCase):
         self.assertEqual(got["shared_inputs"], 25 - len(steps) + 2)
         self.assertEqual(got["matching_ids"], got["shared_inputs"] - 1)
         self.assertEqual(got["bit_exact"], got["matching_ids"])
+
+    def test_io_counters(self):
+        def measure(pid, version, buffer):
+            self.assertEqual(version, 4)
+            values = buffer._obj.through_logical_writes
+            values[16], values[17], values[27] = 42, 17, 188
+            return 0
+
+        with patch(process_io.__module__ + "._reader", return_value=measure):
+            sample = process_io()
+        self.assertEqual(sample, DiskUsage(42, 17, 188))
+        self.assertEqual(sample.since(DiskUsage(23, 17, 11)), DiskUsage(19, 0, 177))
+        with self.assertRaises(ValueError):
+            sample.since(DiskUsage(43, 15, 123))
 
     def test_gpu_counter_format(self):
         with patch(

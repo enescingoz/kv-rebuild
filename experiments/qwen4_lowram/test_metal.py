@@ -173,6 +173,14 @@ class SelectionTest(unittest.TestCase):
             self.assertTrue(
                 mx.array_equal(actual.view(mx.uint16), expected.view(mx.uint16)).item()
             )
+            four = mx.concatenate([x, -x], axis=1)
+            logits = mx.concatenate(
+                [head(four[:, j : j + 1]) for j in range(4)], axis=1
+            )
+            actual = paired_logits(head, four)
+            self.assertTrue(
+                mx.array_equal(actual.view(mx.uint16), logits.view(mx.uint16)).item()
+            )
         with self.assertRaises(ValueError):
             paired_logits(head, x[:, :1])
         with self.assertRaises(ValueError):

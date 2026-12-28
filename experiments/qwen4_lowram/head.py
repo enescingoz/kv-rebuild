@@ -1,32 +1,33 @@
-"""A two-position read of the original six-bit Qwen4 vocabulary weights."""
+"""A two- or four-position read of the original six-bit Qwen4 vocabulary weights."""
 
 from functools import lru_cache
 
 import mlx.core as mx
 
 
-@lru_cache(maxsize=1)
-def _kernel():
+@lru_cache(maxsize=2)
+def _kernel(rows):
     return mx.fast.metal_kernel(
-        name="q4_6bit_pair",
+        name=f"q4_6bit_{rows}row",
         input_names=["x", "weights", "scales", "biases"],
         output_names=["out"],
         source="""
-    // Each SIMD group handles two vocabulary entries. The two elements in
-    // each float2 are *positions* and have independent FP32 reductions.
+    // Each SIMD group handles two vocabulary entries. The elements in
+    // each Vec are *positions* and have independent FP32 reductions.
     uint lane = thread_index_in_simdgroup;
     uint row = (thread_position_in_grid.x / 32) * 2;
     const device uchar* packed = (const device uchar*) weights;
-    float2 values[2] = {};
+    Vec values[2] = {};
     for (uint chunk = 0; chunk < 2048; chunk += 256) {
         uint first = chunk + lane * 8;
-        float2 a[8];
+        Vec a[8];
         for (uint j = 0; j < 8; ++j)
-            a[j] = float2(float(x[first+j]), float(x[2048+first+j]));
-        float2 sum = (a[0]+a[1]+a[2]+a[3]) + (a[4]+a[5]+a[6]+a[7]);
+            for (uint t = 0; t < ROWS; ++t)
+                a[j][t] = float(x[t*2048+first+j]);
+        Vec sum = (a[0]+a[1]+a[2]+a[3]) + (a[4]+a[5]+a[6]+a[7]);
         for (uint r = 0; r < 2; ++r) {
             const device uchar* cur = packed + (row+r)*1536 + (first/4)*3;
-            float2 dot = 0;
+            Vec dot = 0;
             // Four weights occupy three bytes. The middle two cross byte
             // boundaries. Keep their low and high terms in the same order
             // as the single-position projection, including intermediate sums.
@@ -44,24 +45,26 @@ def _kernel():
         }
     }
     for (uint j = 0; j < 2; ++j) {
-        float2 y = simd_sum(values[j]);
+        Vec y = simd_sum(values[j]);
         if (lane == 0) {
-            out[row+j] = bfloat(y.x);
-            out[weights_shape[0]+row+j] = bfloat(y.y);
+            for (uint t = 0; t < ROWS; ++t)
+                out[t*weights_shape[0]+row+j] = bfloat(y[t]);
         }
     }
-    """,
+    """.replace("Vec", f"float{rows}"),
         compile_options={"math_mode": "safe"},
     )
 
 
 def paired_logits(head, x):
-    """Preserve both full logit rows. No vocabulary filtering or requantization."""
+    """Preserve full logits. Never filter or requantize the target vocabulary."""
+    rows = x.shape[1] if x.ndim == 3 else 0
     n = head.weight.shape[0]
     if (
         mx.__version__ != "0.32.5"
         or mx.device_info()["architecture"] != "applegpu_g17g"
-        or x.shape != (1, 2, 2048)
+        or rows not in (2, 4)
+        or x.shape != (1, rows, 2048)
         or x.dtype != mx.bfloat16
         or (head.mode, head.group_size, head.bits) != ("affine", 64, 6)
         or "bias" in head
@@ -75,9 +78,10 @@ def paired_logits(head, x):
         )
     ):
         raise ValueError("Expected the M5 six-bit vocabulary projection")
-    return _kernel()(
+    return _kernel(rows)(
+        template=[("ROWS", rows)],
         inputs=[x, head.weight, head.scales, head.biases],
-        output_shapes=[(1, 2, n)],
+        output_shapes=[(1, rows, n)],
         output_dtypes=[mx.bfloat16],
         grid=(n // 2 * 32, 1, 1),
         threadgroup=(64, 1, 1),
