@@ -15,7 +15,8 @@ from .corpus import encoder
 from .history import LAYERS, read_tokens, save_json, sha
 from .query import load_network, run
 from .reader import History, selected_attention
-from .rewind import GDN, Recorder, Tape, checkpoint_id
+from .rewind import GDN, Recorder, Tape, _project, checkpoint_id
+from .rewind_index import CorrectionIndex, predict
 from .rewind_report import REFERENCES, ROOT, audit, prediction_hash
 from .turns import input_hash, turn_input
 from .weights import REVISION, digest
@@ -121,10 +122,24 @@ def verify(net, st, history, enc, ref, folder, args):
         for k in ("anchor", "x", "ple", "ids", "k", "v", "index", "pool")
     }
 
-    def rebuild(j):
+    index = None
+    extra = {}
+    if args.index:
+        info = json.loads((args.index / "index.json").read_bytes())
+        before = time.perf_counter()
+        index = CorrectionIndex.open(tape, args.index)
+        extra = {
+            "build": info,
+            "open_seconds": time.perf_counter() - before,
+            "codes_bytes": sum(c.nbytes for c, _, _ in index.rows.values()),
+            "literals_bytes": sum(r.nbytes for _, _, r in index.rows.values()),
+            "in_memory_offsets_bytes": sum(e.nbytes for _, e, _ in index.rows.values()),
+        }
+
+    def rebuild(j, use=index):
         reads = st.read
         before = time.perf_counter()
-        cc, pending = tape.restore(net, j)
+        cc, pending = tape.restore(net, j, index=use)
         dt = time.perf_counter() - before
         if st.read != reads or any(cc[i].calls != 0 for i in LAYERS):
             raise ArithmeticError("Restore ran an expert or historical selection")
@@ -164,6 +179,36 @@ def verify(net, st, history, enc, ref, folder, args):
     if not bad:
         raise ArithmeticError("Numerical control did not discriminate")
     del wrong
+    if index:
+
+        def uncorrected(layer, x):
+            if layer.weight.shape[0] == 8192:
+                return predict(layer, x).view(mx.bfloat16)
+            return _project(layer, x)
+
+        wrong, _ = tape.restore(net, n, project=uncorrected)
+        control = state_hashes(wrong)
+        count = sum(
+            a != b for a, b in zip(control[:62], obs["states"][-1][:62], strict=True)
+        )
+        if not count:
+            raise ArithmeticError("Uncorrected predictor did not change state")
+        del wrong
+        extra["uncorrected_changed_tensors"] = count
+        # Give each path a warmup, then alternate which goes first. Verify
+        # all outputs outside each measured interval.
+        pair = {"inputs": [], "corrected": []}
+        modes = [("inputs", None), ("corrected", index)]
+        for j in range(7):
+            for label, use in modes:
+                cc, _, dt = rebuild(n, use)
+                if state_hashes(cc) != obs["states"][-1]:
+                    raise ArithmeticError("Timed restore differs")
+                if j:
+                    pair[label].append(dt)
+                del cc
+            modes.reverse()
+        extra["paired_seconds"] = pair
     costs = {}
     for cut in sorted({32, 64, min(128, n), n}):
         costs[str(cut)] = [rebuild(cut)[2] for _ in range(3)]
@@ -241,6 +286,8 @@ def verify(net, st, history, enc, ref, folder, args):
         "baseline": baseline,
         "ordinary_batch_changed_recurrent_tensors": bad,
     }
+    if index:
+        report["correction_index"] = extra
     audit(report)
     save_json(args.output, report)
     print(
@@ -256,7 +303,10 @@ def main():
     p.add_argument("--work", type=Path, required=True)
     p.add_argument("--case", choices=REFERENCES, required=True)
     p.add_argument("--output", type=Path)
+    p.add_argument("--index", type=Path, help="Verify a saved correction index")
     args = p.parse_args()
+    if args.index and args.action != "verify":
+        p.error("--index is only valid with verify")
     os.umask(0o077)
     folder = args.work / args.case
     if args.action == "record":

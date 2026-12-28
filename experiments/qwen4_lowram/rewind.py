@@ -27,6 +27,20 @@ GDN = tuple(i for i in range(40) if i not in LAYERS)
 TILE = 8
 
 
+def save_tensors(path, tensors, meta):
+    """Publish a private safetensors file only once, after flushing the data."""
+    path = Path(path)
+    with tempfile.TemporaryDirectory(dir=path.parent) as d:
+        tmp = Path(d) / "tape.safetensors"
+        mx.save_safetensors(str(tmp), tensors, meta)
+        os.chmod(tmp, 0o600)
+        with tmp.open("rb") as f:
+            os.fsync(f.fileno())
+            checksum = sha(f.read())
+        os.link(tmp, path)
+    return checksum
+
+
 def load_transition(st, i):
     """Skip expert, attention, PLE, embedding, mixer and readout weights."""
     layer = lang.Qwen4ExpGatedDeltaNet(st.c)
@@ -212,15 +226,7 @@ class Tape:
             "prefix_checkpoint": checkpoint_id(self.history),
             "anchor": str(self.anchor),
         }
-        with tempfile.TemporaryDirectory(dir=path.parent) as d:
-            tmp = Path(d) / "tape.safetensors"
-            mx.save_safetensors(str(tmp), self.tensors, meta)
-            os.chmod(tmp, 0o600)
-            with tmp.open("rb") as f:
-                os.fsync(f.fileno())
-                checksum = sha(f.read())
-            os.link(tmp, path)
-        return checksum
+        return save_tensors(path, self.tensors, meta)
 
     @classmethod
     def load(cls, history, path, checksum):
@@ -236,9 +242,11 @@ class Tape:
             or meta.get("prefix_checkpoint") != checkpoint_id(history)
         ):
             raise ValueError("Rewind tape belongs to another checkpoint or format")
-        return cls(history, int(meta["anchor"]), tensors)
+        tape = cls(history, int(meta["anchor"]), tensors)
+        tape.checksum = checksum
+        return tape
 
-    def _recurrent(self, steps, layer_at, project, *, staged=False):
+    def _recurrent(self, steps, layer_at, project, *, staged=False, index=None):
         """Recover just the recurrent rows. A staged call releases each layer."""
         if type(steps) is not int or not 0 <= steps <= self.length:
             raise ValueError("Position outside the recorded reply")
@@ -248,12 +256,13 @@ class Tape:
         for i in GDN:
             window, state = d[f"anchor.{i}.0"], d[f"anchor.{i}.1"]
             if steps:
+                layer = layer_at(i)
                 window, state = transition(
-                    layer_at(i),
+                    layer,
                     d[f"x.{i}"][:, :steps],
                     window,
                     state,
-                    project=project,
+                    project=index.projector(self, i, layer) if index else project,
                 )
             if staged:
                 mx.eval(window, state)
@@ -267,10 +276,14 @@ class Tape:
         )[:, -2:]
         return result, width
 
-    def cut(self, store, steps):
+    def cut(self, store, steps, *, index=None):
         """Produce a single-point file without opening any experts or KV pages."""
         cc, width = self._recurrent(
-            steps, lambda i: load_transition(store, i), _project, staged=True
+            steps,
+            lambda i: load_transition(store, i),
+            _project,
+            staged=True,
+            index=index,
         )
         old = self.tensors
         tensors = {f"anchor.{i}.{j}": x for i in GDN for j, x in enumerate(cc[i].cache)}
@@ -288,10 +301,10 @@ class Tape:
                 tensors[f"pool.{i}"] = old[f"pool.{i}"][:, :, : width // 4]
         return Tape(self.history, self.prefix + width, tensors)
 
-    def restore(self, net, steps, *, project=_project):
+    def restore(self, net, steps, *, project=_project, index=None):
         """Return independent cache objects and the unconsumed next input."""
         result, width = self._recurrent(
-            steps, lambda i: net.model.layers[i].linear_attn, project
+            steps, lambda i: net.model.layers[i].linear_attn, project, index=index
         )
         d = self.tensors
         for i in LAYERS:

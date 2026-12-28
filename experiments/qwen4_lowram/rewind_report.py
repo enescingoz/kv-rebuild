@@ -309,6 +309,71 @@ def audit_stage(report, stage):
     }
 
 
+def audit_index(report, indexed):
+    """Bind a second verification pass to the exact same recording and branch."""
+    audit(report)
+    audit(indexed)
+    _bound(report, indexed)
+    for name in (
+        "alternate_branch",
+        "checked_predictions_sha256",
+        "state_tensors_matched",
+        "tape_bytes",
+        "payload_bytes",
+        "checkpoint_sha256",
+        "reference_sha256",
+    ):
+        _check(
+            report[name] == indexed[name], "Indexed and original verification disagree"
+        )
+    extra = indexed["correction_index"]
+    info = extra["build"]
+    n = report["steps"]
+    codes = 30 * 8192 * n // 4
+    literals = extra["literals_bytes"]
+    total = info["index_bytes"]
+    _check(
+        info["steps"] == n
+        and info["tape_sha256"] == report["tape_sha256"]
+        and len(info["index_sha256"]) == 64
+        and len(bytes.fromhex(info["index_sha256"])) == 32
+        and info["weight_bytes"] == 30 * 18030720
+        and extra["codes_bytes"] == codes == extra["in_memory_offsets_bytes"]
+        and 60 <= literals <= 30 * 8192 * n * 2
+        and literals % 2 == 0
+        and 0 < total - (codes + literals) < 16384,
+        "Invalid correction index or payload",
+    )
+    _check(
+        0 < extra["uncorrected_changed_tensors"] <= 60,
+        "No uncorrected predictor control",
+    )
+    pair = extra["paired_seconds"]
+    _check(
+        set(pair) == {"inputs", "corrected"}
+        and all(
+            len(row) == 6 and all(_positive(t) for t in row) for row in pair.values()
+        )
+        and all(
+            _positive(info[key])
+            for key in ("peak_bytes", "build_seconds", "open_seconds", "save_seconds")
+        )
+        and _positive(extra["open_seconds"]),
+        "Missing correction index measurements",
+    )
+    base, fast = (statistics.median(pair[k]) for k in ("inputs", "corrected"))
+    return {
+        "index_mb": round(total / 1e6, 3),
+        "corrected_bytes_per_step": round(
+            (report["payload_bytes"]["x"] + codes + literals) / n
+        ),
+        "paired_inputs_ms": round(1000 * base, 2),
+        "paired_corrected_ms": round(1000 * fast, 2),
+        "restore_speedup": round(base / fast, 2),
+        "uncorrected_changed": extra["uncorrected_changed_tensors"],
+    }
+
+
 def suite(directory):
     path = Path(directory) / "stages.json"
     stages = json.loads(path.read_bytes()) if path.exists() else None
@@ -319,11 +384,18 @@ def suite(directory):
             json.loads((Path(directory) / f"{case}-{suffix}.json").read_bytes())
             for suffix in ("report", "control", "layout")
         )
+        indexed = Path(directory) / f"{case}-indexed.json"
+        indexed_summary = (
+            audit_index(report, json.loads(indexed.read_bytes()))
+            if indexed.exists()
+            else {}
+        )
         exports = audit_stage(report, stages[case]) if stages is not None else {}
         yield {
             **audit_controls(report, control),
             **audit_layouts(report, layout),
             **exports,
+            **indexed_summary,
         }
 
 

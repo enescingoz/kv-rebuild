@@ -109,6 +109,41 @@ Each control ran once per reply. Load and machine activity affect timing.
   *j*, exactly *j* generated tokens have been consumed. The next ID is pending.
   An alternate branch replaces that ID before advancing the state.
 
+## Faster repeated restores
+
+The optional [correction index](../experiments/qwen4_lowram/rewind_index.py)
+lets the GPU multiply many rows together. That changes rounding. During
+indexing we compare the fast FP16 result, rounded to BF16, with the original
+decode calculation. Two bits per value say whether to keep the result,
+move its bit pattern up or down one, or use a saved 16-bit value. We apply
+the corrections **before** the convolution and state update.
+
+| Reply | Extra file | Build | Open index | Original restore | Indexed restore | Speedup |
+|---|---:|---:|---:|---:|---:|---:|
+| [Coding](../runs/qwen4/research/rewind/coding-indexed.json) | 8.54 MB | 410 ms | 17 ms | 136 ms | 36 ms | 3.75× |
+| [Handover](../runs/qwen4/research/rewind/handover-indexed.json) | 10.69 MB | 321 ms | 23 ms | 174 ms | 45 ms | 3.86× |
+| [Correction](../runs/qwen4/research/rewind/correction-indexed.json) | 18.03 MB | 507 ms | 27 ms | 501 ms | 117 ms | 4.29× |
+
+- These are paired measurements of **state recovery** with the model and
+  files open. Each path got a warmup and six timed restores of the same
+  endpoint in alternating order. The table uses medians. Build time excludes
+  opening the recording and saving the index (8–11 ms for the save).
+- We repeated the same 557 position checks, 554 distinct next predictions
+  and 24 changed-branch predictions. All matched. Without corrections the
+  fast product changed all 60 recurrent tensors in each final state.
+- The indexed recurrent log takes about **190 KB per step**, including
+  the original 123 KB inputs. That is 49% smaller than the 374 KB projected
+  update log below. The in-memory lookup offsets add 61,440 bytes per step
+  at load time. The anchor, sparse suffix and 12.48 GB prefix remain separate.
+- Build the extra file if you plan to revisit a reply often. The original
+  recording alone is cheaper for one visit. Neither option speeds up
+  generation of new text.
+
+```bash
+rewind_reply --from "$W/story" --make-index "$W/fast"
+rewind_reply --from "$W/story" --index "$W/fast" --after 23 --limit 20
+```
+
 ## What do we store instead of a snapshot at every token?
 
 A complete recurrent checkpoint is **64,536,592 bytes**. Each new token adds
@@ -171,7 +206,7 @@ reports. Only a model rerun can check the underlying tensor comparisons.
 ```sh
 export PYTHONPATH=experiments
 python -m qwen4_lowram.rewind_report
-python -m unittest qwen4_lowram.test_rewind
+python -m unittest qwen4_lowram.test_rewind qwen4_lowram.test_rewind_index
 ```
 
 For a full run, follow the [M5 setup and prefix build](qwen4.md#repeat-on-apple-silicon)
@@ -186,6 +221,10 @@ for name in coding handover correction; do
   args=(--case "$name" --model "$M" --root "$R" --work "$W")
   python -m qwen4_lowram.rewind_probe record "${args[@]}"
   python -m qwen4_lowram.rewind_probe verify "${args[@]}" --output "$W/$name-report.json"
+  python -m qwen4_lowram.rewind_chat --model "$M" --root "$R" --at 524288 \
+    --from "$W/$name" --make-index "$W/$name-index"
+  python -m qwen4_lowram.rewind_probe verify "${args[@]}" --index "$W/$name-index" \
+    --output "$W/$name-indexed.json"
   python -m qwen4_lowram.rewind_controls "${args[@]}" --output "$W/$name-control.json"
   python -m qwen4_lowram.rewind_layouts "${args[@]}" --output "$W/$name-layout.json"
 done

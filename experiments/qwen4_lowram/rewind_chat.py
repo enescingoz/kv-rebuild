@@ -17,7 +17,8 @@ from .corpus import END, LIMIT, START, STOP, encoder
 from .history import save_json
 from .query import load_network, run
 from .reader import History, selected_attention
-from .rewind import Recorder, Tape
+from .rewind import Recorder, Tape, load_transition
+from .rewind_index import CorrectionIndex
 from .rewind_report import prediction_hash
 from .turns import Stream, turn_input
 from .weights import Store, empty_cache
@@ -70,15 +71,46 @@ def branch_inputs(tape, after, enc, prompt, replace):
     return tape.ids[:width], ids
 
 
-def extract(args, scratch):
-    """Create a zero-length tape with the chosen pending token and no future."""
+def make_index(args, scratch):
+    """Leave the recording untouched. Store a disposable acceleration index."""
     start = time.perf_counter()
     prefix = SimpleNamespace(root=args.root, n=args.at) if args.root else None
     tape = load_reply(prefix, args.source)
     opened = time.perf_counter()
     st = Store(args.model, scratch)
     try:
-        cut = tape.cut(st, args.after)
+        index = CorrectionIndex.build(tape, lambda i: load_transition(st, i))
+        built = time.perf_counter()
+        args.make_index.mkdir(parents=True, exist_ok=False, mode=0o700)
+        path = args.make_index / "corrections.safetensors"
+        checksum = index.save(path)
+        info = {
+            "index_sha256": checksum,
+            "tape_sha256": tape.checksum,
+            "steps": tape.length,
+            "weight_bytes": st.read,
+            "index_bytes": path.stat().st_size,
+            "open_seconds": opened - start,
+            "build_seconds": built - opened,
+            "save_seconds": time.perf_counter() - built,
+            "peak_bytes": peak_bytes(),
+        }
+        save_json(args.make_index / "index.json", info)
+        return info
+    finally:
+        st.close()
+
+
+def extract(args, scratch):
+    """Create a zero-length tape with the chosen pending token and no future."""
+    start = time.perf_counter()
+    prefix = SimpleNamespace(root=args.root, n=args.at) if args.root else None
+    tape = load_reply(prefix, args.source)
+    index = CorrectionIndex.open(tape, args.index) if args.index else None
+    opened = time.perf_counter()
+    st = Store(args.model, scratch)
+    try:
+        cut = tape.cut(st, args.after, index=index)
         restored = time.perf_counter()
         if args.export_live:
             from .live import MIN_DISK, checkpoint
@@ -115,8 +147,9 @@ def answer(args, st, net):
     if args.source:
         tape = load_reply(history, args.source)
         old, inputs = branch_inputs(tape, args.after, enc, args.prompt, args.replace)
-        cc, _ = tape.restore(net, args.after)
-        del tape
+        index = CorrectionIndex.open(tape, args.index) if args.index else None
+        cc, _ = tape.restore(net, args.after, index=index)
+        del index, tape
     else:
         cc = history.new() if history else [empty_cache(i) for i in range(40)]
         old = []
@@ -196,6 +229,10 @@ def parse(argv=None):
     p.add_argument("--from", dest="source", type=Path, help="Saved reply directory")
     p.add_argument("--after", type=int, help="Number of generated IDs already consumed")
     action = p.add_mutually_exclusive_group()
+    p.add_argument("--index", type=Path, help="Optional correction index for --from")
+    action.add_argument(
+        "--make-index", type=Path, help="Build a new correction index for --from"
+    )
     action.add_argument("--prompt", help="Ask a new question")
     action.add_argument("--replace", help="Replace the pending ID with this text")
     action.add_argument(
@@ -215,6 +252,14 @@ def parse(argv=None):
         p.error("Use --root and --at together for an aligned prepared prefix")
     if not 1 <= args.limit <= 1024:
         p.error("Use a reply limit between 1 and 1024")
+    if args.make_index:
+        if not args.source or args.index or args.after is not None or args.output:
+            p.error("Use --make-index with --from and no output, index or cut")
+        if args.make_index.exists() or args.make_index.is_symlink():
+            p.error("Choose a new index directory")
+        return args
+    if args.index and not args.source:
+        p.error("--index requires --from")
     if bool(args.source) != (args.after is not None) or (
         args.after is not None and args.after < 0
     ):
@@ -233,10 +278,12 @@ def parse(argv=None):
 def main():
     args = parse()
     os.umask(0o077)
-    exporting = args.extract or args.export_live
+    exporting = args.extract or args.export_live or args.make_index
     mx.set_cache_limit((64 if exporting else 256) << 20)
     with tempfile.TemporaryDirectory() as tmp:
-        if exporting:
+        if args.make_index:
+            result = make_index(args, tmp)
+        elif exporting:
             result = extract(args, tmp)
         else:
             st, net = load_network(args.model, tmp, 16, expert_slots=32)
