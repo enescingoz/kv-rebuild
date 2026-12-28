@@ -14,13 +14,22 @@ from .turns import turn_input
 from .weights import empty_cache
 
 
-def check(model, root):
+def check(model, root, *, paired=False):
     mx.set_cache_limit(256 << 20)
     enc = encoder(model)
     store, net = load_network(model, root, 4, expert_slots=16)
     try:
         control = [empty_cache(i) for i in range(40)]
         cache, tape, pending, slot = restore(root, store)
+        if paired:
+            from .decode_index import install
+            from .history import LAYERS
+            from .paired import native_head
+            from .verified_chat import run as verify
+
+            for i in LAYERS:
+                install(net.model.layers[i].self_attn.indexer)
+            draft = native_head(store, net)
         matched = 0
         with selected_attention():
             for turn in range(10):
@@ -35,14 +44,18 @@ def check(model, root):
                     else START + enc.encode_ordinary(prompt) + END
                 )
 
-                def reply(cc, prompt=prompt, turn=turn, ids=ids):
+                limit = 10 if turn == 9 else 2
+                if paired:
+                    limit = 12
+
+                def reply(cc, prompt=prompt, limit=limit, ids=ids):
                     return run(
                         net,
                         store,
                         cc,
                         enc,
                         prompt,
-                        10 if turn == 9 else 2,
+                        limit,
                         inputs=ids,
                         resident_meter=None
                         if isinstance(cc[3], SelectedCache)
@@ -50,7 +63,21 @@ def check(model, root):
                     )
 
                 expected = reply(control)
-                got = reply(cache)
+                if paired:
+                    got = verify(
+                        net,
+                        store,
+                        cache,
+                        enc,
+                        prompt,
+                        limit,
+                        inputs=ids,
+                        emit=lambda _: None,
+                        draft=draft,
+                        head="dual",
+                    )
+                else:
+                    got = reply(cache)
 
                 def signatures(row):
                     return [
@@ -59,7 +86,16 @@ def check(model, root):
                     ]
 
                 if signatures(expected) != signatures(got):
-                    raise ArithmeticError(f"Prediction mismatch at turn {turn + 1}")
+                    bad = [
+                        i
+                        for i, (a, b) in enumerate(
+                            zip(signatures(expected), signatures(got))
+                        )
+                        if a != b
+                    ]
+                    raise ArithmeticError(
+                        f"Prediction mismatch at turn {turn + 1}, rows {bad}"
+                    )
                 matched += len(got["steps"])
                 tokens = [s["token"] for s in got["steps"]]
                 tape.extend(ids + tokens[:-1])
@@ -80,5 +116,7 @@ def check(model, root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True, type=Path)
+    parser.add_argument("--paired", action="store_true")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        check(parser.parse_args().model, Path(tmp))
+        check(args.model, Path(tmp), paired=args.paired)

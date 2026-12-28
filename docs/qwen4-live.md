@@ -16,7 +16,8 @@ python -m qwen4_lowram.live --model "$M" --root .local-artifacts/chat-one
 - Type a question and press Enter. Type `/quit` to exit.
 - Every completed turn is saved automatically. A cutoff preserves the last predicted token so the next turn consumes it once.
 - Add `--verify` to check every persisted KV block and pooled index on reopen. This reads the whole history from disk. Ordinary reopen checks the current snapshot and file sizes.
-- Optional `--mtp` enables experimental paired decoding on turns starting with disk-backed history. It can change predictions.
+- Optional `--mtp` enables experimental paired decoding from the first reply. The target model checks one proposed token at a time. Speed varies and numerical differences remain possible. Omit the flag for ordinary decoding.
+- Use `--context 100000` to cap the combined history, prompt and reply budget at 100,000 tokens. This does not populate the history.
 - Keep the directory private. It contains recoverable tokens and model state in plaintext. Only one process can use a session at a time.
 
 ## Send a long message
@@ -160,3 +161,34 @@ Use `--expert-slots 16`, `24` or `32` (default) to control how many routed exper
 | 32 | 4.93 tok/s | 6.25 GB | 20.67 GB |
 
 [All four runs](../runs/qwen4/live/slots.jsonl) matched the prior 80-prediction digest. The smaller setting saved 1.13 GB at the cost of more reads. The store counter covers the prompt and generation after loading the model and optional draft head. It excludes KV reads and can include data served from the OS file cache. It cannot measure physical SSD traffic. Two trials per setting are insufficient to establish a speed advantage.
+
+## Fresh paired decoding check
+
+Start from an empty directory for each run. The benchmark leaves the chat unchanged.
+
+```bash
+for mode in paired ordinary; do
+  set --
+  if [ "$mode" = paired ]; then set -- --mtp; fi
+  python -m qwen4_lowram.live --model "$M" --root "$(mktemp -d)" "$@" \
+    --benchmark --context 100000 --workers 16 --limit 128 \
+    --prompt 'Write a 200-word story about a detective investigating an abandoned railway station.'
+done
+python -m qwen4_lowram.live_check --model "$M" --paired
+```
+
+The [first two runs](../runs/qwen4/research/fresh.jsonl) started at zero tokens.
+Paired decoding ran first at 8.77 tok/s and 5.88 GB peak versus ordinary decoding
+at 8.36 tok/s and 5.24 GB. The digest over all 128 IDs, hidden rows and logits
+matched. The extra memory and modest difference in a single trial make this an
+opt-in experiment. A separate two-process restart check with a 64-token cutoff
+and a follow-up about the detective's name matched all 104 saved tensors.
+
+The last command compares a persistent session with uninterrupted resident
+decoding, including turns across both attention and storage transitions.
+Before the sparse threshold the verifier uses the runtime's causal pair path.
+In resident sparse mode it processes attention in token order while sharing
+expert loads. Disk-backed turns continue to use the joint KV reader.
+
+The ten-turn check reached 8,555 positions and matched all 39 predictions,
+including the final code, across five checkpoint reloads.

@@ -146,6 +146,26 @@ def evaluate(net, cache, previous, proposal, *, head="split"):
         mixed, skip, gate = _hyper(vf, layer.attn_hyper_connection, h)
         if layer.is_linear:
             branch = vf._gated_delta(layer.linear_attn, mixed, None, c)
+        elif not isinstance(c, SelectedCache):
+            if start + 2 < 2052:
+                branch = vf._qsa_attention(
+                    layer.self_attn, mixed, c, positions, "causal"
+                )
+            else:
+                # Keep the resident sparse selection and reduction identical
+                # to one-token decoding, including at the 513th group.
+                branch = mx.concatenate(
+                    [
+                        layer.self_attn(
+                            mixed[:, j : j + 1],
+                            mask=None,
+                            cache=c,
+                            position_ids=positions[:, j : j + 1],
+                        )
+                        for j in range(2)
+                    ],
+                    axis=1,
+                )
         else:
             branch = _attention(vf, layer.self_attn, mixed, c, positions, traffic)
         h = _inject(branch, skip, gate)
@@ -176,6 +196,15 @@ def commit(cache, start, keep):
     for i, c in enumerate(cache):
         if i not in LAYERS:
             c.commit_speculation(keep)
+        elif not isinstance(c, SelectedCache):
+            if keep == 1:
+                # Native trim drops even the unchanged pooled index. Keep
+                # complete accepted groups for a possible disk spill.
+                pool, ratio = c.index_block_keys, c.index_block_ratio
+                c.trim(1)
+                if pool is not None:
+                    c.index_block_keys = pool[:, :, : c.offset // 4]
+                    c.index_block_ratio = ratio
         elif keep == 1:
             end = start + 1
             length = end - c.base

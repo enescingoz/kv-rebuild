@@ -1,0 +1,2 @@
+{"prefix": 0, "workers": 16, "peak_bytes": 5883803496, "predictions": 128, "decode_tok_s": 8.772555818951663, "prediction_sha256": "d7ecef16ae781628545b126d669c4cb4190a1c88b0fe383b043b798723096dce", "expert_slots": 32, "store_read_bytes": 24317853696}
+{"prefix": 0, "workers": 16, "peak_bytes": 5235619136, "predictions": 128, "decode_tok_s": 8.358329734489464, "prediction_sha256": "d7ecef16ae781628545b126d669c4cb4190a1c88b0fe383b043b798723096dce", "expert_slots": 32, "store_read_bytes": 21870673920}

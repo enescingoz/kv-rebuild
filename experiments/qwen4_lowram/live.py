@@ -298,7 +298,7 @@ def session(args):
                 write("Qwen4 › ")
                 stream = Stream(enc, write)
                 resident = not isinstance(cache[3], SelectedCache)
-                if args.mtp and not resident:
+                if args.mtp:
                     if draft is None:
                         draft = native_head(store, net)
                     before_read = store.read
@@ -373,7 +373,7 @@ def main():
     p.add_argument(
         "--mtp",
         action="store_true",
-        help="Experimental paired decoding after disk transition",
+        help="Experimental paired decoding from the first turn",
     )
     p.add_argument(
         "--workers",

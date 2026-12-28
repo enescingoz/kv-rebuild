@@ -44,3 +44,51 @@ class PairGateTest(unittest.TestCase):
         self.assertIs(skip, h)
         self.assertEqual(weights.tolist(), [[[0, 1], [4, 5]]])
         self.assertTrue(mx.array_equal(mixed, h + h).item())
+
+
+@unittest.skipIf(mx is None, "Requires MLX")
+class ResidentRollbackTest(unittest.TestCase):
+    def test_reject_across_group_boundary(self):
+        from .paired import LAYERS, commit, lang
+
+        for start in (6, 7, 8, 4095, 4096):
+            end = start + 2
+            kv = mx.arange(end).reshape(1, 1, end, 1)
+            pool = mx.arange(end // 4).reshape(1, 1, -1, 1)
+            caches = []
+            for i in range(40):
+                if i in LAYERS:
+                    c = lang.QSAKVCache()
+                    c.state = (kv, kv, kv[:, 0], mx.arange(end)[None], pool, 4)
+                else:
+                    c = SimpleNamespace(commit_speculation=lambda n: None)
+                caches.append(c)
+            commit(caches, start, 1)
+            for i in LAYERS:
+                c = caches[i]
+                self.assertEqual(c.offset, end - 1)
+                self.assertEqual(c.index_keys.shape[1], end - 1)
+                self.assertEqual(c.index_position_ids.shape[-1], end - 1)
+                self.assertEqual(c.index_block_keys.shape[2], (end - 1) // 4)
+                self.assertEqual(c.index_block_ratio, 4)
+
+    def test_disk_subclass_trims_only_local_tail(self):
+        from .paired import LAYERS, SelectedCache, commit
+
+        caches = []
+        for i in range(40):
+            if i in LAYERS:
+                c = SelectedCache.__new__(SelectedCache)
+                c.base = 4096
+                c.offset = 4100
+                c.keys = c.values = mx.zeros((1, 1, 4, 1))
+                c.index_keys = mx.zeros((1, 4, 1))
+                c.index_block_keys = mx.zeros((1, 1, 1025, 1))
+            else:
+                c = SimpleNamespace(commit_speculation=lambda n: None)
+            caches.append(c)
+        commit(caches, 4098, 1)
+        for i in LAYERS:
+            self.assertEqual(caches[i].offset, 4099)
+            self.assertEqual(caches[i].keys.shape[2], 3)
+            self.assertEqual(caches[i].index_block_keys.shape[2], 1024)

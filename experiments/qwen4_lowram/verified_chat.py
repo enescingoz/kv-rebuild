@@ -8,6 +8,7 @@ from .corpus import LIMIT, STOP
 from .history import LAYERS
 from .paired import commit, evaluate
 from .query import finish
+from .reader import SelectedCache
 from .rounds import DEMAND, accepted
 from .weights import digest
 
@@ -16,6 +17,7 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
     if cc[3].offset + len(inputs) + limit - 1 > LIMIT or limit < 1:
         raise ValueError("Insufficient context for this turn")
     steps, visible, rounds = [], [], []
+    paged = isinstance(cc[3], SelectedCache)
     started = time.perf_counter()
     proposal = guess = None
     while len(steps) < limit:
@@ -23,10 +25,10 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
         off = cc[3].offset
         before = st.read
         reused = st.reused_bytes
-        calls = sum(cc[j].calls for j in LAYERS)
+        calls = sum(cc[j].calls for j in LAYERS) if paged else 0
         paired = proposal is not None
         if paired:
-            base_bytes = sum(cc[j].union_bytes for j in LAYERS)
+            base_bytes = sum(cc[j].union_bytes for j in LAYERS) if paged else 0
             scores, hidden, traffic = evaluate(
                 net, cc, steps[-1]["token"], proposal, head=head
             )
@@ -34,7 +36,7 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
             # Regular prefill, or the last vacant position at the reply limit.
             ids = inputs if not steps else [steps[-1]["token"]]
             x = mx.array([ids], dtype=mx.int32)
-            prior = sum(cc[j].bytes for j in LAYERS)
+            prior = sum(cc[j].bytes for j in LAYERS) if paged else 0
             y = net(
                 x,
                 cache=cc,
@@ -43,16 +45,17 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
                 logits_to_keep=1,
             )
             scores, hidden = y.logits[:, -1:], y.hidden_states[0]
-            traffic = [sum(cc[j].bytes for j in LAYERS) - prior]
+            traffic = [sum(cc[j].bytes for j in LAYERS) - prior] if paged else [0]
         choice = mx.argmax(scores, axis=-1)
         valid = mx.all(mx.isfinite(scores))
         mx.eval(choice, valid)
         if not valid.item():
             raise ArithmeticError("Non-finite target logits")
         target = choice.tolist()[0]
-        if len(target) != len(traffic) or sum(
-            cc[j].calls for j in LAYERS
-        ) - calls != len(LAYERS) * len(target):
+        if len(target) != len(traffic) or (
+            paged
+            and sum(cc[j].calls for j in LAYERS) - calls != len(LAYERS) * len(target)
+        ):
             raise RuntimeError("Incomplete causal verification")
         keep = accepted(target[0], proposal)
         if paired:
@@ -70,7 +73,7 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
                     "kv_bytes": traffic,
                     "kv_union_bytes": (
                         sum(cc[j].union_bytes for j in LAYERS) - base_bytes
-                        if paired
+                        if paired and paged
                         else traffic[0]
                     ),
                     "expert_file_bytes": fetched,
@@ -113,6 +116,6 @@ def run(net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split"):
             )
         guess = draft.draft_block(token, hidden[:, -1:], None, 2, None, greedy=True)
         proposal = int(guess.item())
-    result = finish(steps, visible, started, enc, prompt, cc, True)
+    result = finish(steps, visible, started, enc, prompt, cc, paged)
     result["rounds"] = rounds
     return result
