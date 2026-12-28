@@ -258,6 +258,8 @@ def session(args):
     )
     try:
         cache, tape, pending, slot = restore(args.root, store, verify=args.verify)
+        if len(tape) + int(pending is not None) > args.context:
+            raise ValueError("Saved session exceeds --context. Choose a larger limit or a fresh session.")
         draft = None
         if args.mtp:
             from .decode_index import install
@@ -268,7 +270,7 @@ def session(args):
                 install(net.model.layers[i].self_attn.indexer)
 
         print(
-            f"Qwen4 · {len(tape):,}/{CAP:,} · {time.monotonic() - tic:.2f}s setup · /paste · /file PATH · /quit",
+            f"Qwen4 · {len(tape):,}/{args.context:,} · {time.monotonic() - tic:.2f}s setup · /paste · /file PATH · /quit",
             flush=True,
         )
         with selected_attention():
@@ -279,7 +281,7 @@ def session(args):
                     if not tape
                     else turn_input(enc, message, pending)
                 )
-                if len(tape) + len(ids) + args.limit > CAP:
+                if len(tape) + len(ids) + args.limit > args.context:
                     if args.prompt:
                         raise ValueError("Input exceeds turn or session limit")
                     print("Message too long for this turn or remaining context.")
@@ -394,7 +396,10 @@ def main():
     )
     p.add_argument("--prompt", action="append")
     p.add_argument("--limit", type=int, default=256)
+    p.add_argument("--context", type=int, default=CAP, help="Total token budget including replies")
     args = p.parse_args()
+    if not 1 <= args.context <= CAP:
+        p.error(f"Context must be between 1 and {CAP} tokens")
     if args.benchmark and len(args.prompt or []) != 1:
         p.error("--benchmark requires one --prompt")
     if not 1 <= args.limit <= 1024:

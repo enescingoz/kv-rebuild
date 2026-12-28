@@ -36,6 +36,9 @@ def questions(prompts):
     while True:
         try:
             message = input("\nYou › ")
+        except KeyboardInterrupt:
+            print()
+            return
         except EOFError:
             return
         if message.strip() in ("/quit", "/exit"):
