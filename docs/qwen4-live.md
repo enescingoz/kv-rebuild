@@ -78,3 +78,53 @@ live_chat --verify --mtp --prompt 'What was the access code again? Give a one se
 printf '/file %s/two\n/quit\n' "$D" | live_chat --verify --limit 16
 live_chat --verify --mtp --prompt 'Write a 120 word short story about a station incorporating our access code.' --limit 128
 ```
+
+### One 100,000-token message
+
+A separate empty chat processed **99,977 document IDs plus 23 framing IDs**. The first line held the code. Qwen returned `CORAL-724` both on first ingestion and after a process restart. All saved spans passed verification. Decoding the original document IDs reproduced the UTF-8 file byte for byte.
+
+| Run | Setup | First token after setup | Peak process |
+|---|---:|---:|---:|
+| Empty chat, single file | 1.40 s | 1,031.25 s | 5.95 GB |
+| Restart with full disk verification and MTP | 4.02 s | 1.90 s | 6.26 GB |
+
+This is one synthetic fact in repetitive text. The test exercises the file path and persistence. It does not measure general recall or compare logits against a 100K reference.
+
+Repeat after setting `M` and `PYTHONPATH` as above.
+
+```bash
+D=$(mktemp -d)
+export D M
+python - <<'PY'
+import os
+from pathlib import Path
+from qwen4_lowram.corpus import encoder, START, END
+enc = encoder(Path(os.environ["M"]))
+body = "The project approval code is CORAL-724.\n" + "".join(
+    f"Item {i} passed the green gate.\n" for i in range(11500)
+)
+q = "\nWhat is the project approval code? Reply with the code alone."
+n = 100000 - len(START) - len(END) - len(enc.encode_ordinary(q))
+text = enc.decode(enc.encode_ordinary(body)[:n]) + q
+assert len(enc.encode_ordinary(text)) == 99977
+(Path(os.environ["D"]) / "message").write_bytes(text.encode())
+PY
+printf '/file %s/message\n/quit\n' "$D" | python -m qwen4_lowram.live --model "$M" --root "$D/chat" --limit 18
+python -m qwen4_lowram.live --model "$M" --root "$D/chat" --verify --mtp --prompt 'Which approval code did I mention? Reply with the code alone.' --limit 20
+python - <<'PY'
+import os
+from pathlib import Path
+from qwen4_lowram.corpus import encoder, START
+from qwen4_lowram.live import restore
+d = Path(os.environ["D"])
+enc = encoder(Path(os.environ["M"]))
+_, tape, _, _ = restore(d / "chat", None, verify=True)
+assert enc.decode_bytes(tape[len(START):len(START)+99977]) == (d / "message").read_bytes()
+PY
+```
+
+A third process reopened the same conversation without the full disk scan. Setup took 1.96 seconds. The story reached the 180-token cap and included the original code. First token took 3.14 seconds after setup, subsequent visible tokens ran at **5.20 tok/s**, and peak process memory was **6.49 GB**. This left 100,259 cached positions.
+
+```bash
+python -m qwen4_lowram.live --model "$M" --root "$D/chat" --mtp --prompt 'Write a detailed short story about a detective looking for the approval code, including the actual code and the gate colour. Use about 120 words.' --limit 180
+```

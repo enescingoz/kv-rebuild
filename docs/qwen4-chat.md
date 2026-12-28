@@ -1,5 +1,7 @@
 # Chat with Qwen4 over a saved prefix
 
+For an empty chat that saves new turns, use [live mode](qwen4-live.md).
+
 Open the [railway log](qwen4.md#repeat-on-apple-silicon) once. Qwen4 can use records from that prefix and the conversation that follows. The CLI streams one answer at a time. The command below uses the same settings as the three measured chats.
 
 ```bash
