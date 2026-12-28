@@ -1,0 +1,287 @@
+"""Fresh or resumed Qwen4 chat with an append-only disk prefix."""
+
+import argparse
+import json
+import os
+import shutil
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from types import SimpleNamespace
+
+import mlx.core as mx
+import numpy as np
+
+from footprint import peak_bytes
+
+from .build import exclusive, recurrent
+from .chat import questions, write
+from .corpus import END, START, encoder
+from .history import LAYERS, append, check_span, packed, path_for, save_json, sha
+from .prefill import array_from_file
+from .query import load_network, run
+from .reader import SelectedCache, selected_attention
+from .turns import Stream, turn_input
+from .weights import REVISION, empty_cache, raw
+
+CAP = 524288
+MIN_DISK = 4096
+
+
+def aligned(n):
+    return n - n % 4 if n >= MIN_DISK else 0
+
+
+def restore(root, store, *, verify=False):
+    meta = root / "live.json"
+    if not meta.exists():
+        return [empty_cache(i) for i in range(40)], [], None, 0
+    record = json.loads(meta.read_text())
+    if record["version"] != 2 or record["revision"] != REVISION:
+        raise ValueError("Incompatible live checkpoint")
+    slot = record["slot"]
+    if slot not in (0, 1):
+        raise ValueError("Invalid slot")
+    path = root / f"live-{slot}.safetensors"
+    if sha(path.read_bytes()) != record["sha256"]:
+        raise ValueError("Damaged live snapshot")
+    state = mx.load(str(path))
+    ids = np.asarray(state["ids"]).tolist()
+    n = len(ids)
+    if n != record["count"] or not 0 < n <= CAP:
+        raise ValueError("Bad session length")
+    base = aligned(n)
+    if verify:
+        cursor = 0
+        for span in record["spans"]:
+            if span["start"] != cursor or not cursor < span["end"] <= base:
+                raise ValueError("Invalid extent")
+            for i in LAYERS:
+                for kind in ("kv", "pool"):
+                    check_span(root, i, kind, cursor, span["end"], span[f"{i}.{kind}"])
+            cursor = span["end"]
+        if cursor != base:
+            raise ValueError("Missing disk span")
+    history = SimpleNamespace(io=store, n=base, maps={}, pool={})
+    cache = []
+    for i in range(40):
+        if i not in LAYERS:
+            cache.append(recurrent(i, state))
+            continue
+        if base:
+            history.maps[i] = path_for(root, i, "kv")
+            if history.maps[i].stat().st_size < base * 2048:
+                raise ValueError("Incomplete live KV")
+            history.pool[i] = array_from_file(
+                path_for(root, i, "pool"), (1, 1, base // 4, 128)
+            )
+            c = SelectedCache(history, i, compact=True)
+            c.offset = n
+            if n > base:
+                c.keys, c.values, c.index_keys = (state[f"{i}.{j}"] for j in range(3))
+        else:
+            c = empty_cache(i)
+            c.state = tuple(state[f"{i}.{j}"] for j in range(4))
+        cache.append(c)
+    mx.eval(state, history.pool)
+    return cache, ids, record["pending"], slot
+
+
+def checkpoint(root, store, cache, ids, pending, slot):
+    """Commit the manifest last. A failed write only leaves an unused suffix."""
+    n = len(ids)
+    end = aligned(n)
+    with ThreadPoolExecutor(max_workers=2) as writer:
+        return _save(root, store, cache, ids, pending, slot, n, end, writer)
+
+
+def _save(root, store, cache, ids, pending, slot, n, end, writer):
+    manifest = root / "live.json"
+    spans = (
+        json.loads(manifest.read_text()).get("spans", []) if manifest.exists() else []
+    )
+    committed = spans[-1]["end"] if spans else 0
+    jobs = {}
+    history = SimpleNamespace(io=store, n=end, maps={}, pool={})
+    state = {"ids": mx.array(ids, dtype=mx.int32)}
+    updated = list(cache)
+    for i, c in enumerate(cache):
+        if i not in LAYERS:
+            for j, value in enumerate(c.cache):
+                state[f"{i}.{j}"] = value
+            continue
+        if c.offset != n:
+            raise ValueError("Token tape and cache disagree")
+        if not end:
+            for j, value in enumerate(c.state[:4]):
+                state[f"{i}.{j}"] = value
+            continue
+        start = getattr(c, "base", 0)
+        if start != committed or end <= start:
+            raise ValueError("Refusing to overwrite saved history")
+        length = end - start
+        if c.index_block_keys.shape[2] != end // 4:
+            raise ValueError("Incomplete block index")
+        kv = packed(raw(c.keys[:, :, :length]), raw(c.values[:, :, :length]))
+        pool = c.index_block_keys
+        jobs[f"{i}.kv"] = writer.submit(append, root, i, "kv", start, end, [kv])
+        jobs[f"{i}.pool"] = writer.submit(
+            append, root, i, "pool", start, end, [raw(pool[:, :, start // 4 :]).copy()]
+        )
+        history.maps[i] = path_for(root, i, "kv")
+        history.pool[i] = pool
+        nxt = SelectedCache(history, i, compact=True)
+        nxt.offset = n
+        if n > end:
+            # Copy the incomplete group so it cannot pin the entire old tail.
+            tail = (
+                c.keys[:, :, length : n - start],
+                c.values[:, :, length : n - start],
+                c.index_keys[:, length : n - start],
+            )
+            saved = [mx.array(raw(x).copy()).view(x.dtype) for x in tail]
+            nxt.keys, nxt.values, nxt.index_keys = saved
+            for j, value in enumerate(saved):
+                state[f"{i}.{j}"] = value
+        updated[i] = nxt
+    target = 1 - slot
+    file = root / f"live-{target}.safetensors"
+    mx.save_safetensors(str(file), state)
+    with file.open("rb") as f:
+        os.fsync(f.fileno())
+        checksum = sha(f.read())
+    if jobs:
+        spans.append(
+            dict(start=committed, end=end, **{k: v.result() for k, v in jobs.items()})
+        )
+    save_json(
+        root / "live.json",
+        {
+            "spans": spans,
+            "version": 2,
+            "revision": REVISION,
+            "count": n,
+            "slot": target,
+            "pending": pending,
+            "sha256": checksum,
+        },
+    )
+    return updated, target
+
+
+def session(args):
+    tic = time.monotonic()
+    mx.set_cache_limit(384 << 20)
+    enc = encoder(args.model)
+    store, net = load_network(args.model, args.root, 4, expert_slots=32)
+    try:
+        cache, tape, pending, slot = restore(args.root, store, verify=args.verify)
+        draft = None
+        if args.mtp:
+            from .decode_index import install
+            from .paired import native_head
+            from .verified_chat import run as paired
+
+            for i in LAYERS:
+                install(net.model.layers[i].self_attn.indexer)
+
+        print(
+            f"Qwen4 · {len(tape):,}/{CAP:,} · {time.monotonic() - tic:.2f}s setup · /quit to exit",
+            flush=True,
+        )
+        with selected_attention():
+            for message in questions(args.prompt):
+                ids = (
+                    START + enc.encode_ordinary(message) + END
+                    if not tape
+                    else turn_input(enc, message, pending)
+                )
+                if len(ids) > 2048 or len(tape) + len(ids) + args.limit > CAP:
+                    if args.prompt:
+                        raise ValueError("Input exceeds turn or session limit")
+                    print("Message too long for this turn or remaining context.")
+                    continue
+                if shutil.disk_usage(args.root).free < 2_000_000_000:
+                    raise OSError("Keep at least 2 GB free")
+                write("Qwen4 › ")
+                stream = Stream(enc, write)
+                resident = not isinstance(cache[3], SelectedCache)
+                if args.mtp and not resident:
+                    if draft is None:
+                        draft = native_head(store, net)
+                    row = paired(
+                        net,
+                        store,
+                        cache,
+                        enc,
+                        message,
+                        args.limit,
+                        inputs=ids,
+                        emit=stream,
+                        draft=draft,
+                        head="dual",
+                    )
+                else:
+                    row = run(
+                        net,
+                        store,
+                        cache,
+                        enc,
+                        message,
+                        args.limit,
+                        inputs=ids,
+                        resident_meter=(lambda: store.read) if resident else None,
+                        emit=stream,
+                    )
+                stream.finish()
+                tokens = [s["token"] for s in row["steps"]]
+                tape.extend(ids + tokens[:-1])
+                pending = tokens[-1]
+                t = time.monotonic()
+                cache, slot = checkpoint(args.root, store, cache, tape, pending, slot)
+                print(
+                    f"\n{len(tape):,} cached · {row['first_seconds']:.2f}s first · "
+                    f"{row['decode_visible_per_s'] or 0:.2f} tok/s · "
+                    f"{time.monotonic() - t:.2f}s save · {peak_bytes() / 1e9:.2f} GB peak",
+                    flush=True,
+                )
+    finally:
+        store.close()
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--model", type=Path, required=True)
+    p.add_argument("--root", type=Path, required=True)
+    p.add_argument(
+        "--verify",
+        action="store_true",
+        help="Check all saved historical blocks on open",
+    )
+    p.add_argument(
+        "--mtp",
+        action="store_true",
+        help="Experimental paired decoding after disk transition",
+    )
+    p.add_argument("--prompt", action="append")
+    p.add_argument("--limit", type=int, default=256)
+    args = p.parse_args()
+    if not 1 <= args.limit <= 1024:
+        p.error("Use 1 to 1024 reply tokens")
+    if mx.device_info()["architecture"] != "applegpu_g17g" or os.environ.get(
+        "MLX_SDPA_BLOCKS", "0"
+    ) not in ("0", "64"):
+        p.error("This compact reader requires the tested M5 SDPA layout")
+    os.umask(0o077)
+    args.root.mkdir(parents=True, exist_ok=True)
+    with exclusive(args.root):
+        marker = args.root / ".live-v1"
+        if not marker.exists():
+            if any(x.name != ".build.lock" for x in args.root.iterdir()):
+                p.error("Use an empty directory or a live session")
+            marker.touch()
+        session(args)
+
+
+if __name__ == "__main__":
+    main()
