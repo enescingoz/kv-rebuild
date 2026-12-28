@@ -149,3 +149,14 @@ for w in 12 4 4 12; do
   python -m qwen4_lowram.live --model "$M" --root "$D/chat" --mtp --workers "$w" --benchmark --limit 80 --prompt 'Continue the detective story in 200 words. Explain the significance of the approval code.'
 done
 ```
+
+### Expert cache size at 100K
+
+Use `--expert-slots 16`, `24` or `32` (default) to control how many routed experts stay in memory per layer. Repeat the benchmark above with 16 workers and slot counts 16, 32, 32, 16 in that order.
+
+| Slots | Mean decode | Highest process peak | Logical expert reads per run |
+|---|---:|---:|---:|
+| 16 | 4.86 tok/s | 5.12 GB | 27.55 GB |
+| 32 | 4.93 tok/s | 6.25 GB | 20.67 GB |
+
+[All four runs](../runs/qwen4/live/slots.jsonl) matched the prior 80-prediction digest. The smaller setting saved 1.13 GB at the cost of more reads. The store counter covers the prompt and generation after loading the model and optional draft head. It excludes KV reads and can include data served from the OS file cache. It cannot measure physical SSD traffic. Two trials per setting are insufficient to establish a speed advantage.

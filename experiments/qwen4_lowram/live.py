@@ -253,7 +253,9 @@ def session(args):
     tic = time.monotonic()
     mx.set_cache_limit(384 << 20)
     enc = encoder(args.model)
-    store, net = load_network(args.model, args.root, args.workers, expert_slots=32)
+    store, net = load_network(
+        args.model, args.root, args.workers, expert_slots=args.expert_slots
+    )
     try:
         cache, tape, pending, slot = restore(args.root, store, verify=args.verify)
         draft = None
@@ -297,6 +299,7 @@ def session(args):
                 if args.mtp and not resident:
                     if draft is None:
                         draft = native_head(store, net)
+                    before_read = store.read
                     overhead = time.monotonic() - submitted
                     row = paired(
                         net,
@@ -311,6 +314,7 @@ def session(args):
                         head="dual",
                     )
                 else:
+                    before_read = store.read
                     overhead = time.monotonic() - submitted
                     row = run(
                         net,
@@ -329,6 +333,10 @@ def session(args):
                         "\n"
                         + json.dumps(
                             benchmark_result(row, len(tape), args.workers, peak_bytes())
+                            | {
+                                "expert_slots": args.expert_slots,
+                                "store_read_bytes": store.read - before_read,
+                            }
                         )
                     )
                     return
@@ -370,12 +378,19 @@ def main():
         type=int,
         choices=range(1, 17),
         default=12,
-        help="Parallel file readers, with the same 32 expert slots per layer",
+        help="Parallel file readers",
     )
     p.add_argument(
         "--benchmark",
         action="store_true",
         help="Run one short prompt without saving the turn",
+    )
+    p.add_argument(
+        "--expert-slots",
+        type=int,
+        choices=(16, 24, 32),
+        default=32,
+        help="Expert rows retained per layer. Smaller caches can increase disk reads.",
     )
     p.add_argument("--prompt", action="append")
     p.add_argument("--limit", type=int, default=256)
