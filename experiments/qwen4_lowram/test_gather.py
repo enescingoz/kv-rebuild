@@ -7,7 +7,7 @@ from tempfile import TemporaryFile
 
 import numpy as np
 
-from .gather import Panel, Tables, kv_blocks
+from .gather import HotBlocks, Panel, Tables, kv_blocks
 
 
 @unittest.skipUnless(
@@ -40,6 +40,73 @@ class GatherTest(unittest.TestCase):
             f.truncate(8191)
             with self.assertRaises(OSError):
                 kv_blocks(f.fileno(), 153, [0], result)
+
+    def test_exact_block_reuse(self):
+        rng = np.random.default_rng(65006)
+        data = rng.integers(0, 65536, size=(48, 2, 2, 4, 256), dtype=np.uint16)
+        panel = np.zeros((2, 1, 2, 96, 256), np.uint16)
+        with TemporaryFile() as f:
+            data.tofile(f)
+            f.flush()
+            fd = f.fileno()
+            hot = HotBlocks(fd, 12)
+            order = []
+            for i in range(80):
+                ids = np.sort(rng.choice(48, size=i % 16 + 1, replace=False))
+                dest = rng.choice(24, size=len(ids), replace=False)
+                expected = panel.copy()
+                hits = hot.hits
+                if len(ids) <= 12:
+                    for k in (a for a in ids if a in order):
+                        hits += 1
+                        order.remove(k)
+                        order.append(k)
+                    for k in ids:
+                        if k not in order:
+                            order.append(k)
+                            order = order[-12:]
+                for k, slot in zip(ids, dest, strict=True):
+                    expected[:, 0, :, 4 * slot : 4 * slot + 4] = data[k]
+                kv_blocks(
+                    fd, len(data), ids, panel, dest, workers=(1, 4, 16)[i % 3], hot=hot
+                )
+                self.assertEqual(hot.hits, hits)
+                np.testing.assert_array_equal(panel, expected)
+            with self.assertRaises(ValueError):
+                kv_blocks(fd + 1, len(data), [0], panel, [0], hot=hot)
+            with self.assertRaises(ValueError):
+                kv_blocks(fd, len(data), [0, 1], panel, [0, 0], hot=hot)
+            with self.assertRaises(ValueError):
+                alias = hot._slab.view(np.uint16).reshape(2, 1, 2, -1, 256)
+                kv_blocks(fd, len(data), [0], alias, [0], hot=hot)
+            with self.assertRaises(ValueError):
+                kv_blocks(fd, len(data), [0], panel[:, :, :, :-1], [0], hot=hot)
+            with self.assertRaises(OSError):
+                kv_blocks(fd, len(data), [2, 2], panel, [0, 1], hot=hot)
+            with self.assertRaises(OSError):
+                kv_blocks(fd, len(data), [3, 2], panel, [0, 1], hot=hot)
+
+    def test_failed_fill_drops_cache(self):
+        buf = np.zeros((2, 1, 2, 8, 256), np.uint16)
+        with TemporaryFile() as f:
+            f.write(b"x" * 8192)
+            f.flush()
+            cache = HotBlocks(f.fileno(), 2)
+
+            def read(ids):
+                kv_blocks(f.fileno(), 2, ids, buf, list(range(len(ids))), hot=cache)
+
+            read([0])
+            with self.assertRaises(OSError):
+                read([0, 1])
+            f.seek(0)
+            f.write(b"y" * 16384)
+            f.flush()
+            read([0, 1])
+            self.assertEqual(cache.hits, 0)
+            self.assertTrue(np.all(buf == 0x7979))
+            read([0, 1])
+            self.assertEqual(cache.hits, 2)
 
     def test_copied_rows_match_all_nine_parts(self):
         rng = np.random.default_rng(7262)

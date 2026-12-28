@@ -33,6 +33,23 @@ def library():
         )
         lib = ct.CDLL(str(binary))
     ptr, size = ct.c_void_p, ct.c_size_t
+    lib.block_index_bytes.argtypes = []
+    lib.block_index_bytes.restype = size
+    lib.reuse_kv.argtypes = [
+        ptr,
+        ptr,
+        size,
+        ct.c_int,
+        size,
+        ptr,
+        ptr,
+        size,
+        ptr,
+        size,
+        size,
+        ptr,
+    ]
+    lib.reuse_kv.restype = ct.c_int
     lib.joint_layout.argtypes = [ptr, size, size, ptr, ptr, ptr, ptr]
     lib.joint_layout.restype = ct.c_int
     lib.kv_rows.argtypes = [ct.c_int, size, ptr, ptr, size, ptr, size, size]
@@ -78,7 +95,44 @@ def _check(error):
         raise OSError(error, os.strerror(error))
 
 
-def kv_blocks(fd, available, ids, view, dest=None, workers=8):
+class HotBlocks:
+    """One bounded LRU per open, immutable or append-only prefix file."""
+
+    def __init__(self, fd, capacity):
+        if not 1 <= capacity <= 8192:
+            raise ValueError("Expected one to 8,192 block slots")
+        self.fd = fd
+        self._index = np.zeros(library().block_index_bytes() // 4, np.uint32)
+        self._slab = np.empty((capacity, 8192), np.uint8)
+        self.hits = 0
+
+    def _read(self, rows, slots, available, view, workers):
+        hits = ct.c_size_t()
+        try:
+            _check(
+                library().reuse_kv(
+                    self._index.ctypes.data,
+                    self._slab.ctypes.data,
+                    len(self._slab),
+                    self.fd,
+                    len(rows),
+                    rows.ctypes.data,
+                    slots.ctypes.data,
+                    available,
+                    _output(view),
+                    view.shape[3],
+                    workers,
+                    ct.byref(hits),
+                )
+            )
+        except BaseException:
+            # A partial read must never expose a stale or incomplete hit.
+            self._index.fill(0)
+            raise
+        self.hits += hits.value
+
+
+def kv_blocks(fd, available, ids, view, dest=None, workers=8, *, hot=None):
     """Scatter complete K0/K1/V0/V1 blocks into a contiguous BF16 buffer."""
     if (
         view.dtype != np.uint16
@@ -91,6 +145,13 @@ def kv_blocks(fd, available, ids, view, dest=None, workers=8):
         raise ValueError("Invalid archive size")
     rows = _ids(ids)
     slots = _slots(dest, len(rows))
+    if hot is not None:
+        if fd != hot.fd or slots is None or view.shape[3] % 4:
+            raise ValueError("Expected the original file and a complete block layout")
+        if any(np.shares_memory(view, a) for a in (hot._slab, hot._index, rows, slots)):
+            raise ValueError("KV output must have separate storage")
+        if len(rows) <= min(4104, len(hot._slab)):
+            return hot._read(rows, slots, available, view, workers)
     _check(
         library().kv_rows(
             fd,

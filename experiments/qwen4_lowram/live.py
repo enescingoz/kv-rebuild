@@ -290,6 +290,7 @@ def session(args):
         args.model, args.root, args.workers, expert_slots=args.expert_slots
     )
     try:
+        store.kv_slots = args.kv_slots
         cache, tape, pending, slot = restore(
             args.root, store, verify=args.verify, net=net
         )
@@ -315,6 +316,7 @@ def session(args):
             for message in messages(args.prompt):
                 if args.io:
                     start_io = process_io()
+                    start_hits = store.hot_bytes
                 submitted = time.monotonic()
                 ids = (
                     START + enc.encode_ordinary(message) + END
@@ -386,6 +388,10 @@ def session(args):
                     print(
                         f"\nProcess I/O through reply · {turn_io.since(start_io).label()}"
                     )
+                    if args.kv_slots:
+                        print(
+                            f"Reused KV · {(store.hot_bytes - start_hits) / 1e6:.2f} MB"
+                        )
                 if args.benchmark:
                     print(
                         "\n"
@@ -472,6 +478,13 @@ def main():
         "--compact-saves",
         action="store_true",
         help="Verify and journal short turns to reduce autosave writes at the cost of replay on restart",
+    )
+    p.add_argument(
+        "--kv-slots",
+        type=int,
+        choices=(0, 1024, 2048, 4096, 6144, 8192),
+        default=0,
+        help="Keep up to this many 8 KiB historical blocks per sparse layer during chat",
     )
     p.add_argument(
         "--io",

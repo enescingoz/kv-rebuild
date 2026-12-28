@@ -18,6 +18,7 @@ from .edit_lookup import EditLookup
 from .history import LAYERS, read_tokens, save_json, sha
 from .metrics import process_io
 from .paired import native_head
+from .prefill import tile_selector
 from .reader import History, selected_attention
 from .rewind_report import prediction_hash
 from .turns import Stream, input_hash, turn_input
@@ -86,6 +87,10 @@ def bench(args, store, net, enc):
     else:
         cache = net.make_cache()
         prefix_hash = sha(b"")
+    if args.tile:
+        for i in LAYERS:
+            tile_selector(net.model.layers[i].self_attn.indexer, args.tile)
+    store.kv_slots = args.kv_slots
     if args.method != "serial":
         for i in LAYERS:
             install(net.model.layers[i].self_attn.indexer)
@@ -140,6 +145,9 @@ def bench(args, store, net, enc):
         "case": args.case,
         "method": args.method,
         "slots": args.slots,
+        "kv_slots": args.kv_slots,
+        "tile": args.tile,
+        "kv_reused_bytes": store.hot_bytes,
         "model_revision": REVISION,
         "mlx": mx.__version__,
         "architecture": mx.device_info()["architecture"],
@@ -170,7 +178,15 @@ def main():
     p.add_argument("--case", choices=CASES, required=True)
     p.add_argument("--method", choices=METHODS, required=True)
     p.add_argument("--slots", type=int, choices=(0, 16, 24, 32), default=0)
+    p.add_argument("--tile", type=int, choices=(0, 64, 128), default=0)
+    p.add_argument(
+        "--kv-slots", type=int, choices=(0, 1024, 2048, 4096, 6144, 8192), default=0
+    )
     args = p.parse_args()
+    if args.tile and (not args.root or args.case not in ("rename", "validation")):
+        p.error("Prompt tiling needs an aligned prepared edit case")
+    if args.kv_slots and not args.root:
+        p.error("Block reuse requires a disk history")
     if args.output.exists():
         p.error("Choose a new report file")
     mx.set_cache_limit(384 << 20)

@@ -140,3 +140,57 @@ class SavedEditTest(unittest.TestCase):
                 audit([rows[0], {**rows[-1], key: value}])
         with self.assertRaises(ValueError):
             audit([rows[0]])
+
+
+class ReuseTest(unittest.TestCase):
+    def test_same_work_with_and_without_kv_slots(self):
+        from .edit_report import read_reuse
+
+        groups = read_reuse()
+        for case, hits, requested in (
+            ("rename", 568282, 792085),
+            ("validation", 740912, 1011729),
+        ):
+            for slots in (0, 6144):
+                for row in groups[case, slots]:
+                    self.assertEqual(row["decode_kv_bytes"], requested * 8192)
+                    self.assertEqual(
+                        row["kv_reused_bytes"], (hits if slots else 0) * 8192
+                    )
+
+    def test_incomplete_or_inconsistent_reuse_rejected(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        from .edit_report import REUSE, read_reuse, validate
+
+        rows = json.loads(REUSE.read_bytes())
+        i = next(i for i, r in enumerate(rows) if r["kv_slots"])
+        r = rows[i]
+        for k, v in (
+            ("kv_reused_bytes", 1),
+            ("kv_reused_bytes", -8192),
+            ("kv_reused_bytes", r["decode_kv_bytes"] + 8192),
+            ("kv_slots", 0),
+            ("kv_slots", 65536),
+            ("tile", 7),
+        ):
+            with self.subTest(key=k), self.assertRaises(ValueError):
+                validate({**r, k: v})
+        with self.assertRaises(ValueError):
+            validate({k: v for k, v in r.items() if k != "tile"})
+        with TemporaryDirectory() as tmp:
+            file = Path(tmp) / "copy.json"
+            for change in (
+                {"tile": 0},
+                {"kv_reused_bytes": 8192},
+                {"decode_kv_bytes": r["decode_kv_bytes"] + 8192},
+                {"prediction_sha256": "a" * 64},
+                {"cache_sha256": "b" * 64},
+            ):
+                altered = rows.copy()
+                altered[i] = {**r, **change}
+                file.write_text(json.dumps(altered))
+                with self.assertRaises(ValueError):
+                    read_reuse(file)

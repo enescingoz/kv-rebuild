@@ -185,3 +185,103 @@ int joint_layout(const uint32_t *ids, size_t rows, size_t end,
     sizes[2] = length;
     return 0;
 }
+
+// Per-file, append-only KV history. The caller owns zero-initialized metadata
+// and a separate slab of original 8 KiB blocks. Slot zero denotes no entry.
+// Pin every hit before evicting anything, then issue misses concurrently.
+enum { MAX_BLOCKS = 262144, PASS_BLOCKS = 8 * 513, SLOTS = 8192 };
+typedef struct {
+    uint32_t size, front, back;
+    uint32_t at[MAX_BLOCKS];
+    uint32_t older[SLOTS+1], newer[SLOTS+1], key[SLOTS+1];
+} BlockIndex;
+
+size_t block_index_bytes(void) { return sizeof(BlockIndex); }
+
+static void detach(BlockIndex *p, uint32_t a) {
+    uint32_t old = p->older[a], next = p->newer[a];
+    if (old) p->newer[old] = next;
+    else p->back = next;
+    if (next) p->older[next] = old;
+    else p->front = old;
+}
+
+static void touch(BlockIndex *p, uint32_t a) {
+    p->older[a] = p->front;
+    p->newer[a] = 0;
+    if (p->front) p->newer[p->front] = a;
+    else p->back = a;
+    p->front = a;
+}
+
+typedef struct {
+    size_t count, workers, tokens;
+    const uint32_t *ids, *dest;
+    uint32_t slot[PASS_BLOCKS];
+    uint8_t missing[PASS_BLOCKS];
+    uint8_t *slab, *out;
+    int fd;
+    atomic_int error;
+} ReadSet;
+
+static void cached_blocks(void *context, size_t id) {
+    ReadSet *r = context;
+    for (size_t i = id; i < r->count; i += r->workers) {
+        uint8_t *row = r->slab + (r->slot[i]-1) * (4 * QUADRANT);
+        if (r->missing[i]) {
+            ssize_t got;
+            off_t pos = (off_t)r->ids[i] * (4 * QUADRANT);
+            do { got = pread(r->fd, row, 4 * QUADRANT, pos); } while (got < 0 && errno == EINTR);
+            if (got != 4 * QUADRANT) {
+                atomic_store(&r->error, got < 0 ? errno : EIO);
+                return;
+            }
+        }
+        for (int h = 0; h < 4; h++) {
+            size_t dest = h * (r->tokens / 4) + r->dest[i];
+            memcpy(r->out + dest * QUADRANT, row + h * QUADRANT, QUADRANT);
+        }
+    }
+}
+
+int reuse_kv(BlockIndex *p, uint8_t *slab, size_t capacity, int fd, size_t count,
+             const uint32_t *ids, const uint32_t *dest, size_t available,
+             uint8_t *out, size_t tokens, size_t workers, size_t *hits) {
+    if (!p || !slab || !capacity || capacity > SLOTS || fd < 0 ||
+        count > PASS_BLOCKS || count > capacity || count > available ||
+        !ids || !dest || available > MAX_BLOCKS || !out || tokens > 1048576 ||
+        tokens % 4 || count > tokens/4 || !workers || workers > WORKERS ||
+        !hits || p->size > capacity) return EINVAL;
+    ReadSet r = {.fd=fd, .slab=slab, .out=out, .ids=ids, .dest=dest,
+                 .count=count, .workers=workers, .tokens=tokens};
+    *hits = 0;
+    for (size_t i = 0; i < count; ++i) {
+        uint32_t k = ids[i];
+        if (k >= available || dest[i] >= tokens/4 || (i && k <= ids[i-1])) return ERANGE;
+        uint32_t a = r.slot[i] = p->at[k];
+        if (a) {
+            detach(p, a);
+            touch(p, a);
+            (*hits)++;
+        }
+    }
+    for (size_t i = 0; i < count; ++i) {
+        if (r.slot[i]) continue;
+        uint32_t a;
+        if (p->size < capacity) {
+            a = ++p->size;
+        } else {
+            a = p->back;
+            detach(p, a);
+            p->at[p->key[a]] = 0;
+        }
+        touch(p, a);
+        p->key[a] = ids[i];
+        r.slot[i] = p->at[ids[i]] = a;
+        r.missing[i] = 1;
+    }
+    if (workers == 1) cached_blocks(&r, 0);
+    else dispatch_apply_f(workers, dispatch_get_global_queue(
+        QOS_CLASS_USER_INITIATED, 0), &r, cached_blocks);
+    return atomic_load(&r.error);
+}

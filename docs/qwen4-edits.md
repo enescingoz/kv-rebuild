@@ -30,6 +30,23 @@ equivalence to the same model. They do not establish whether an edit is correct.
 
 [26 runs](../runs/qwen4/research/code-edits.jsonl) · [Prompts](../experiments/qwen4_lowram/edit_cases.py) · [Verifier](../experiments/qwen4_lowram/paired.py) · [Rollback tests at 512K](qwen4-rewind.md)
 
+## Reusing recent KV blocks
+
+After 524,288 prior tokens, we ran each edit twice with and twice without
+a small cache for disk-backed history. The same **1,196 predictions** and
+two final cache digests matched the earlier serial runs. Each pair started
+in a new process. The second pair reversed the order.
+
+| Edit | KV requested from files, off → on | Blocks reused | Peak, off → on | Decode tok/s, off → on |
+|---|---:|---:|---:|---:|
+| Rename | 6.49 → **1.83 GB** | 568,282 / 792,085 (71.7%) | 4.97 → 5.41 GB | 16.80, 9.22 → 12.15, 7.81 |
+| Change argument | 8.29 → **2.22 GB** | 740,912 / 1,011,729 (73.2%) | 5.29 → 5.42 GB | 7.60, 8.25 → 8.10, 7.24 |
+
+- `--kv-slots 6144` keeps up to 6,144 recently used 8 KiB blocks per sparse layer. It evicts only blocks outside the current selection. A request too large for the cache goes straight to the file.
+- Both sides used 128-row tiles for prompt selection. The earlier table used untiled prompts. These peak measurements use the largest process footprint of the two repeats.
+- The table counts **logical KV reads during generation** after combining overlapping selections within a pass. Model experts still needed 161.91 GB and 253.59 GB of logical reads. The OS can serve requests from RAM. Across both settings, macOS reported 45.39–78.73 GB of process reads per request including the prompt, and zero process disk writes in that interval. Setup, output files and autosave are separate.
+- Fewer file requests did not consistently improve generation speed. This is an optional memory tradeoff. See the [eight runs](../runs/qwen4/research/block-reuse.json).
+
 ## When does it help?
 
 [Prompt lookup decoding](https://github.com/apoorvumang/prompt-lookup-decoding)
@@ -74,6 +91,19 @@ done
 python -c 'import json,sys; [print(json.dumps(json.load(open(p)))) for p in sys.argv[1:]]' \
   "$D"/{serial,lookup,edit}.json > "$D/check.jsonl"
 python -m qwen4_lowram.edit_report "$D/check.jsonl"
+```
+
+For the block reuse pairs, use the same prepared history in each process.
+Leave the serial results for both cases in the audit alongside the new rows.
+
+```bash
+for task in rename validation; do
+  for slots in 0 6144 6144 0; do
+    output=$(mktemp -d "$D/reuse-XXXXXX")
+    python -m qwen4_lowram.edit_bench --model "$M" --root "$R" --case "$task" \
+      --method edit --slots 0 --tile 128 --kv-slots "$slots" --output "$output/run.json"
+  done
+done
 ```
 
 Use `--case validation`, `docs`, `rewrite` or `story` for the other requests.

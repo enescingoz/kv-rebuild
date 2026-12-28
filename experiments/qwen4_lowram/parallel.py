@@ -12,7 +12,7 @@ import mlx.core as mx
 import numpy as np
 
 from .experts import SelectedExperts
-from .gather import Panel, Tables, kv_blocks, library
+from .gather import HotBlocks, Panel, Tables, kv_blocks, library
 from .slots import ExpertSlots
 from .weights import TYPES, Store, raw
 
@@ -67,6 +67,8 @@ class ParallelStore(Store):
         self.embedding_bytes = 0
         self.tensors = {}
         self.blocks = {}
+        self.kv_slots = 0
+        self.hot = {}
         self.descriptors = {}
         for f in self.files.values():
             random_access(f.fileno())
@@ -74,7 +76,12 @@ class ParallelStore(Store):
     def embed(self):
         return Embeddings(self)
 
+    @property
+    def hot_bytes(self):
+        return sum(cache.hits for cache in self.hot.values()) * 8192
+
     def close(self):
+        self.hot.clear()
         for fd in self.descriptors.values():
             os.close(fd)
         self.descriptors.clear()
@@ -111,13 +118,17 @@ class ParallelStore(Store):
             blocks[length] = (buf, raw(buf))
         buf, view = blocks[length]
         n = 4 * len(historical)
+        fd = self._fd(path)
+        if self.kv_slots and fd not in self.hot:
+            self.hot[fd] = HotBlocks(fd, self.kv_slots)
         kv_blocks(
-            self._fd(path),
+            fd,
             prefix,
             historical,
             view,
             positions[:n:4] // 4,
             workers=min(16, 2 * self.workers),
+            hot=self.hot.get(fd),
         )
         if n < len(positions):
             dest = positions[n:]

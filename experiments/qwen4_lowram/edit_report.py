@@ -12,6 +12,7 @@ from .edit_cases import CASES, prompt
 from .rewind_report import ROOT
 
 REPORT = ROOT.parents[1] / "research" / "code-edits.jsonl"
+REUSE = REPORT.with_name("block-reuse.json")
 HASHES = (
     "prefix_sha256",
     "input_sha256",
@@ -103,6 +104,21 @@ def validate(row):
         or bool(kv) != bool(row["prefix"])
     ):
         raise ValueError("Invalid reads or process peak")
+    fields = {"kv_slots", "tile", "kv_reused_bytes"}
+    if fields.intersection(row):
+        if not fields.issubset(row) or any(type(row[k]) is not int for k in fields):
+            raise ValueError("Incomplete block reuse record")
+        slots, tile, hits = row["kv_slots"], row["tile"], row["kv_reused_bytes"]
+        if (
+            slots not in (0, 1024, 2048, 4096, 6144, 8192)
+            or tile not in (0, 64, 128)
+            or (tile and case not in ("rename", "validation"))
+            or ((tile or slots) and not row["prefix"])
+            or (hits and not slots)
+            or not 0 <= hits <= kv
+            or hits % 8192
+        ):
+            raise ValueError("Invalid block reuse record")
 
 
 def audit(rows):
@@ -127,6 +143,49 @@ def read(path=REPORT):
     return audit([json.loads(line) for line in Path(path).read_text().splitlines()])
 
 
+def read_reuse(path=REUSE, reference=REPORT):
+    """Check paired trials against prior serial and blocked target runs."""
+    controls = read(reference)
+    trials = json.loads(Path(path).read_bytes())
+    if not isinstance(trials, list) or len(trials) != 8:
+        raise ValueError("Expected two rounds of paired block reuse trials")
+    grouped = defaultdict(list)
+    for r in trials:
+        validate(r)
+        if (
+            r["prefix"] != 524288
+            or r["case"] not in ("rename", "validation")
+            or r["method"] != "edit"
+            or r["slots"] != 0
+            or r.get("tile") != 128
+            or r.get("kv_slots") not in (0, 6144)
+            or "process_write_bytes" not in r
+        ):
+            raise ValueError("Wrong block reuse trial")
+        grouped[r["case"], r["kv_slots"]].append(r)
+    deterministic = (
+        "decode_expert_bytes",
+        "decode_kv_bytes",
+        "evaluated",
+        "commits_by_length",
+    )
+    for case in ("rename", "validation"):
+        old = controls[524288, case]
+        original = next(r for r in old if r["method"] == "edit")
+        for slots in (0, 6144):
+            pair = grouped[case, slots]
+            if len(pair) != 2 or pair[0] == pair[1]:
+                raise ValueError("Expected two independent runs for each setting")
+            audit([*old, *pair])
+            if any(r[k] != original[k] for k in deterministic for r in pair):
+                raise ValueError("Different target work across controls")
+            if pair[0]["kv_reused_bytes"] != pair[1]["kv_reused_bytes"] or bool(
+                pair[0]["kv_reused_bytes"]
+            ) != bool(slots):
+                raise ValueError("Inconsistent block hit count")
+    return grouped
+
+
 if __name__ == "__main__":
     import sys
 
@@ -144,4 +203,13 @@ if __name__ == "__main__":
             print(
                 f"  {method:<8} {len(rows)} run(s) · median {statistics.median(rates):.2f} tok/s · "
                 f"{min(rates):.2f}–{max(rates):.2f} · peak {max(r['peak_bytes'] for r in rows) / 1e9:.2f} GB"
+            )
+
+    if not sys.argv[1:]:
+        for (case, capacity), trials in sorted(read_reuse().items()):
+            demand = trials[0]["decode_kv_bytes"]
+            hits = trials[0]["kv_reused_bytes"]
+            print(
+                f"{case} · {capacity:,} slots · {(demand - hits) / 1e9:.2f} GB KV file requests · "
+                f"{hits / demand:.1%} reused · {statistics.median(r['decode_tok_s'] for r in trials):.2f} tok/s"
             )
