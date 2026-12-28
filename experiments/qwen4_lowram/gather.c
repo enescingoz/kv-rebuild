@@ -134,3 +134,48 @@ int copy_rows(uint8_t *const *from, uint8_t *const *to, const size_t *widths,
              .cached=from, .widths=widths, .out=to, .error=0};
     return perform(&j, experts);
 }
+
+// Build two causal masks in chronological order, preserving each Metal
+// reduction lane. Caller provides 1026 ids, 4104 positions and 2*65664 bytes.
+int pair_layout(const uint32_t *ids, size_t end, int64_t *blocks,
+                int64_t *pos, uint8_t *mask, uint32_t *sizes) {
+    if (end < 4098 || end > 1048576) return EINVAL;
+    uint64_t seen[2][4096];
+    size_t words = (end + 255) / 256;
+    for (size_t r = 0; r < 2; r++) {
+        memset(seen[r], 0, words * sizeof(uint64_t));
+        size_t limit = end - 1 + r;
+        for (size_t j = 0; j < 512; j++) {
+            uint32_t b = ids[512*r+j];
+            if (b >= limit/4) return ERANGE;
+            uint64_t bit = UINT64_C(1) << (b%64);
+            if (seen[r][b/64] & bit) return EINVAL;
+            seen[r][b/64] |= bit;
+        }
+        if (limit%4) seen[r][limit/256] |= UINT64_C(1) << ((limit/4)%64);
+    }
+    size_t counters[16] = {0}, count = 0, tokens = 0, length = 4096;
+    uint8_t flags[1026];
+    for (size_t w = 0; w < words; w++) {
+        uint64_t a = seen[0][w], b = seen[1][w];
+        for (uint64_t bits = a|b; bits; bits &= bits-1) {
+            unsigned shift = __builtin_ctzll(bits);
+            size_t id = 64*w+shift, lane = id%16;
+            blocks[count] = id;
+            flags[count++] = ((a>>shift)&1) | (((b>>shift)&1)<<1);
+            size_t dest = 64*counters[lane]++ + 4*lane;
+            if (64*counters[lane] > length) length = 64*counters[lane];
+            for (size_t j = 0; j < 4 && id*4+j < end; j++)
+                pos[tokens++] = dest+j;
+        }
+    }
+    memset(mask, 0, 2*length);
+    for (size_t t = 0; t < tokens; t++) {
+        mask[pos[t]] = (flags[t/4]&1) && t+1 < tokens;
+        mask[length+pos[t]] = flags[t/4]>>1;
+    }
+    sizes[0] = count;
+    sizes[1] = tokens;
+    sizes[2] = length;
+    return 0;
+}

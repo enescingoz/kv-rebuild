@@ -33,6 +33,8 @@ def library():
         )
         lib = ct.CDLL(str(binary))
     ptr, size = ct.c_void_p, ct.c_size_t
+    lib.pair_layout.argtypes = [ptr, size, ptr, ptr, ptr, ptr]
+    lib.pair_layout.restype = ct.c_int
     lib.kv_rows.argtypes = [ct.c_int, size, ptr, ptr, size, ptr, size, size]
     lib.expert_rows.argtypes = [ptr, ptr, ptr, ptr, size, ptr, ptr, size, size]
     lib.copy_rows.argtypes = [ptr, ptr, ptr, ptr, ptr, size, size, size, size]
@@ -174,3 +176,26 @@ class Panel:
                 workers,
             )
         )
+
+
+def pair_layout(ids, end):
+    """Native equivalent of pack.paired_mask for two int32 selector rows."""
+    if ids.shape != (2, 512) or ids.dtype != np.int32 or not 4098 <= end <= 1048576:
+        raise ValueError("Invalid paired layout")
+    ids = np.ascontiguousarray(ids)
+    blocks = np.empty(1026, np.int64)
+    pos = np.empty(4104, np.int64)
+    mask = np.empty(2 * 65664, bool)
+    sizes = np.empty(3, np.uint32)
+    _check(
+        library().pair_layout(
+            ids.ctypes.data,
+            end,
+            blocks.ctypes.data,
+            pos.ctypes.data,
+            mask.ctypes.data,
+            sizes.ctypes.data,
+        )
+    )
+    count, tokens, length = sizes
+    return blocks[:count], pos[:tokens], mask[: 2 * int(length)].reshape(2, -1)

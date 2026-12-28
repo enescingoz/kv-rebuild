@@ -115,3 +115,32 @@ class GatherTest(unittest.TestCase):
             f.truncate(f.tell() - 1)
             with self.assertRaises(OSError):
                 inp.read(dest, [255])
+
+
+@unittest.skipUnless(sys.platform == "darwin" and shutil.which("clang"), "macOS")
+class LayoutTest(unittest.TestCase):
+    def test_lanes(self):
+        from .gather import pair_layout
+        from .pack import paired_mask
+
+        rng = np.random.default_rng(912)
+        for end in (4098, 4099, 4100, 100259, 524288, 1048575, 1048576):
+            for _ in range(10):
+                ids = np.array(
+                    [
+                        rng.choice((end - 1 + r) // 4, 512, replace=False)
+                        for r in range(2)
+                    ],
+                    np.int32,
+                )
+                for a, b in zip(
+                    pair_layout(ids, end), paired_mask(ids, end), strict=True
+                ):
+                    np.testing.assert_array_equal(a, b)
+        ids = np.arange(1024, dtype=np.int32).reshape(2, 512) * 16
+        for a, b in zip(pair_layout(ids, end), paired_mask(ids, end), strict=True):
+            np.testing.assert_array_equal(a, b)
+        for bad in (-1, 16, 262144):
+            ids[0, 0] = bad
+            with self.assertRaises(OSError):
+                pair_layout(ids, end)

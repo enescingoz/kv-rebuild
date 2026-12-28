@@ -8,8 +8,9 @@ import mlx.core as mx
 import numpy as np
 
 from .build import get_recurrent, recurrent
+from .gather import pair_layout
 from .history import BLOCK_BYTES, KV_SHAPE, LAYERS, path_for, read_report, unpack
-from .pack import compact_mask, paired_mask
+from .pack import compact_mask
 from .prefill import array_from_file
 from .weights import lang, raw
 
@@ -128,7 +129,7 @@ class SelectedCache(lang.QSAKVCache):
             raise ValueError("Unexpected paired QSA configuration")
         mx.eval(selected, k, v)
         ids = raw(selected)[0]
-        order, positions, mask = paired_mask(ids, self.offset)
+        order, positions, mask = pair_layout(ids, self.offset)
         prefix = self.base // 4
         self.history.pool[self.layer] = self.index_block_keys[:, :, :prefix]
         historical = order[order < prefix]
