@@ -110,6 +110,21 @@ def _experts(vf, layer, x):
     return (routed * scores[..., None]).sum(axis=-2) + scale * shared
 
 
+def _hyper(vf, module, h):
+    # A single differing injection gate at layer 15 changed 237 residual
+    # elements in the 4096-position edit probe. Keep large projections paired.
+    activate, mix_streams, injection_gate = lang._qwen4_hyper_pointwise(
+        module.hc_count, module.hidden_size
+    )
+    normed = module.hc_norm(h)
+    mix = activate(vf._linear(module.input_mix_weight_down, normed))
+    mixed = mix_streams(vf._linear(module.input_mix_weight_up, mix), normed)
+    projection = mx.concatenate(
+        [module.block_inject_weight(normed[:, j : j + 1]) for j in range(2)], axis=1
+    )
+    return mixed, h, injection_gate(projection)
+
+
 def _inject(branch, skip, gate):
     return skip + (branch[..., None, :] * gate[..., None]).reshape(*skip.shape)
 
@@ -128,13 +143,13 @@ def evaluate(net, cache, previous, proposal, *, head="split"):
             c.start_speculation(2)
         if "ple" in layer:
             h = h + vf._ple(layer.ple, h, inputs, c, None)
-        mixed, skip, gate = vf._hyper_connection(layer.attn_hyper_connection, h)
+        mixed, skip, gate = _hyper(vf, layer.attn_hyper_connection, h)
         if layer.is_linear:
             branch = vf._gated_delta(layer.linear_attn, mixed, None, c)
         else:
             branch = _attention(vf, layer.self_attn, mixed, c, positions, traffic)
         h = _inject(branch, skip, gate)
-        mixed, skip, gate = vf._hyper_connection(layer.mlp_hyper_connection, h)
+        mixed, skip, gate = _hyper(vf, layer.mlp_hyper_connection, h)
         h = _inject(_experts(vf, layer.mlp, mixed), skip, gate)
     # The final mixer is shape-sensitive as well. Preserve its per-row
     # arithmetic and share only the six-bit vocabulary read.

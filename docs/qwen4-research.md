@@ -103,3 +103,23 @@ XOR saved 14.5% against compressed replacement for this edit. It requires
 retaining the original cache. These counts omit index and recurrent states,
 metadata and the base version. All replacement tensors were computed first.
 This result concerns storage of multiple versions only.
+
+### Fix for prediction 47
+
+At zero-based layer 15, both paths agreed on the attention result. One
+attention injection gate differed, changing 237 residual elements. The paired
+verifier now projects the small injection gates one row at a time for both
+residual connections while batching the mixing projections. The earlier
+failure above describes the code at commit 0ac054f.
+
+[Post-fix rerun](../runs/qwen4/research/gate.jsonl) using the command above
+with `--decode-only` matched all 128 token, hidden and logit checks. The story
+ran at 6.33 versus 8.68 tok/s and the parser at 6.00 versus 8.65 tok/s
+(single then paired). This is a regression check, not proof of equivalence
+for all prompts or hardware. The original 512K measurements predate this change.
+
+A separate read-only check on a private 100,282-token live session used the
+same story prompt, 16 workers, 32 slots and 128 predictions. The combined
+token/hidden/logit digests agreed. Paired first reached 5.77 tok/s at 6.26 GB
+peak versus 5.75 tok/s at 5.62 GB for ordinary decoding. No meaningful speed
+gain here. This local observation depends on an unpublished session.
