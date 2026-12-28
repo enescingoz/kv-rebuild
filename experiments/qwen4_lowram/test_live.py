@@ -72,3 +72,23 @@ class LiveTest(unittest.TestCase):
             f.write(b"bad")
         with self.assertRaisesRegex(ValueError, "Corrupt"):
             live.restore(self.root, None, verify=True)
+
+    def test_long_message_boundaries(self):
+        for n in (2049, 4097, 100000, 300000, live.CAP - 256):
+            sent = 0
+            while count := live.chunk_size(sent, n - sent):
+                self.assertTrue(0 < count <= 2048)
+                sent += count
+            self.assertLessEqual(16, n - sent)
+            self.assertLessEqual(n - sent, 2048)
+
+    def test_message_sources(self):
+        text = "Line one\r\n/quit\nLine three Ω"
+        path = self.root / "two words.txt"
+        path.write_bytes(text.encode())
+        with (
+            patch.object(live, "questions", return_value=[f"/file {path}", "/paste"]),
+            patch.object(live.subprocess, "check_output", return_value=text.encode()),
+        ):
+            self.assertEqual(list(live.messages(None)), [text, text])
+        self.assertEqual(list(live.messages(["/paste"])), ["/paste"])

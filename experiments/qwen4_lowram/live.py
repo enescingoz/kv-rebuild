@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import shutil
+import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -84,26 +85,58 @@ def restore(root, store, *, verify=False):
             c.state = tuple(state[f"{i}.{j}"] for j in range(4))
         cache.append(c)
     mx.eval(state, history.pool)
+    if "pending" in state and int(state["pending"].item()) != record["pending"]:
+        raise ValueError("Bad pending token")
     return cache, ids, record["pending"], slot
 
 
-def checkpoint(root, store, cache, ids, pending, slot):
+def checkpoint(root, store, cache, ids, pending, slot, staged=()):
     """Commit the manifest last. A failed write only leaves an unused suffix."""
     n = len(ids)
     end = aligned(n)
     with ThreadPoolExecutor(max_workers=2) as writer:
-        return _save(root, store, cache, ids, pending, slot, n, end, writer)
-
-
-def _save(root, store, cache, ids, pending, slot, n, end, writer):
+        spans = list(staged)
+        updated, state = _spill(root, store, cache, n, end, writer, spans)
+    state["ids"] = mx.array(ids, dtype=mx.int32)
+    state["pending"] = mx.array([pending], dtype=mx.int32)
     manifest = root / "live.json"
-    spans = (
-        json.loads(manifest.read_text()).get("spans", []) if manifest.exists() else []
+    previous = json.loads(manifest.read_text())["spans"] if manifest.exists() else []
+    spans = previous + spans
+
+    target = 1 - slot
+    file = root / f"live-{target}.safetensors"
+    mx.save_safetensors(str(file), state)
+    with file.open("rb") as f:
+        os.fsync(f.fileno())
+        checksum = sha(f.read())
+    save_json(
+        root / "live.json",
+        {
+            "spans": spans,
+            "version": 2,
+            "revision": REVISION,
+            "count": n,
+            "slot": target,
+            "pending": pending,
+            "sha256": checksum,
+        },
     )
-    committed = spans[-1]["end"] if spans else 0
+    return updated, target
+
+
+def _spill(root, store, cache, n, end, writer, spans):
+    # Provisional blocks are invisible until a reply publishes the manifest.
+    committed = getattr(cache[3], "base", 0)
+    if spans and spans[-1]["end"] != committed:
+        raise ValueError("Non-contiguous spill")
+    if not spans:
+        manifest = root / "live.json"
+        old = json.loads(manifest.read_text())["spans"] if manifest.exists() else []
+        if (old[-1]["end"] if old else 0) != committed:
+            raise ValueError("Stale session")
     jobs = {}
     history = SimpleNamespace(io=store, n=end, maps={}, pool={})
-    state = {"ids": mx.array(ids, dtype=mx.int32)}
+    state = {}
     updated = list(cache)
     for i, c in enumerate(cache):
         if i not in LAYERS:
@@ -144,29 +177,64 @@ def _save(root, store, cache, ids, pending, slot, n, end, writer):
             for j, value in enumerate(saved):
                 state[f"{i}.{j}"] = value
         updated[i] = nxt
-    target = 1 - slot
-    file = root / f"live-{target}.safetensors"
-    mx.save_safetensors(str(file), state)
-    with file.open("rb") as f:
-        os.fsync(f.fileno())
-        checksum = sha(f.read())
     if jobs:
         spans.append(
             dict(start=committed, end=end, **{k: v.result() for k, v in jobs.items()})
         )
-    save_json(
-        root / "live.json",
-        {
-            "spans": spans,
-            "version": 2,
-            "revision": REVISION,
-            "count": n,
-            "slot": target,
-            "pending": pending,
-            "sha256": checksum,
-        },
-    )
-    return updated, target
+    return updated, state
+
+
+def chunk_size(start, remaining):
+    """Reserve a final prompt for generation, including assistant framing."""
+    width = min(2048, max(128, (1 << 26) // max(1, start)))
+    return min(width, remaining - 16) if remaining > width else 0
+
+
+def prefill(root, store, net, cache, tape, ids, staged):
+    """Consume long messages up to the final chunk without adding turn delimiters."""
+    done = 0
+    while True:
+        # Bound the native indexer's prompt rows times historical blocks.
+        count = chunk_size(len(tape), len(ids) - done)
+        if not count:
+            break
+        chunk = ids[done : done + count]
+        start = len(tape)
+        out = net(
+            mx.array([chunk], dtype=mx.int32),
+            cache=cache,
+            position_ids=mx.arange(start, start + count, dtype=mx.int32)[None],
+            return_hidden=True,
+            logits_to_keep=1,
+        )
+        mx.eval(out.logits)
+        if not mx.all(mx.isfinite(out.logits)).item():
+            raise ArithmeticError("Non-finite prompt scores")
+        tape.extend(chunk)
+        done += count
+        n = len(tape)
+        if n >= MIN_DISK:
+            with ThreadPoolExecutor(max_workers=2) as writer:
+                cache, _ = _spill(root, store, cache, n, aligned(n), writer, staged)
+        print(f"Processed {done:,}/{len(ids):,} prompt tokens", flush=True)
+    return cache, ids[done:]
+
+
+def messages(prompts):
+    for text in questions(prompts):
+        if prompts:
+            yield text
+            continue
+        try:
+            if text == "/paste":
+                text = subprocess.check_output(["/usr/bin/pbpaste"]).decode("utf-8")
+            elif text.startswith("/file "):
+                text = Path(text[6:].strip()).expanduser().read_bytes().decode("utf-8")
+        except (OSError, UnicodeError, subprocess.CalledProcessError) as exc:
+            print(f"Cannot read message: {exc}")
+            continue
+        if text.strip():
+            yield text
 
 
 def session(args):
@@ -186,29 +254,36 @@ def session(args):
                 install(net.model.layers[i].self_attn.indexer)
 
         print(
-            f"Qwen4 · {len(tape):,}/{CAP:,} · {time.monotonic() - tic:.2f}s setup · /quit to exit",
+            f"Qwen4 · {len(tape):,}/{CAP:,} · {time.monotonic() - tic:.2f}s setup · /paste · /file PATH · /quit",
             flush=True,
         )
         with selected_attention():
-            for message in questions(args.prompt):
+            for message in messages(args.prompt):
+                submitted = time.monotonic()
                 ids = (
                     START + enc.encode_ordinary(message) + END
                     if not tape
                     else turn_input(enc, message, pending)
                 )
-                if len(ids) > 2048 or len(tape) + len(ids) + args.limit > CAP:
+                if len(tape) + len(ids) + args.limit > CAP:
                     if args.prompt:
                         raise ValueError("Input exceeds turn or session limit")
                     print("Message too long for this turn or remaining context.")
                     continue
-                if shutil.disk_usage(args.root).free < 2_000_000_000:
+                if (
+                    shutil.disk_usage(args.root).free
+                    < 2_000_000_000 + (len(ids) + args.limit) * 22000
+                ):
                     raise OSError("Keep at least 2 GB free")
+                staged = []
+                cache, ids = prefill(args.root, store, net, cache, tape, ids, staged)
                 write("Qwen4 › ")
                 stream = Stream(enc, write)
                 resident = not isinstance(cache[3], SelectedCache)
                 if args.mtp and not resident:
                     if draft is None:
                         draft = native_head(store, net)
+                    overhead = time.monotonic() - submitted
                     row = paired(
                         net,
                         store,
@@ -222,6 +297,7 @@ def session(args):
                         head="dual",
                     )
                 else:
+                    overhead = time.monotonic() - submitted
                     row = run(
                         net,
                         store,
@@ -238,10 +314,14 @@ def session(args):
                 tape.extend(ids + tokens[:-1])
                 pending = tokens[-1]
                 t = time.monotonic()
-                cache, slot = checkpoint(args.root, store, cache, tape, pending, slot)
+                cache, slot = checkpoint(
+                    args.root, store, cache, tape, pending, slot, staged
+                )
+                speed = row["decode_visible_per_s"]
+                rate = "n/a" if speed is None else f"{speed:.2f}"
                 print(
-                    f"\n{len(tape):,} cached · {row['first_seconds']:.2f}s first · "
-                    f"{row['decode_visible_per_s'] or 0:.2f} tok/s · "
+                    f"\n{len(tape):,} cached · {overhead + row['first_seconds']:.2f}s first · "
+                    f"{rate} tok/s · "
                     f"{time.monotonic() - t:.2f}s save · {peak_bytes() / 1e9:.2f} GB peak",
                     flush=True,
                 )
