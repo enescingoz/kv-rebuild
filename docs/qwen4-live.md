@@ -18,6 +18,7 @@ python -m qwen4_lowram.live --model "$M" --root .local-artifacts/chat-one
 - Add `--verify` to check every persisted KV block and pooled index on reopen. This reads the whole history from disk. Ordinary reopen checks the current snapshot and file sizes.
 - Optional `--mtp` enables experimental paired decoding from the first reply. The target model checks one proposed token at a time. Speed varies and numerical differences remain possible. Omit the flag for ordinary decoding.
 - For a file rewrite, try [verified code edits](qwen4-edits.md) with `--edit --expert-slots 0 --workers 16`. Choose one of `--edit` and `--mtp`.
+- [Compact autosaves](qwen4-saves.md) are optional. `--compact-saves` reduced process writes by 83–89% in two five-turn tests. Reopening takes longer.
 - Add `--io` to measure macOS process reads and writes for each reply and autosave separately. The operating system can delay accounting. Logical writes, device writes and swap are separate and should not be added together.
 - Use `--context 100000` to cap the combined history, prompt and reply budget at 100,000 tokens. This does not populate the history.
 - Keep the directory private. It contains recoverable tokens and model state in plaintext. Only one process can use a session at a time.

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -34,20 +35,25 @@ def aligned(n):
     return n - n % 4 if n >= MIN_DISK else 0
 
 
-def restore(root, store, *, verify=False):
+def restore(root, store, *, verify=False, net=None):
     meta = root / "live.json"
     if not meta.exists():
         return [empty_cache(i) for i in range(40)], [], None, 0
     record = json.loads(meta.read_text())
-    if record["version"] != 2 or record["revision"] != REVISION:
+    if record["version"] not in (2, 3) or record["revision"] != REVISION:
         raise ValueError("Incompatible live checkpoint")
     slot = record["slot"]
     if slot not in (0, 1):
         raise ValueError("Invalid slot")
-    path = root / f"live-{slot}.safetensors"
-    if sha(path.read_bytes()) != record["sha256"]:
-        raise ValueError("Damaged live snapshot")
-    state = mx.load(str(path))
+    if record["version"] == 3:
+        from .live_journal import recover
+
+        state = recover(root, record, net)
+    else:
+        path = root / f"live-{slot}.safetensors"
+        if sha(path.read_bytes()) != record["sha256"]:
+            raise ValueError("Damaged live snapshot")
+        state = mx.load(str(path))
     ids = np.asarray(state["ids"]).tolist()
     n = len(ids)
     if n != record["count"] or not 0 < n <= CAP:
@@ -106,7 +112,7 @@ def restore(root, store, *, verify=False):
     return cache, ids, record["pending"], slot
 
 
-def checkpoint(root, store, cache, ids, pending, slot, staged=()):
+def checkpoint(root, store, cache, ids, pending, slot, staged=(), *, journal=None):
     """Commit the manifest last. A failed write only leaves an unused suffix."""
     n = len(ids)
     end = aligned(n)
@@ -116,8 +122,13 @@ def checkpoint(root, store, cache, ids, pending, slot, staged=()):
     state["ids"] = mx.array(ids, dtype=mx.int32)
     state["pending"] = mx.array([pending], dtype=mx.int32)
     manifest = root / "live.json"
-    previous = json.loads(manifest.read_text())["spans"] if manifest.exists() else []
-    spans = previous + spans
+    previous = json.loads(manifest.read_text()) if manifest.exists() else {}
+    spans = previous.get("spans", []) + spans
+    if journal is not None:
+        from .live_journal import compact
+
+        if compact(root, previous, spans, state, journal, slot, bool(end)):
+            return updated, slot
 
     target = 1 - slot
     file = root / f"live-{target}.safetensors"
@@ -137,6 +148,10 @@ def checkpoint(root, store, cache, ids, pending, slot, staged=()):
             "sha256": checksum,
         },
     )
+    # Never unlink any log that the current manifest can still reference.
+    if previous.get("version") == 3:
+        for index in range(len(previous["steps"])):
+            (root / f"live-step-{index}.safetensors").unlink(missing_ok=True)
     return updated, target
 
 
@@ -275,7 +290,9 @@ def session(args):
         args.model, args.root, args.workers, expert_slots=args.expert_slots
     )
     try:
-        cache, tape, pending, slot = restore(args.root, store, verify=args.verify)
+        cache, tape, pending, slot = restore(
+            args.root, store, verify=args.verify, net=net
+        )
         if len(tape) + int(pending is not None) > args.context:
             raise ValueError(
                 "Saved session exceeds --context. Choose a larger limit or a fresh session."
@@ -314,46 +331,55 @@ def session(args):
                     < 2_000_000_000 + (len(ids) + args.limit) * 22000
                 ):
                     raise OSError("Keep at least 2 GB free")
-                if args.benchmark and chunk_size(len(tape), len(ids)):
+                chunked = bool(chunk_size(len(tape), len(ids)))
+                if args.benchmark and chunked:
                     raise ValueError("Benchmark requires a single prompt chunk")
                 staged = []
                 cache, ids = prefill(args.root, store, net, cache, tape, ids, staged)
                 write("Qwen4 › ")
                 stream = Stream(enc, write)
                 resident = not isinstance(cache[3], SelectedCache)
-                if args.mtp or args.edit:
-                    lookup = EditLookup(enc, message) if args.edit else None
-                    if args.mtp and draft is None:
-                        draft = native_head(store, net)
-                    before_read = store.read
-                    overhead = time.monotonic() - submitted
-                    row = paired(
-                        net,
-                        store,
-                        cache,
-                        enc,
-                        message,
-                        args.limit,
-                        inputs=ids,
-                        emit=stream,
-                        draft=draft,
-                        lookup=lookup,
-                        head="dual",
-                    )
-                else:
-                    before_read = store.read
-                    overhead = time.monotonic() - submitted
-                    row = run(
-                        net,
-                        store,
-                        cache,
-                        enc,
-                        message,
-                        args.limit,
-                        inputs=ids,
-                        resident_meter=(lambda: store.read) if resident else None,
-                        emit=stream,
-                    )
+                journal = None
+                if args.compact_saves and not chunked and not args.benchmark:
+                    from .live_journal import MAX_TURN, Turn
+
+                    if len(ids) <= MAX_TURN:
+                        journal = Turn(net, cache, len(ids))
+                with journal.observe() if journal is not None else nullcontext():
+                    if args.mtp or args.edit:
+                        lookup = EditLookup(enc, message) if args.edit else None
+                        if args.mtp and draft is None:
+                            draft = native_head(store, net)
+                        before_read = store.read
+                        overhead = time.monotonic() - submitted
+                        row = paired(
+                            net,
+                            store,
+                            cache,
+                            enc,
+                            message,
+                            args.limit,
+                            inputs=ids,
+                            emit=stream,
+                            draft=draft,
+                            lookup=lookup,
+                            journal=journal,
+                            head="dual",
+                        )
+                    else:
+                        before_read = store.read
+                        overhead = time.monotonic() - submitted
+                        row = run(
+                            net,
+                            store,
+                            cache,
+                            enc,
+                            message,
+                            args.limit,
+                            inputs=ids,
+                            resident_meter=(lambda: store.read) if resident else None,
+                            emit=stream,
+                        )
                 stream.finish()
                 if args.io:
                     turn_io = process_io()
@@ -377,8 +403,16 @@ def session(args):
                 pending = tokens[-1]
                 t = time.monotonic()
                 cache, slot = checkpoint(
-                    args.root, store, cache, tape, pending, slot, staged
+                    args.root,
+                    store,
+                    cache,
+                    tape,
+                    pending,
+                    slot,
+                    staged,
+                    journal=journal,
                 )
+                del journal
                 if args.io:
                     print(
                         f"Process I/O during save · {process_io().since(turn_io).label()}"
@@ -433,6 +467,11 @@ def main():
         choices=(0, 16, 24, 32),
         default=32,
         help="Expert rows retained per layer. Zero uses only the shared scratch panel.",
+    )
+    p.add_argument(
+        "--compact-saves",
+        action="store_true",
+        help="Verify and journal short turns to reduce autosave writes at the cost of replay on restart",
     )
     p.add_argument(
         "--io",

@@ -14,7 +14,19 @@ from .weights import digest
 
 
 def run(
-    net, st, cc, enc, prompt, limit, *, inputs, emit, draft, head="split", lookup=None
+    net,
+    st,
+    cc,
+    enc,
+    prompt,
+    limit,
+    *,
+    inputs,
+    emit,
+    draft,
+    head="split",
+    lookup=None,
+    journal=None,
 ):
     if (draft is None) == (lookup is None):
         raise ValueError("Select either MTP or edit proposals")
@@ -34,7 +46,7 @@ def run(
         if paired:
             base_bytes = sum(cc[j].union_bytes for j in LAYERS) if paged else 0
             scores, hidden, traffic = evaluate_block(
-                net, cc, steps[-1]["token"], proposals, head=head
+                net, cc, steps[-1]["token"], proposals, head=head, journal=journal
             )
         else:
             # Regular prefill, or the last vacant position at the reply limit.
@@ -64,6 +76,8 @@ def run(
         keep = block_acceptance(target, proposals)
         if paired:
             commit(cc, off, keep, width=len(target))
+            if journal is not None:
+                journal.keep(keep)
         fetched = st.read - before
         union = fetched + st.reused_bytes - reused
         prefill = not steps

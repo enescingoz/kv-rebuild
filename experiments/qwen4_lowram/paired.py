@@ -140,7 +140,7 @@ def evaluate(net, cache, previous, proposal, *, head="split"):
     return evaluate_block(net, cache, previous, [proposal], head=head)
 
 
-def evaluate_block(net, cache, previous, proposals, *, head="dual"):
+def evaluate_block(net, cache, previous, proposals, *, head="dual", journal=None):
     """Keep each intermediate restart point until the target accepts a prefix."""
     width = 1 + len(proposals)
     if width not in range(2, 9):
@@ -152,13 +152,15 @@ def evaluate_block(net, cache, previous, proposals, *, head="dual"):
     model = net.model
     h = mx.tile(model.embed_tokens(inputs), (1, 1, net.args.hc_count))
     traffic = [0] * width
-    for layer, c in zip(model.layers, cache, strict=True):
+    for i, (layer, c) in enumerate(zip(model.layers, cache, strict=True)):
         if layer.is_linear:
             c.start_speculation(width)
         if "ple" in layer:
             h = h + vf._ple(layer.ple, h, inputs, c, None)
         mixed, skip, gate = _hyper(vf, layer.attn_hyper_connection, h)
         if layer.is_linear:
+            if journal is not None:
+                journal.note(i, mixed)
             branch = vf._gated_delta(layer.linear_attn, mixed, None, c)
         elif not isinstance(c, SelectedCache):
             if start + width < 2052:
