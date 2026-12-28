@@ -92,3 +92,15 @@ class LiveTest(unittest.TestCase):
         ):
             self.assertEqual(list(live.messages(None)), [text, text])
         self.assertEqual(list(live.messages(["/paste"])), ["/paste"])
+
+    def test_benchmark_identity(self):
+        step = {"token": 14, "hidden_sha256": "a", "logits_sha256": "b"}
+        row = {"steps": [step], "decode_visible_per_s": 5.1}
+        first = live.benchmark_result(row, 100259, 4, 6400000000)
+        row["decode_visible_per_s"] = 6.1
+        second = live.benchmark_result(row, 100259, 12, 6450000000)
+        self.assertEqual(first["prediction_sha256"], second["prediction_sha256"])
+        for field in step:
+            modified = dict(row, steps=[{**step, field: 3}])
+            result = live.benchmark_result(modified, 100259, 12, 6450000000)
+            self.assertNotEqual(first["prediction_sha256"], result["prediction_sha256"])

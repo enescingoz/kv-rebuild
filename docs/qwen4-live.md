@@ -128,3 +128,24 @@ A third process reopened the same conversation without the full disk scan. Setup
 ```bash
 python -m qwen4_lowram.live --model "$M" --root "$D/chat" --mtp --prompt 'Write a detailed short story about a detective looking for the approval code, including the actual code and the gate colour. Use about 120 words.' --limit 180
 ```
+
+## Parallel reads during generation
+
+Live mode defaults to 12 workers. With at least 12 workers and fewer missing experts than workers, each expert's gate, up and down projections can load independently into the same buffers. The cache still holds at most 32 experts per layer.
+
+[Four runs](../runs/qwen4/live/readers.jsonl) used the 100,259-position session above. Each process generated the same 80 predictions with MTP. The combined digest covers greedy IDs, hidden rows and logits. This compares reader settings only.
+
+| Workers | Decode runs (tok/s) | Mean | Highest process peak |
+|---|---|---:|---:|
+| 4 | 4.92, 4.27 | 4.59 | 6.236 GB |
+| 12 | 5.74, 4.97 | 5.36 | 6.250 GB |
+
+The observed gain was 16.6% on this prompt. File caching and other activity affect speed. The 20–30 tok/s target remains open.
+
+Use the same session after the story above. Benchmark mode skips saving, accepts one short prompt and prints a JSON summary after the answer.
+
+```bash
+for w in 12 4 4 12; do
+  python -m qwen4_lowram.live --model "$M" --root "$D/chat" --mtp --workers "$w" --benchmark --limit 80 --prompt 'Continue the detective story in 200 words. Explain the significance of the approval code.'
+done
+```

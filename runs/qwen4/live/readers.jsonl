@@ -1,0 +1,4 @@
+{"prefix": 100259, "workers": 12, "peak_bytes": 6240777608, "predictions": 80, "decode_tok_s": 5.738599023491575, "prediction_sha256": "0aa0d586714f618329760d62790c811fe3a032a177623d5651bb9fc7f8ad67c7"}
+{"prefix": 100259, "workers": 4, "peak_bytes": 6233060624, "predictions": 80, "decode_tok_s": 4.917478346150875, "prediction_sha256": "0aa0d586714f618329760d62790c811fe3a032a177623d5651bb9fc7f8ad67c7"}
+{"prefix": 100259, "workers": 4, "peak_bytes": 6235911680, "predictions": 80, "decode_tok_s": 4.272508121572371, "prediction_sha256": "0aa0d586714f618329760d62790c811fe3a032a177623d5651bb9fc7f8ad67c7"}
+{"prefix": 100259, "workers": 12, "peak_bytes": 6250067240, "predictions": 80, "decode_tok_s": 4.9747055767592485, "prediction_sha256": "0aa0d586714f618329760d62790c811fe3a032a177623d5651bb9fc7f8ad67c7"}

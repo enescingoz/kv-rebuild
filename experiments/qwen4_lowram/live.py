@@ -237,11 +237,23 @@ def messages(prompts):
             yield text
 
 
+def benchmark_result(row, prefix, workers, peak):
+    steps = [(s["token"], s["hidden_sha256"], s["logits_sha256"]) for s in row["steps"]]
+    return {
+        "prefix": prefix,
+        "workers": workers,
+        "peak_bytes": peak,
+        "predictions": len(steps),
+        "decode_tok_s": row["decode_visible_per_s"],
+        "prediction_sha256": sha(json.dumps(steps).encode()),
+    }
+
+
 def session(args):
     tic = time.monotonic()
     mx.set_cache_limit(384 << 20)
     enc = encoder(args.model)
-    store, net = load_network(args.model, args.root, 4, expert_slots=32)
+    store, net = load_network(args.model, args.root, args.workers, expert_slots=32)
     try:
         cache, tape, pending, slot = restore(args.root, store, verify=args.verify)
         draft = None
@@ -275,6 +287,8 @@ def session(args):
                     < 2_000_000_000 + (len(ids) + args.limit) * 22000
                 ):
                     raise OSError("Keep at least 2 GB free")
+                if args.benchmark and chunk_size(len(tape), len(ids)):
+                    raise ValueError("Benchmark requires a single prompt chunk")
                 staged = []
                 cache, ids = prefill(args.root, store, net, cache, tape, ids, staged)
                 write("Qwen4 › ")
@@ -310,6 +324,14 @@ def session(args):
                         emit=stream,
                     )
                 stream.finish()
+                if args.benchmark:
+                    print(
+                        "\n"
+                        + json.dumps(
+                            benchmark_result(row, len(tape), args.workers, peak_bytes())
+                        )
+                    )
+                    return
                 tokens = [s["token"] for s in row["steps"]]
                 tape.extend(ids + tokens[:-1])
                 pending = tokens[-1]
@@ -343,9 +365,23 @@ def main():
         action="store_true",
         help="Experimental paired decoding after disk transition",
     )
+    p.add_argument(
+        "--workers",
+        type=int,
+        choices=range(1, 17),
+        default=12,
+        help="Parallel file readers, with the same 32 expert slots per layer",
+    )
+    p.add_argument(
+        "--benchmark",
+        action="store_true",
+        help="Run one short prompt without saving the turn",
+    )
     p.add_argument("--prompt", action="append")
     p.add_argument("--limit", type=int, default=256)
     args = p.parse_args()
+    if args.benchmark and len(args.prompt or []) != 1:
+        p.error("--benchmark requires one --prompt")
     if not 1 <= args.limit <= 1024:
         p.error("Use 1 to 1024 reply tokens")
     if mx.device_info()["architecture"] != "applegpu_g17g" or os.environ.get(

@@ -95,10 +95,15 @@ class GatherTest(unittest.TestCase):
             dest = Panel([np.zeros_like(x[:10]) for x in source])
             ids = [0, 3, 8, 254, 255]
             target = [1, 4, 8, 6, 0]
-            self.assertEqual(inp.read(dest, ids, target), len(ids) * dest.row_size)
-            for a, b in zip(source, dest.views, strict=True):
-                np.testing.assert_array_equal(a[ids], b[target])
-                self.assertFalse(np.any(b[[2, 3, 5, 7, 9]]))
+            for workers in (4, 12, 16):
+                for view in dest.views:
+                    view.fill(0)
+                self.assertEqual(
+                    inp.read(dest, ids, target, workers), len(ids) * dest.row_size
+                )
+                for a, b in zip(source, dest.views, strict=True):
+                    np.testing.assert_array_equal(a[ids], b[target])
+                    self.assertFalse(np.any(b[[2, 3, 5, 7, 9]]))
             with self.assertRaises(ValueError):
                 inp.read(dest, ids, [0] * len(ids))
             with self.assertRaises(OSError):

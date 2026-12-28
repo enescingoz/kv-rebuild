@@ -73,9 +73,15 @@ int kv_rows(int fd, size_t count, const uint32_t *ids, const uint32_t *slots,
 // Three quantized projections x (weights, scales, biases) per expert.
 static void experts(void *context, size_t id) {
     Job *j = context;
-    for (size_t i = id; i < j->count; i += j->workers) {
+    // A short miss list leaves readers idle. Split each expert into three
+    // independent projections, keeping weights and quantization data together.
+    size_t groups = j->workers >= 12 && j->count < j->workers && !j->cached ? 3 : 1;
+    size_t parts = PARTS / groups;
+    for (size_t job = id; job < j->count * groups; job += j->workers) {
+        size_t i = job / groups;
+        size_t first = (job % groups) * parts;
         size_t slot = j->slots ? j->slots[i] : i;
-        for (size_t k = 0; k < PARTS; k++) {
+        for (size_t k = first; k < first + parts; k++) {
             size_t width = j->widths[k];
             uint8_t *ptr = j->out[k] + slot * width;
             if (j->cached) {
