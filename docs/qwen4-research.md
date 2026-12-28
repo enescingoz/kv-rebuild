@@ -1,5 +1,11 @@
 # Can we avoid work without changing predictions?
 
+## Restart inside a generated reply
+
+[Rewind at 512K](qwen4-rewind.md) covers 557 restart positions, including
+three alternate continuations. It compares stored inputs, projected updates
+and replay through the model.
+
 ## Speculative execution
 
 [SP-MoE](https://arxiv.org/abs/2510.10302) studies expert prefetch during verification.
