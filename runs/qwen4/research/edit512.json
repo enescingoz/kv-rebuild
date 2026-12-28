@@ -1,0 +1,72 @@
+{
+  "3": {
+    "bytes": 7340032,
+    "equal_bytes": 4014681,
+    "replacement": 5094387,
+    "xor": 3084491,
+    "delta": 3295058
+  },
+  "7": {
+    "bytes": 7340032,
+    "equal_bytes": 3370414,
+    "replacement": 5219609,
+    "xor": 3821844,
+    "delta": 3936106
+  },
+  "11": {
+    "bytes": 7340032,
+    "equal_bytes": 3054757,
+    "replacement": 5204528,
+    "xor": 4227265,
+    "delta": 4279796
+  },
+  "15": {
+    "bytes": 7340032,
+    "equal_bytes": 2736570,
+    "replacement": 5209708,
+    "xor": 4560188,
+    "delta": 4572198
+  },
+  "19": {
+    "bytes": 7340032,
+    "equal_bytes": 2397429,
+    "replacement": 5216863,
+    "xor": 4830426,
+    "delta": 4811318
+  },
+  "23": {
+    "bytes": 7340032,
+    "equal_bytes": 2330625,
+    "replacement": 5193406,
+    "xor": 4873108,
+    "delta": 4861828
+  },
+  "27": {
+    "bytes": 7340032,
+    "equal_bytes": 2473668,
+    "replacement": 5240201,
+    "xor": 4783686,
+    "delta": 4766866
+  },
+  "31": {
+    "bytes": 7340032,
+    "equal_bytes": 2331223,
+    "replacement": 5232350,
+    "xor": 4875258,
+    "delta": 4856244
+  },
+  "35": {
+    "bytes": 7340032,
+    "equal_bytes": 2513657,
+    "replacement": 5239779,
+    "xor": 4746924,
+    "delta": 4736626
+  },
+  "39": {
+    "bytes": 7340032,
+    "equal_bytes": 2588313,
+    "replacement": 5190532,
+    "xor": 4689256,
+    "delta": 4692607
+  }
+}

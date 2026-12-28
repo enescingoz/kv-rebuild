@@ -85,3 +85,21 @@ Ordinary generation always ran first. Do not infer a general speedup from two
 short runs. The story disproves universal bit equality between these paths.
 Before expanding to longer prefixes, locate the first differing layer and test
 separate attention, recurrent updates and expert reductions under the same inputs.
+
+### Can a changed row still save storage?
+
+For the edit at 512, [per-layer measurements](../runs/qwen4/research/edit512.json)
+cover the 3,584-token suffix only. Of 73,400,320 K/V bytes, 27,811,337 stayed
+identical. The probe separates byte planes before zlib and round-trips each
+layer with a byte equality check.
+
+| Encoding | Payload bytes |
+|---|---:|
+| Compressed replacement | 52,041,363 |
+| Compressed bitwise XOR with old rows | 44,492,446 |
+| Compressed unsigned 16-bit difference modulo 65,536 | 44,808,647 |
+
+XOR saved 14.5% against compressed replacement for this edit. It requires
+retaining the original cache. These counts omit index and recurrent states,
+metadata and the base version. All replacement tensors were computed first.
+This result concerns storage of multiple versions only.

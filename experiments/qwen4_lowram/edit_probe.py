@@ -8,6 +8,7 @@ from pathlib import Path
 from . import live as l
 from . import verified_chat
 from .decode_index import install
+from .edit_delta import compare_suffix
 from .paired import native_head
 from .rounds import DEMAND
 from .weights import digest, raw
@@ -29,7 +30,8 @@ def build(net, store, enc, ids):
     return cache, result["steps"][0]
 
 
-def compare(a, b, n):
+def compare(a, b, n, pos):
+    sizes = {}
     # Compare every byte of each K/V row, including sign bits.
     counts = []
     recurrent = []
@@ -45,6 +47,16 @@ def compare(a, b, n):
                     axis=1,
                 ).view("uint8")
 
+            if pos is not None:
+
+                def blocks(c):
+                    return l.packed(raw(c.keys[:, :, :n]), raw(c.values[:, :, :n]))[
+                        pos // 4 :
+                    ]
+
+                stats = compare_suffix(blocks(left), blocks(right))
+                for key, value in stats.items():
+                    sizes[key] = sizes.get(key, 0) + value
             changed = (rows(left) != rows(right)).any(axis=1)
             counts.append(
                 [int(changed.sum()), int(changed.argmax()) if changed.any() else None]
@@ -53,7 +65,11 @@ def compare(a, b, n):
             digest(x) != digest(y) for x, y in zip(left.cache, right.cache, strict=True)
         ):
             recurrent.append(i)
-    return {"changed_rows_and_first": counts, "changed_recurrent": len(recurrent)}
+    return {
+        "suffix": sizes,
+        "changed_rows_and_first": counts,
+        "changed_recurrent": len(recurrent),
+    }
 
 
 def probe(model, root, n, limit, decode_only=False):
@@ -76,7 +92,7 @@ def probe(model, root, n, limit, decode_only=False):
                     " red" if ids[pos] != enc.encode_ordinary(" red")[0] else " blue"
                 )[0]
             other, end = build(net, st, enc, edit)
-            delta = compare(base, other, n)
+            delta = compare(base, other, n, pos)
             same = step["logits_sha256"] == end["logits_sha256"]
             print(
                 json.dumps(dict(n=n, edit=pos, same_logits=same, **delta)), flush=True
